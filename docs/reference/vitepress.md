@@ -13,7 +13,7 @@ call options%parse(doc)
 ```
 
 ::: info Status (plan phase 6)
-Written: custom containers (step 6.1), math (6.2), front matter (6.3), heading anchors (6.4), attributes (6.5), snippet imports and includes (6.6). Each extension is measured on fixtures whose HTML is VitePress's own
+Written: custom containers (step 6.1), math (6.2), front matter (6.3), heading anchors (6.4), attributes (6.5), snippet imports and includes (6.6), `[[toc]]` (6.7). Each extension is measured on fixtures whose HTML is VitePress's own
 ([Conformance](/reference/conformance#vitepress)).
 :::
 
@@ -25,6 +25,7 @@ Written: custom containers (step 6.1), math (6.2), front matter (6.3), heading a
 | `vp_anchor_extension` | `anchor` | `NODE_VP_ANCHOR` (1230) | 6.4 |
 | `vp_attrs_extension` | `attrs` | `NODE_VP_ATTRS` (1240) | 6.5 |
 | `vp_import_extension` | `import` | `NODE_VP_SNIPPET` (1250), `NODE_VP_INCLUDE` (1251) | 6.6 |
+| `vp_toc_extension` | `toc` | `NODE_VP_TOC` (1260) | 6.7 |
 
 The VitePress extensions number their kinds from 1200 to 1299; a client's own extensions can take any other number from
 `NODE_EXTENSION_FIRST` (1000) up ([Kinds](/reference/extensions#kinds)). Their HTML is VitePress's where BARUCH can
@@ -244,3 +245,32 @@ Inclusion), **recorded as nodes and never resolved**: BARUCH reads no file, and 
 `data-lang`, `data-title` (VitePress writes the file's content, highlighted); an include is its comment, as markdown-it
 writes it (VitePress replaces it with the file's content before reading the Markdown). The walk reports blocks.
 **Written back** byte for byte, indentation included; a snippet after a paragraph after a blank line.
+
+## Table of contents
+
+VitePress's `[[toc]]` (guide "Markdown Extensions", Table of Contents; @mdit-vue/plugin-toc 2.1 in VitePress 1.6.4):
+
+```markdown
+# Guide
+
+[[toc]]
+
+## Install
+```
+
+- A line starting with `[[toc]]`, in any case (at most three spaces before it), is the marker; what follows on the
+  line is ignored, as the plugin ignores it. It interrupts a paragraph. `[[ toc ]]` and `\[[toc]]` are text.
+
+| Node | Kind | Fields |
+|---|---|---|
+| toc | `NODE_VP_TOC` (1260), block leaf | `STRING_LITERAL`: its line |
+
+**HTML**, built from the document's headings as the plugin builds it: `<nav class="table-of-contents">`, a list of
+the level 2 headings, each with the level 3 headings after it in a nested list (a level 3 heading before any level 2
+heading is at the top), each item a link to `#` the heading's id with its title. The title is the heading's text, code
+spans and raw HTML, the text escaped; the id is the heading's `id` attribute (a [heading anchor](#heading-anchors) or
+[attribute](#attributes)), else VitePress's `slugify` of the title: decomposed (the Latin-1 letters lose their
+accents), control bytes dropped, every run of white space and ASCII punctuation (curly quotes too) one `-`, none at
+the ends, `_` before a leading digit, lower case. Beyond Latin-1, BARUCH decomposes nothing (VitePress applies Unicode
+NFKD) and lowers ASCII only. The walk reports a block. **Written back** as the source wrote the line; a paragraph's
+text that would start a line with the marker (its source escaped it) is written escaped.

@@ -25,6 +25,9 @@ program baruch_test_vitepress
 !<
 !< Imports (step 6.6): a snippet's and an include's attributes, never resolved; a snippet after a paragraph line is
 !< its text, an include interrupts it; written back byte for byte, a snippet after a paragraph after a blank line.
+!<
+!< Table of contents (step 6.7): the toc node; its HTML from the headings (levels 2 and 3, nesting, explicit ids,
+!< slugs of accented titles and of titles with punctuation and digits); an escaped marker written escaped.
 use baruch
 use penf, only : I4P
 implicit none
@@ -39,6 +42,7 @@ call test_frontmatter
 call test_anchor
 call test_attrs
 call test_import
+call test_toc
 if (failures > 0) then
    print '(A,I0,A)', 'baruch_test_vitepress: ', failures, ' failure(s)'
    error stop 1
@@ -307,6 +311,26 @@ contains
                         '<<< @/y.ts'//LF//':::'//LF, 'import: in containers', 'container,import')
    endsubroutine test_import
 
+   subroutine test_toc()
+   !< Table of contents: the tree, the HTML, round trips.
+   type(markdown_document)   :: doc      !< Document.
+   type(markdown_options)    :: options  !< Options: toc, anchors.
+   character(:), allocatable :: html     !< Rendered.
+
+   call options%register(vp_toc_extension())
+   call options%register(vp_anchor_extension())
+   call check(options%is_enabled('toc'), 'toc: registered as "toc"')
+   call doc%load('[[TOC]]'//LF//LF//'## Façade -- élan {#f}'//LF//'### 2nd: a/b'//LF//'#### deep'//LF// &
+                 '## Ø & “q”'//LF)
+   call options%parse(doc)
+   call check(doc%node_kind(doc%first_child(doc%root())) == NODE_VP_TOC, 'toc: the node')
+   call options%render_html(doc, html)
+   call check(index(html, '<nav class="table-of-contents"><ul><li><a href="#f">Façade -- élan</a><ul><li>'// &
+                    '<a href="#_2nd-a-b">2nd: a/b</a></li></ul></li><li><a href="#ø-amp-q">Ø &amp; “q”</a>'// &
+                    '</li></ul></nav>') == 1, 'toc: HTML "'//html//'"')
+   call check_roundtrip('a'//LF//BS//'[[toc]] b'//LF//LF//'[[toc]] x'//LF//LF//'## h'//LF, 'toc: escaped and not', 'toc')
+   endsubroutine test_toc
+
    subroutine register(options, names)
    !< Register the extensions named in a comma-separated list.
    type(markdown_options), intent(inout) :: options !< Options.
@@ -318,6 +342,7 @@ contains
    if (index(','//names//',', ',anchor,') > 0) call options%register(vp_anchor_extension())
    if (index(','//names//',', ',attrs,') > 0) call options%register(vp_attrs_extension())
    if (index(','//names//',', ',import,') > 0) call options%register(vp_import_extension())
+   if (index(','//names//',', ',toc,') > 0) call options%register(vp_toc_extension())
    endsubroutine register
 
    subroutine check_roundtrip(markdown, what, names)

@@ -339,6 +339,12 @@ SUITES: dict[str, Suite] = {
         "764dcdeca081a2891023805463894c4dbfa01ebd01d39dfaccb01cb2eb59f6cf",
         "Snippet imports and file inclusions (BARUCH's fixtures, HTML by VitePress 1.6.4, snippets in BARUCH's form)",
     ),
+    "vp-toc": vp_suite(
+        "vp-toc",
+        ("toc", "anchor"),
+        "cda5245db9ee37025d4713f88d3a717832c4c708d038d02070b2d90b4f9d23c0",
+        "Table of contents marker (BARUCH's fixtures, HTML by VitePress 1.6.4; with the anchors, for explicit ids)",
+    ),
 }
 
 

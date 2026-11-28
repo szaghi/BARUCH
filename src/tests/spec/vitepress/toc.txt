@@ -1,0 +1,249 @@
+Table of contents marker (BARUCH's fixtures)
+VitePress 1.6.4 (@mdit-vue/plugin-toc 2.1; markdown-it-attrs for the explicit ids); MIT (the reference)
+The examples' Markdown from VitePress's guide "Markdown Extensions" (Table of Contents) and the plugin's rules.
+
+# Table of contents
+
+The expected HTML of every example is the output of VitePress's own renderer (scripts/spec/vitepress_reference.mjs),
+its automatic heading ids off (the table's links are the plugin's own slugs).
+
+```````````````````````````````` example
+[[toc]]
+
+# Title
+
+## Install
+
+### From source
+
+#### Deep
+
+## Use
+.
+<nav class="table-of-contents"><ul><li><a href="#install">Install</a><ul><li><a href="#from-source">From source</a></li></ul></li><li><a href="#use">Use</a></li></ul></nav>
+<h1>Title</h1>
+<h2>Install</h2>
+<h3>From source</h3>
+<h4>Deep</h4>
+<h2>Use</h2>
+````````````````````````````````
+
+```````````````````````````````` example
+[[TOC]]
+
+## A
+.
+<nav class="table-of-contents"><ul><li><a href="#a">A</a></li></ul></nav>
+<h2>A</h2>
+````````````````````````````````
+
+```````````````````````````````` example
+text [[toc]]
+
+## A
+.
+<p>text [[toc]]</p>
+<h2>A</h2>
+````````````````````````````````
+
+```````````````````````````````` example
+[[toc]]
+.
+<nav class="table-of-contents"><ul></ul></nav>
+````````````````````````````````
+
+```````````````````````````````` example
+## A *b* `c`
+
+[[toc]]
+
+## [link](#u) & more
+.
+<h2>A <em>b</em> <code>c</code></h2>
+<nav class="table-of-contents"><ul><li><a href="#a-b-c">A b c</a></li><li><a href="#link-amp-more">link &amp; more</a></li></ul></nav>
+<h2><a href="#u">link</a> &amp; more</h2>
+````````````````````````````````
+
+```````````````````````````````` example
+[[toc]]
+
+## Custom {#my-id}
+
+## Same
+
+## Same
+.
+<nav class="table-of-contents"><ul><li><a href="#my-id">Custom</a></li><li><a href="#same">Same</a></li><li><a href="#same">Same</a></li></ul></nav>
+<h2 id="my-id">Custom</h2>
+<h2>Same</h2>
+<h2>Same</h2>
+````````````````````````````````
+
+```````````````````````````````` example
+[[toc]]
+
+### Starts at three
+
+## Then two
+.
+<nav class="table-of-contents"><ul><li><a href="#starts-at-three">Starts at three</a></li><li><a href="#then-two">Then two</a></li></ul></nav>
+<h3>Starts at three</h3>
+<h2>Then two</h2>
+````````````````````````````````
+
+```````````````````````````````` example
+- [[toc]]
+
+## X
+.
+<ul>
+<li>
+<nav class="table-of-contents"><ul><li><a href="#x">X</a></li></ul></nav>
+</li>
+</ul>
+<h2>X</h2>
+````````````````````````````````
+
+```````````````````````````````` example
+[[toc]]
+more
+
+## X
+.
+<nav class="table-of-contents"><ul><li><a href="#x">X</a></li></ul></nav>
+<p>more</p>
+<h2>X</h2>
+````````````````````````````````
+
+```````````````````````````````` example
+[[toc]]
+
+## Ünïcode héading
+
+## 1st place
+
+## a  b--c
+.
+<nav class="table-of-contents"><ul><li><a href="#unicode-heading">Ünïcode héading</a></li><li><a href="#_1st-place">1st place</a></li><li><a href="#a-b-c">a  b--c</a></li></ul></nav>
+<h2>Ünïcode héading</h2>
+<h2>1st place</h2>
+<h2>a  b--c</h2>
+````````````````````````````````
+
+```````````````````````````````` example
+[[toc]]
+
+Setext
+------
+.
+<nav class="table-of-contents"><ul><li><a href="#setext">Setext</a></li></ul></nav>
+<h2>Setext</h2>
+````````````````````````````````
+
+```````````````````````````````` example
+text
+[[toc]]
+
+## A
+.
+<p>text</p>
+<nav class="table-of-contents"><ul><li><a href="#a">A</a></li></ul></nav>
+<h2>A</h2>
+````````````````````````````````
+
+```````````````````````````````` example
+[[toc]]  
+
+## A
+.
+<nav class="table-of-contents"><ul><li><a href="#a">A</a></li></ul></nav>
+<h2>A</h2>
+````````````````````````````````
+
+```````````````````````````````` example
+   [[toc]]
+
+## A
+.
+<nav class="table-of-contents"><ul><li><a href="#a">A</a></li></ul></nav>
+<h2>A</h2>
+````````````````````````````````
+
+```````````````````````````````` example
+    [[toc]]
+.
+<pre><code>[[toc]]
+</code></pre>
+````````````````````````````````
+
+```````````````````````````````` example
+> [[toc]]
+
+## A
+.
+<blockquote>
+<nav class="table-of-contents"><ul><li><a href="#a">A</a></li></ul></nav>
+</blockquote>
+<h2>A</h2>
+````````````````````````````````
+
+```````````````````````````````` example
+[[toc]] x
+.
+<nav class="table-of-contents"><ul></ul></nav>
+````````````````````````````````
+
+```````````````````````````````` example
+[[ toc ]]
+.
+<p>[[ toc ]]</p>
+````````````````````````````````
+
+```````````````````````````````` example
+\[[toc]]
+.
+<p>[[toc]]</p>
+````````````````````````````````
+
+```````````````````````````````` example
+## A & <b> "q"
+
+[[toc]]
+.
+<h2>A &amp; <b> &quot;q&quot;</h2>
+<nav class="table-of-contents"><ul><li><a href="#a-amp-b-quot-q-quot">A &amp; <b> &quot;q&quot;</a></li></ul></nav>
+````````````````````````````````
+
+```````````````````````````````` example
+[[toc]]
+
+## Ça va—très “bien”
+
+## Tab	here
+.
+<nav class="table-of-contents"><ul><li><a href="#ca-va—tres-bien">Ça va—très “bien”</a></li><li><a href="#tabhere">Tab→here</a></li></ul></nav>
+<h2>Ça va—très “bien”</h2>
+<h2>Tab→here</h2>
+````````````````````````````````
+
+```````````````````````````````` example
+# Page
+
+[[toc]]
+
+## Install
+
+### fobis
+
+### fpm
+
+## API reference
+.
+<h1>Page</h1>
+<nav class="table-of-contents"><ul><li><a href="#install">Install</a><ul><li><a href="#fobis">fobis</a></li><li><a href="#fpm">fpm</a></li></ul></li><li><a href="#api-reference">API reference</a></li></ul></nav>
+<h2>Install</h2>
+<h3>fobis</h3>
+<h3>fpm</h3>
+<h2>API reference</h2>
+````````````````````````````````
+

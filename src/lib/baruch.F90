@@ -47,6 +47,7 @@ use baruch_ext_frontmatter, only : vp_frontmatter_extension, NODE_VP_FRONTMATTER
 use baruch_ext_anchor,  only : vp_anchor_extension, NODE_VP_ANCHOR
 use baruch_ext_attrs,   only : vp_attrs_extension, NODE_VP_ATTRS
 use baruch_ext_import,  only : vp_import_extension, NODE_VP_SNIPPET, NODE_VP_INCLUDE
+use baruch_ext_toc,     only : vp_toc_extension, NODE_VP_TOC
 use baruch_kinds_nodes, only : NODE_NONE,                                                                          &
                                NODE_DOCUMENT, NODE_BLOCK_QUOTE, NODE_LIST, NODE_ITEM, NODE_CODE_BLOCK,             &
                                NODE_HTML_BLOCK, NODE_PARAGRAPH, NODE_HEADING, NODE_THEMATIC_BREAK,                 &
@@ -102,6 +103,7 @@ public :: vp_frontmatter_extension, NODE_VP_FRONTMATTER, STRING_VP_FRONTMATTER_L
 public :: vp_anchor_extension, NODE_VP_ANCHOR
 public :: vp_attrs_extension, NODE_VP_ATTRS
 public :: vp_import_extension, NODE_VP_SNIPPET, NODE_VP_INCLUDE
+public :: vp_toc_extension, NODE_VP_TOC
 ! node kinds
 public :: NODE_NONE
 public :: NODE_DOCUMENT, NODE_BLOCK_QUOTE, NODE_LIST, NODE_ITEM, NODE_CODE_BLOCK, NODE_HTML_BLOCK, NODE_PARAGRAPH
