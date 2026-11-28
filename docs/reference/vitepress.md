@@ -1,6 +1,6 @@
 # VitePress
 
-The VitePress syntax measured in the owner's documentation: types a client registers in its
+The VitePress syntax measured in the author's documentation: types a client registers in its
 [options](/reference/extensions#the-options), each written through the public [extension interface](/reference/extensions)
 alone. The core stays CommonMark; a parse uses the extensions registered and enabled in the options it is given.
 
@@ -12,24 +12,21 @@ call options%register(vp_container_extension())   ! name "container"
 call options%parse(doc)
 ```
 
-::: info Status (plan phase 6)
-Written: custom containers (step 6.1), math (6.2), front matter (6.3), heading anchors (6.4), attributes (6.5),
-snippet imports and includes (6.6), `[[toc]]` (6.7), fence titles (6.8). Each extension is measured on fixtures whose
-HTML is VitePress's own ([Conformance](/reference/conformance#vitepress)); together, with the GFM ones, they
-round-trip every page of the owner's documentation, 1134 pages (plan gate G6,
-[the docs corpus](/reference/conformance#the-docs-corpus-plan-gate-g6)).
-:::
+Eight extensions: custom containers, math, front matter, heading anchors, attributes, snippet imports and includes,
+`[[toc]]`, fence titles. Each is measured on fixtures whose HTML is VitePress's own
+([Conformance](/reference/conformance#vitepress)); together, with the GFM ones, they round-trip every page of the
+author's documentation, 1134 pages ([the docs corpus](/reference/conformance#the-docs-corpus)).
 
-| Type | Name | Kinds | Plan step |
-|---|---|---|---|
-| `vp_container_extension` | `container` | `NODE_VP_CONTAINER` (1200), `NODE_VP_CONTAINER_TITLE` (1201) | 6.1 |
-| `vp_math_extension` | `math` | `NODE_VP_MATH_INLINE` (1210), `NODE_VP_MATH_DISPLAY` (1211) | 6.2 |
-| `vp_frontmatter_extension` | `frontmatter` | `NODE_VP_FRONTMATTER` (1220) | 6.3 |
-| `vp_anchor_extension` | `anchor` | `NODE_VP_ANCHOR` (1230) | 6.4 |
-| `vp_attrs_extension` | `attrs` | `NODE_VP_ATTRS` (1240) | 6.5 |
-| `vp_import_extension` | `import` | `NODE_VP_SNIPPET` (1250), `NODE_VP_INCLUDE` (1251) | 6.6 |
-| `vp_toc_extension` | `toc` | `NODE_VP_TOC` (1260) | 6.7 |
-| `vp_fence_title_extension` | `fence_title` | none: attributes of core `NODE_CODE_BLOCK` nodes | 6.8 |
+| Type | Name | Kinds |
+|---|---|---|
+| `vp_container_extension` | `container` | `NODE_VP_CONTAINER` (1200), `NODE_VP_CONTAINER_TITLE` (1201) |
+| `vp_math_extension` | `math` | `NODE_VP_MATH_INLINE` (1210), `NODE_VP_MATH_DISPLAY` (1211) |
+| `vp_frontmatter_extension` | `frontmatter` | `NODE_VP_FRONTMATTER` (1220) |
+| `vp_anchor_extension` | `anchor` | `NODE_VP_ANCHOR` (1230) |
+| `vp_attrs_extension` | `attrs` | `NODE_VP_ATTRS` (1240) |
+| `vp_import_extension` | `import` | `NODE_VP_SNIPPET` (1250), `NODE_VP_INCLUDE` (1251) |
+| `vp_toc_extension` | `toc` | `NODE_VP_TOC` (1260) |
+| `vp_fence_title_extension` | `fence_title` | none: attributes of core `NODE_CODE_BLOCK` nodes |
 
 The VitePress extensions number their kinds from 1200 to 1299; a client's own extensions can take any other number from
 `NODE_EXTENSION_FIRST` (1000) up ([Kinds](/reference/extensions#kinds)). Their HTML is VitePress's where BARUCH can
@@ -187,7 +184,7 @@ id to the list item there; BARUCH gives it to the heading, as VitePress's guide 
 
 ## Attributes
 
-markdown-it-attrs 4.3, always on in VitePress 1.6.4, as the owner's pages use it:
+markdown-it-attrs 4.3, always on in VitePress 1.6.4, as the author's pages use it:
 
 ```markdown
 ![The cross product](/figures/cross.svg){.figure}
@@ -217,7 +214,7 @@ back** as the source wrote it; a text that would read as attributes (its source 
 brace escaped. With the [heading anchors](#heading-anchors) registered first, a heading's lone `{#id}` is theirs and
 these take the other braces; alone, these take `{#id}` too.
 
-Not covered (the owner's pages do not use them): attributes in table cells, after a fence's info string, on a line of
+Not covered (the author's pages do not use them): attributes in table cells, after a fence's info string, on a line of
 their own after a block, and markdown-it-attrs's other quirks. An image's alt text with a code span keeps the code
 (cmark's plain text; markdown-it drops it).
 

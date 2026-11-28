@@ -4,17 +4,15 @@ What `markdown_options%parse` builds inside each paragraph and heading: the inli
 section 6), one node per construct, children of the block, each with its span in the source. Modules
 `baruch_inlines` (the parser) and `baruch_inlines_scan` (the scanners), both internal: a client calls `parse` and
 reads the tree through [the document](/reference/document)'s accessors. A worked example:
-[tutorial chapter 5](/manual/tutorial/05-inlines).
+[tutorial chapter 4](/manual/tutorial/04-inlines).
 
-::: info Status (plan steps 2.3, 2.4)
-Written: backslash escapes, entity and numeric character references, code spans, autolinks, raw inline HTML, hard and
-soft line breaks, textual content (2.3); emphasis and strong emphasis, links and images in their four forms, the
-resolution of references against the link reference definitions (2.4, links and images on their own page:
-[Links and references](/reference/links)). Every inline section of the spec passes 100%, the whole suite 652/652
-([Conformance](/reference/conformance#counts)). The extensions' inline hooks are called (2.5): trigger bytes,
-delimiter characters paired by the delimiter algorithm, blocks of an extension with inline content
+Every inline construct of the spec: backslash escapes, entity and numeric character references, code spans, autolinks,
+raw inline HTML, hard and soft line breaks, textual content, emphasis and strong emphasis, links and images in their
+four forms and the resolution of references against the link reference definitions (links and images have a page of
+their own: [Links and references](/reference/links)). Every inline section of the spec passes 100%, the whole suite
+652/652 ([Conformance](/reference/conformance#counts)). The extensions' inline hooks are called at their trigger bytes
+and delimiter characters, and in their blocks with inline content
 ([Extensions](/reference/extensions#inline-triggers)); with no extension enabled the parse is CommonMark's alone.
-:::
 
 ## When it runs
 

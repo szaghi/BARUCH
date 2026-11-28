@@ -1,11 +1,10 @@
 # Quick start
 
-The block structure is read ([tutorial chapter 3](/manual/tutorial/03-read)) and written as HTML
-([tutorial chapter 4](/manual/tutorial/04-render)), with the inline content
-([tutorial chapter 5](/manual/tutorial/05-inlines)): the reader passes the 652 CommonMark examples, and a tree is
-written back as Markdown ([tutorial chapter 6](/manual/tutorial/06-write)), and a report is written block by block
-while a program runs ([tutorial chapter 7](/manual/tutorial/07-report)). This page shows how a program uses the library
-today, and grows with it.
+A first program against the library: build BARUCH, compile the program, run it. Then the
+[Tutorial](/manual/tutorial/) takes the same steps one capability at a time: a document read
+([chapter 2](/manual/tutorial/02-read)), written as HTML ([chapter 3](/manual/tutorial/03-render)) and back as Markdown
+([chapter 5](/manual/tutorial/05-write)), a report written while a program runs ([chapter 6](/manual/tutorial/06-report)),
+an extension of your own ([chapter 7](/manual/tutorial/07-extension)).
 
 ## A first program
 

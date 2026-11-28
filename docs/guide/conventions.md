@@ -1,7 +1,7 @@
 # Conventions
 
-The rules every page assumes. They are the contract the library is being written to: the procedures they mention are
-**planned** (see [About](/guide/)); the rules themselves are settled.
+The rules every page assumes: how BARUCH treats its input, reports a failure, behaves in a parallel program, names a
+node and what it exports. The tutorial and the reference rely on them without repeating them.
 
 ## Every byte sequence is a document
 
@@ -45,7 +45,7 @@ BARUCH runs inside parallel programs without knowing it:
 - errors are returned, never stopped on: no rank or thread takes the program down;
 - any number of writers can be open at once.
 
-Verified, not assumed (plan step 4.2):
+Verified, not assumed:
 
 | Check | Command | Result |
 |---|---|---|
@@ -54,10 +54,10 @@ Verified, not assumed (plan step 4.2):
 
 The threaded run passes with **nvfortran** (26.9, `-mp`: `fobis build --mode tests-nvf-omp`; 20 runs of 20) and
 **ifx** (2026.2, `-qopenmp`: `fobis build --mode tests-intel --openmp`). Each needs a workaround of a compiler defect
-in the library's source, the defect cited at the site: nvfortran `-mp` reads a host variable set by a sibling internal
-procedure before the call (szaghi/BARUCH#2, B5; the writer's emphasis search passes the result back explicitly), ifx
-2026.2 `-qopenmp` finalizes a local zero-size array as one element (szaghi/BARUCH#3, B3; the "no extension" arrays are
-allocatable). One compiler cannot run the threaded test today:
+in the library's source, the defect described at the site: nvfortran `-mp` reads a host variable set by a sibling
+internal procedure before the call (the writer's emphasis search passes the result back explicitly), ifx 2026.2
+`-qopenmp` finalizes a local zero-size array as one element (the "no extension" arrays are allocatable). One compiler
+cannot run the threaded test:
 
 - **gfortran** (11 to 16.2, `tests-gnu-omp`): the length of a function result of deferred length
   (`character(:), allocatable`) goes through a `static` temporary of the caller, shared by every thread (GCC PR
@@ -76,6 +76,7 @@ renumbers.
 ## Names
 
 `use baruch` is the only module a client needs. The public names are four types, `markdown_document`,
-`markdown_options`, `markdown_writer` and `markdown_extension`, plus a few constants; the procedures are their
-type-bound methods. PENF's kinds and StringiFor's `string` are not re-exported: a client that wants them uses those
+`markdown_options`, `markdown_writer` and `markdown_extension`, the extensions BARUCH ships (`gfm_*_extension`,
+`vp_*_extension`, `md4c_underline_extension`) and named constants (node kinds, slots, events, status codes); the
+procedures are type-bound methods. The full list: [Reference](/reference/#what-use-baruch-exports). PENF's kinds and StringiFor's `string` are not re-exported: a client that wants them uses those
 libraries directly.

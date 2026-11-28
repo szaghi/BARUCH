@@ -12,20 +12,17 @@ call options%register(gfm_table_extension())   ! name "table"
 call options%parse(doc)
 ```
 
-::: info Status (plan phase 5)
-The six GFM extensions of the plan are written: tables (step 5.1), strikethrough (5.2), task lists (5.3), extended
-autolinks (5.4), alerts (5.5) and footnotes (5.6). Every extension is measured on the examples of the GFM spec 0.29-gfm that cmark-gfm
+Six extensions: tables, strikethrough, task lists, extended autolinks, alerts and footnotes. Every extension is measured on the examples of the GFM spec 0.29-gfm that cmark-gfm
 tags with it, run with that extension alone ([Conformance](/reference/conformance#gfm)).
-:::
 
-| Type | Name | Kinds | Plan step |
-|---|---|---|---|
-| `gfm_table_extension` | `table` | `NODE_GFM_TABLE` (1100), `NODE_GFM_TABLE_ROW` (1101), `NODE_GFM_TABLE_CELL` (1102) | 5.1 |
-| `gfm_strikethrough_extension` | `strikethrough` | `NODE_GFM_STRIKETHROUGH` (1110) | 5.2 |
-| `gfm_tasklist_extension` | `tasklist` | `NODE_GFM_TASK_MARKER` (1120) | 5.3 |
-| `gfm_autolink_extension` | `autolink` | none: core `NODE_LINK` nodes, `SLOT_LINK_FORM` = `LINK_GFM_AUTOLINK` (101) | 5.4 |
-| `gfm_alert_extension` | `alert` | `NODE_GFM_ALERT` (1130) | 5.5 |
-| `gfm_footnote_extension` | `footnote` | `NODE_GFM_FOOTNOTE_DEFINITION` (1140), `NODE_GFM_FOOTNOTE_REFERENCE` (1141) | 5.6 |
+| Type | Name | Kinds |
+|---|---|---|
+| `gfm_table_extension` | `table` | `NODE_GFM_TABLE` (1100), `NODE_GFM_TABLE_ROW` (1101), `NODE_GFM_TABLE_CELL` (1102) |
+| `gfm_strikethrough_extension` | `strikethrough` | `NODE_GFM_STRIKETHROUGH` (1110) |
+| `gfm_tasklist_extension` | `tasklist` | `NODE_GFM_TASK_MARKER` (1120) |
+| `gfm_autolink_extension` | `autolink` | none: core `NODE_LINK` nodes, `SLOT_LINK_FORM` = `LINK_GFM_AUTOLINK` (101) |
+| `gfm_alert_extension` | `alert` | `NODE_GFM_ALERT` (1130) |
+| `gfm_footnote_extension` | `footnote` | `NODE_GFM_FOOTNOTE_DEFINITION` (1140), `NODE_GFM_FOOTNOTE_REFERENCE` (1141) |
 
 All six together:
 
@@ -140,9 +137,7 @@ extension is.
 | `~a ~~b~` | text: the closer `~` meets the opener `~~` first, of another length, and cmark-gfm then drops both runs as text and stops | `<del>a ~~b</del>`: the opener of another length is refused and the search goes on below it, where `~` matches |
 
 The extension interface lets `delimiter_match` refuse an opener (the search goes on, as the rule of 3 does) but not end
-the search with both runs as text; the difference shows only when a refused opener has a matching one below it. The plan
-step 2.5 noted it on `~a~~b~`, which in fact agrees: cmark-gfm's rule of 3 refuses the `~~` there before the lengths
-are compared.
+the search with both runs as text; the difference shows only when a refused opener has a matching one below it. On `~a~~b~` the two agree: cmark-gfm's rule of 3 refuses the `~~` there before the lengths are compared.
 
 ## Task lists
 

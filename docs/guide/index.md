@@ -38,7 +38,7 @@ two passes of the specification: the block structure first, line by line (paragr
 
 From the tree, three ways out. `render_html` writes HTML as cmark writes it, a fragment to embed in a page or a
 standalone page ([HTML](/reference/html)). `write_markdown` writes Markdown back, in the style the source was written
-in or in a canonical one ([Writer](/reference/writer)). `walk` hands the tree to the program as a sequence of events,
+in or in a canonical one ([Tree writer](/reference/writer)). `walk` hands the tree to the program as a sequence of events,
 enter and leave a block or a span, and text, each with its bytes in the source ([Walk](/reference/walk)).
 
 The streaming writer is the fourth piece, and needs no tree: a program calls it once per block (a heading, a
@@ -159,9 +159,9 @@ brushed ring.
 | If you want to | Read |
 |---|---|
 | install it and run a first program | [Installation](./installation), then the [Quick start](./quickstart) |
-| learn to use it, from a tree built by hand to a report written while a program runs | the [Tutorial](/manual/tutorial/), in order |
-| solve one task (read a table, list the links, edit a heading, compare two documents) | the [Cookbook](/manual/cookbook) |
 | know the rules every page assumes (input, errors, threads and ranks, handles, names) | [Conventions](./conventions) |
+| learn to use it, from a tree built by hand to an extension of your own | the [Tutorial](/manual/tutorial/), in order |
+| solve one task (read a table, list the links, edit a heading, report while a run goes) | the [Cookbook](/manual/cookbook) |
 | look up a type, a procedure, a kind, an extension | the [Reference](/reference/), and the generated [API](/api/) |
 | know how far to trust it | [Conformance](/reference/conformance): every count a script's output |
 

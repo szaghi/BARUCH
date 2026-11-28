@@ -2,14 +2,11 @@
 
 The HTML renderer: a document's tree written as cmark writes it, as an HTML fragment or a standalone page. Methods of
 `markdown_options` (the options hold the extensions, whose nodes their own hooks write); module `baruch_html`
-(internal: a client calls the methods). A worked example: [tutorial chapter 4](/manual/tutorial/04-render).
+(internal: a client calls the methods). A worked example: [tutorial chapter 3](/manual/tutorial/03-render).
 
-::: info Status (plan step 2.4)
-Every core kind is written, blocks and inlines. A parsed paragraph or heading holds the inline nodes of
-[Inlines](/reference/inlines) and [Links and references](/reference/links): text, code spans, raw HTML, autolinks,
-line breaks, emphasis, links and images. The conformance driver renders through this renderer:
-[Conformance](/reference/conformance#counts) (652/652).
-:::
+Every core kind is written, blocks and inlines: text, code spans, raw HTML, autolinks, line breaks, emphasis, links
+and images ([Inlines](/reference/inlines), [Links and references](/reference/links)). The conformance driver renders
+through this renderer: [Conformance](/reference/conformance#counts) (652/652).
 
 ## Methods
 
@@ -107,8 +104,8 @@ An **extension node no enabled extension writes** (its extension disabled, or wi
 transparently: its children as if it were not there; with no children, its literal, escaped (a block on its own line).
 Nothing is dropped and no markup is invented.
 
-The output hooks were declared in step 1.3 ([Extensions](/reference/extensions#the-hooks)); the inline parser adds
-no hook here.
+The output hooks are those of the extension interface ([Extensions](/reference/extensions#the-hooks)); inline syntax
+adds no hook here.
 
 ## Errors
 

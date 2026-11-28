@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="978" viewBox="0 0 840 978" role="img" aria-label="The block structure of report.md as tutorial chapter 2 prints it: the document, lists, items and the quote are containers; headings, paragraphs, the code block, the break, the definition and the HTML block are leaves, the inline content inside">
+<title>The block structure of report.md as tutorial chapter 2 prints it: the document, lists, items and the quote are containers; headings, paragraphs, the code block, the break, the definition and the HTML block are leaves, the inline content inside</title>
+<rect width="840" height="978" rx="14" fill="#eef4ec"/>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#46594b"/></marker></defs>
+<rect x="24" y="24" width="792" height="904" rx="10" fill="#f5f9f4" stroke="#5f7364" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="38" y="45" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12.5" text-anchor="start" xml:space="preserve"><tspan fill="#14231a" font-weight="700">document</tspan><tspan fill="#46594b" font-weight="400">  </tspan></text>
+<rect x="38" y="56" width="764" height="47" rx="8" fill="#eef4ec" stroke="#187030" stroke-width="1.2"/>
+<text x="50" y="76" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12.5" text-anchor="start" xml:space="preserve"><tspan fill="#187030" font-weight="700">heading</tspan><tspan fill="#46594b" font-weight="400">  level 1, ATX, closing #s 1</tspan></text>
+<text x="50" y="93" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="11.5" text-anchor="start" xml:space="preserve" font-weight="400" fill="#14231a">"Field report"</text>
+<rect x="38" y="111" width="764" height="47" rx="8" fill="#eef4ec" stroke="#187030" stroke-width="1.2"/>
+<text x="50" y="131" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12.5" text-anchor="start" xml:space="preserve"><tspan fill="#187030" font-weight="700">paragraph</tspan><tspan fill="#46594b" font-weight="400">  </tspan></text>
+<text x="50" y="148" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="11.5" text-anchor="start" xml:space="preserve" font-weight="400" fill="#14231a">"Measured on the "  emph["rig"]  " yesterday;"  softbreak  "the values are below."</text>
+<rect x="38" y="166" width="764" height="47" rx="8" fill="#eef4ec" stroke="#187030" stroke-width="1.2"/>
+<text x="50" y="186" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12.5" text-anchor="start" xml:space="preserve"><tspan fill="#187030" font-weight="700">heading</tspan><tspan fill="#46594b" font-weight="400">  level 2, setext</tspan></text>
+<text x="50" y="203" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="11.5" text-anchor="start" xml:space="preserve" font-weight="400" fill="#14231a">"Results"</text>
+<rect x="38" y="221" width="764" height="452" rx="10" fill="#eef4ec" stroke="#5f7364" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="52" y="242" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12.5" text-anchor="start" xml:space="preserve"><tspan fill="#14231a" font-weight="700">list</tspan><tspan fill="#46594b" font-weight="400">  ordered from 1, delimiter ")", tight</tspan></text>
+<rect x="52" y="253" width="736" height="87" rx="10" fill="#f5f9f4" stroke="#5f7364" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="66" y="274" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12.5" text-anchor="start" xml:space="preserve"><tspan fill="#14231a" font-weight="700">item</tspan><tspan fill="#46594b" font-weight="400">  </tspan></text>
+<rect x="66" y="285" width="708" height="47" rx="8" fill="#eef4ec" stroke="#187030" stroke-width="1.2"/>
+<text x="78" y="305" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12.5" text-anchor="start" xml:space="preserve"><tspan fill="#187030" font-weight="700">paragraph</tspan><tspan fill="#46594b" font-weight="400">  </tspan></text>
+<text x="78" y="322" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="11.5" text-anchor="start" xml:space="preserve" font-weight="400" fill="#14231a">"pressure"</text>
+<rect x="52" y="348" width="736" height="317" rx="10" fill="#f5f9f4" stroke="#5f7364" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="66" y="369" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12.5" text-anchor="start" xml:space="preserve"><tspan fill="#14231a" font-weight="700">item</tspan><tspan fill="#46594b" font-weight="400">  </tspan></text>
+<rect x="66" y="380" width="708" height="47" rx="8" fill="#eef4ec" stroke="#187030" stroke-width="1.2"/>
+<text x="78" y="400" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12.5" text-anchor="start" xml:space="preserve"><tspan fill="#187030" font-weight="700">paragraph</tspan><tspan fill="#46594b" font-weight="400">  </tspan></text>
+<text x="78" y="417" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="11.5" text-anchor="start" xml:space="preserve" font-weight="400" fill="#14231a">"temperature"</text>
+<rect x="66" y="435" width="708" height="222" rx="10" fill="#eef4ec" stroke="#5f7364" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="80" y="456" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12.5" text-anchor="start" xml:space="preserve"><tspan fill="#14231a" font-weight="700">list</tspan><tspan fill="#46594b" font-weight="400">  bullet "-", tight</tspan></text>
+<rect x="80" y="467" width="680" height="87" rx="10" fill="#f5f9f4" stroke="#5f7364" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="94" y="488" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12.5" text-anchor="start" xml:space="preserve"><tspan fill="#14231a" font-weight="700">item</tspan><tspan fill="#46594b" font-weight="400">  </tspan></text>
+<rect x="94" y="499" width="652" height="47" rx="8" fill="#eef4ec" stroke="#187030" stroke-width="1.2"/>
+<text x="106" y="519" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12.5" text-anchor="start" xml:space="preserve"><tspan fill="#187030" font-weight="700">paragraph</tspan><tspan fill="#46594b" font-weight="400">  </tspan></text>
+<text x="106" y="536" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="11.5" text-anchor="start" xml:space="preserve" font-weight="400" fill="#14231a">"inlet"</text>
+<rect x="80" y="562" width="680" height="87" rx="10" fill="#f5f9f4" stroke="#5f7364" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="94" y="583" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12.5" text-anchor="start" xml:space="preserve"><tspan fill="#14231a" font-weight="700">item</tspan><tspan fill="#46594b" font-weight="400">  </tspan></text>
+<rect x="94" y="594" width="652" height="47" rx="8" fill="#eef4ec" stroke="#187030" stroke-width="1.2"/>
+<text x="106" y="614" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12.5" text-anchor="start" xml:space="preserve"><tspan fill="#187030" font-weight="700">paragraph</tspan><tspan fill="#46594b" font-weight="400">  </tspan></text>
+<text x="106" y="631" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="11.5" text-anchor="start" xml:space="preserve" font-weight="400" fill="#14231a">"outlet"</text>
+<rect x="38" y="681" width="764" height="30" rx="8" fill="#eef4ec" stroke="#187030" stroke-width="1.2"/>
+<text x="50" y="701" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12.5" text-anchor="start" xml:space="preserve"><tspan fill="#187030" font-weight="700">code_block</tspan><tspan fill="#46594b" font-weight="400">  fenced ~~~, info "fortran", literal "print *, 'p = ', p\n"</tspan></text>
+<rect x="38" y="719" width="764" height="87" rx="10" fill="#eef4ec" stroke="#5f7364" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="52" y="740" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12.5" text-anchor="start" xml:space="preserve"><tspan fill="#14231a" font-weight="700">block_quote</tspan><tspan fill="#46594b" font-weight="400">  </tspan></text>
+<rect x="52" y="751" width="736" height="47" rx="8" fill="#f5f9f4" stroke="#187030" stroke-width="1.2"/>
+<text x="64" y="771" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12.5" text-anchor="start" xml:space="preserve"><tspan fill="#187030" font-weight="700">paragraph</tspan><tspan fill="#46594b" font-weight="400">  </tspan></text>
+<text x="64" y="788" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="11.5" text-anchor="start" xml:space="preserve" font-weight="400" fill="#14231a">"Calibrated against the"  softbreak  "reference probe."</text>
+<rect x="38" y="814" width="764" height="30" rx="8" fill="#eef4ec" stroke="#187030" stroke-width="1.2"/>
+<text x="50" y="834" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12.5" text-anchor="start" xml:space="preserve"><tspan fill="#187030" font-weight="700">thematic_break</tspan><tspan fill="#46594b" font-weight="400">  "*"</tspan></text>
+<rect x="38" y="852" width="764" height="30" rx="8" fill="#eef4ec" stroke="#187030" stroke-width="1.2"/>
+<text x="50" y="872" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12.5" text-anchor="start" xml:space="preserve"><tspan fill="#187030" font-weight="700">link_reference_definition</tspan><tspan fill="#46594b" font-weight="400">  label "probe", destination "https://example.org/probe", title "Probe …</tspan></text>
+<rect x="38" y="890" width="764" height="30" rx="8" fill="#eef4ec" stroke="#187030" stroke-width="1.2"/>
+<text x="50" y="910" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12.5" text-anchor="start" xml:space="preserve"><tspan fill="#187030" font-weight="700">html_block</tspan><tspan fill="#46594b" font-weight="400">  "&lt;!-- written by the rig --&gt;\n"</tspan></text>
+<rect x="24" y="942" width="34" height="16" rx="6" fill="#eef4ec" stroke="#5f7364" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="68" y="955" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" text-anchor="start" xml:space="preserve" font-weight="400" fill="#46594b">a container: it holds blocks</text>
+<rect x="324" y="942" width="34" height="16" rx="6" fill="#eef4ec" stroke="#187030" stroke-width="1.2"/>
+<text x="368" y="955" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" text-anchor="start" xml:space="preserve" font-weight="400" fill="#46594b">a leaf block: kind, what it records, its inline nodes</text>
+</svg>

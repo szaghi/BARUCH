@@ -166,8 +166,8 @@ fobis fetch && fobis build --mode static-gnu                          # lib/gnu/
 gfortran -Ilib/gnu/static/mod hello.f90 lib/gnu/static/libbaruch.a -o hello
 ```
 
-<p class="baruch-lead">The <a href="./manual/tutorial/">tutorial</a> goes from a document built by hand to a report
-written while a program runs; the <a href="./reference/">reference</a> has every type, procedure and kind.</p>
+<p class="baruch-lead">The <a href="./manual/tutorial/">tutorial</a> goes from a document built by hand to an
+extension of your own; the <a href="./reference/">reference</a> has every type, procedure and kind.</p>
 
 ## Install
 

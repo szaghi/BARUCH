@@ -3,7 +3,7 @@
 Markdown written **block by block while a program runs**, with no tree: `markdown_writer`, module `baruch_stream`.
 Each block is written and the unit flushed as soon as the call that makes it returns, so the file read at any moment,
 or left by a program killed between two blocks, is a document of the blocks written so far. A worked example:
-[tutorial chapter 7](/manual/tutorial/07-report).
+[tutorial chapter 6](/manual/tutorial/06-report).
 
 ```fortran
 type(markdown_writer) :: report
@@ -79,7 +79,7 @@ gfortran 16.2 (a compiler defect: each item gets the first one's length); nvfort
 ## Text and raw Markdown
 
 The `text` of a block is **text**: escaped by the tree writer's escaper, `escape_markdown(text, line_start=.true.,
-line_end=.true.)` ([Writer](/reference/writer#escaping)), its most cautious reading (whatever is written around a text,
+line_end=.true.)` ([Tree writer](/reference/writer#escaping)), its most cautious reading (whatever is written around a text,
 it reads back as that text), and every bracket too (a definition written with `raw` could make a pair of them a link):
 
 | Text | Written |

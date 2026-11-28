@@ -1,7 +1,15 @@
 # Cookbook
 
 Short recipes, one task each, every one a program built and run by `scripts/docs_examples.sh` (unless it says
-otherwise).
+otherwise), with a figure drawn from its run. They assume the [Tutorial](/manual/tutorial/); each ends with its
+reference page and the whole program.
+
+| Reading | Writing |
+|---|---|
+| [Read a file in another encoding](#read-a-file-in-another-encoding) | [Change a heading with a small diff](#change-a-heading-with-a-small-diff) |
+| [List every link of a page](#list-every-link-of-a-page) | [Change a table cell with a small diff](#change-a-table-cell-with-a-small-diff) |
+| [Read a table into arrays](#read-a-table-into-arrays) | [Report a residual table while the run goes](#report-a-residual-table-while-the-run-goes) |
+| [Read the title from the front matter](#read-the-title-from-the-front-matter) | [One report per MPI rank](#one-report-per-mpi-rank) |
 
 ## Read a file in another encoding
 
@@ -69,7 +77,7 @@ Reference: [Links and references](/reference/links), [Walk](/reference/walk). Th
 
 A page written by hand, in its author's style (`guide.md`: setext headings, `+` bullets, `1)` with two spaces, a `~~~`
 fence, `___`, a collapsed reference, two blank lines before the definition): change one heading's text and write the
-page back. In the recorded style ([Writer](/reference/writer#the-recorded-style)) every line that was not edited comes
+page back. In the recorded style ([Tree writer](/reference/writer#the-recorded-style)) every line that was not edited comes
 back as it was, so the diff is the one line.
 
 <<< @/examples/snippets/edit_heading-edit.f90
@@ -88,7 +96,7 @@ back as it was, so the diff is the one line.
 - `canonical=.true.` writes the whole page in the canonical style instead: a page normalised once, then edited in small
   diffs.
 
-Reference: [Writer](/reference/writer). The whole program:
+Reference: [Tree writer](/reference/writer). The whole program:
 
 <<< @/examples/snippets/edit_heading.f90
 
@@ -112,7 +120,7 @@ the diff is the edited row and nothing else.
   the delimiter row is written as it was when it still reads as the same columns and alignments.
 - Without `gfm_table_extension` the page is CommonMark: the table is a paragraph.
 
-Reference: [GFM tables](/reference/gfm#tables), [Writer](/reference/writer). The whole program:
+Reference: [GFM tables](/reference/gfm#tables), [Tree writer](/reference/writer). The whole program:
 
 <<< @/examples/snippets/edit_table.f90
 

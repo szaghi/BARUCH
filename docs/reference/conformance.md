@@ -32,7 +32,7 @@ commonmark: 1/652 passed (1 exact)
 ```
 
 The last line of each suite has that form. The exit status is 0 when every suite ran, whatever the count (the count is
-the result, compared from step to step), 1 when the driver reported an error on an example (the counts are printed
+the result, compared from one change to the next), 1 when the driver reported an error on an example (the counts are printed
 anyway), 2 on a usage or build error. `--roundtrip` (with `--canonical`) runs the [round trip](#round-trip) instead
 of the HTML comparison.
 
@@ -77,7 +77,7 @@ Each family's suites are named by family and feature ([GFM](#gfm), [VitePress](#
 The JSON is the spec's own dump of its examples (`spec_tests.py --dump-tests`): for each, the Markdown, the expected
 HTML, the example number, its section and its lines in `spec.txt`. The hash is recorded in `scripts/spec/fixtures.py`,
 which refuses a file that does not match it. Like every external data file of BARUCH it is pinned by hash; the
-owner's libraries are not (they follow their default branch).
+author's libraries (PENF, StringiFor) are not (they follow their default branch).
 
 ## The fixtures
 
@@ -106,9 +106,7 @@ that cannot be read, parsed or written is reported on standard error and gets no
 extensions passes `--extension NAME` for each.
 
 The HTML is the library's: the driver writes each example with `markdown_options%render_html_file` (an HTML fragment,
-as the spec's examples are), so the suite checks the public renderer ([HTML](/reference/html)) and nothing else. Until
-step 1.6 the driver carried a test-only block serialiser of its own; the counts were unchanged when the renderer
-replaced it.
+as the spec's examples are), so the suite checks the public renderer ([HTML](/reference/html)) and nothing else.
 
 The driver lives in `src/tests/spec/`, so the test modes build it into `exe/` with every compiler; run with no
 argument it does nothing and exits 0, and `scripts/run_tests.sh` (which runs every program of `exe/` that way) counts
@@ -146,8 +144,7 @@ vendored normaliser is byte-identical to upstream below its header, and runs ups
 ## The blocks-only subset
 
 `--blocks-only` (of `spec.sh` and of `compare.py`) counts only the examples whose Markdown has **no inline syntax**:
-those a block parser with an HTML renderer that writes inline content as escaped text must already pass (plan steps
-1.5 and 1.6). An example belongs to the subset when all four hold:
+those a block parser with an HTML renderer that writes inline content as escaped text must already pass. An example belongs to the subset when all four hold:
 
 | Rule | |
 |---|---|
@@ -236,45 +233,15 @@ a byte above ASCII, 33 characters) are not found.
 
 ## Counts
 
-`bash scripts/spec.sh commonmark` with gfortran 16.2, nvfortran 26.9 and ifx 2026.2, step by step. The count never
-decreases from one step to the next (a standing gate of the plan).
+`bash scripts/spec.sh commonmark` with gfortran 16.2, nvfortran 26.9 and ifx 2026.2, release and debug modes:
 
-| Step | CommonMark (652) | Blocks-only (237) | |
-|---|---|---|---|
-| 1.4 | 1 | 0 | no renderer yet: the empty output matches example 207 only |
-| 1.5 | 342 | 237 | the block parser, through the driver's test-only block serialiser; the same counts with every compiler and mode |
-| 1.6 | 342 | 237 | the public HTML renderer (`render_html_file`) in place of the serialiser; the same counts with gfortran, nvfortran and ifx, debug modes included |
-| 2.3 | 439 | 237 | the inline parser: escapes, character references, code spans, autolinks, raw HTML, line breaks; the same counts with gfortran (`tests-gnu-debug`), nvfortran (`tests-nvf`) and ifx (`tests-intel-debug`) |
-| 2.4 | **652** | 237 | emphasis, links, images, reference resolution ([Links and references](/reference/links)): every example passes, all 652 exact (no normalisation needed); the same counts with gfortran (`tests-gnu`, `tests-gnu-debug`), nvfortran (`tests-nvf`) and ifx (`tests-intel-debug`) |
+| Suite | Passed | |
+|---|---|---|
+| CommonMark | **652**/652 | every example exact: no normalisation needed |
+| Blocks-only subset | **237**/237 | |
 
-At 1.5 every failing example fails on inline syntax only (emphasis, code spans, links and their resolution,
-backslash escapes, character references, raw inline HTML, hard line breaks): the block structure of all 652 examples
-was checked against markdown-it-py 3.0.0 (CommonMark mode, inline rules off; a local check, not part of the harness),
-and the one difference is a character reference in an info string, decoded with the entity table of plan step 2.2.
-
-### The inline sections at step 2.3
-
-The sections of the constructs step 2.3 writes, and the examples still failing in them: each needs emphasis or a link,
-which step 2.4 writes.
-
-| Section | Passed | Total | Failing (example: what it needs) |
-|---|---|---|---|
-| Backslash escapes | 10 | 13 | 15: emphasis; 22: an inline link; 23: a reference link |
-| Entity and numeric character references | 14 | 17 | 32: an inline link; 33: a reference link; 37: emphasis |
-| Code spans | 22 | 22 | |
-| Autolinks | 19 | 19 | |
-| Raw HTML | 20 | 20 | |
-| Hard line breaks | 13 | 15 | 638, 639: emphasis around the break |
-| Soft line breaks | 2 | 2 | |
-| Textual content | 3 | 3 | |
-
-The other inline sections pass what needs no emphasis and no link: Emphasis and strong emphasis 45/132, Links 22/90,
-Images 2/22, Link reference definitions 10/27 (their use is a link), Inlines 1/1.
-
-### Step 2.4: every section at 100%
-
-Step 2.4 writes the delimiter algorithm, links, images and the resolution of references: the eight examples left
-by 2.3 (15, 22, 23, 32, 33, 37, 638, 639) pass, and so does every other one.
+The count never decreases from one change to the next (a standing gate of the project). By section, the inline ones
+in full:
 
 | Section | Passed | Total |
 |---|---|---|
@@ -282,13 +249,16 @@ by 2.3 (15, 22, 23, 32, 33, 37, 638, 639) pass, and so does every other one.
 | Links | 90 | 90 |
 | Images | 22 | 22 |
 | Link reference definitions | 27 | 27 |
-| Backslash escapes | 13 | 13 |
+| Code spans | 22 | 22 |
+| Raw HTML | 20 | 20 |
+| Autolinks | 19 | 19 |
 | Entity and numeric character references | 17 | 17 |
 | Hard line breaks | 15 | 15 |
+| Backslash escapes | 13 | 13 |
 | every other section | all | all |
 | **total** | **652** | **652** |
 
-The pathological inputs (plan step 2.6) are [below](#pathological-inputs).
+The pathological inputs are [below](#pathological-inputs).
 
 ## Round trip
 
@@ -307,7 +277,7 @@ commonmark: byte-identical (recorded style, no tab, no trailing space): 500/607 
 
 The **byte-identical rate** is measured on the examples with no tab and no trailing space (607 of 652: a tab or a
 trailing space is often what an example is about, and no writer keeps both): how much of the source's style the
-recorded style gives back. It is a regression gate for the later steps, not a promise; the plan's target was 90%. The
+recorded style gives back. It is a regression gate, not a promise. The
 18% left are what the tree does not record, mostly the spec's deliberate oddities:
 
 | Section | Not identical | Why |
@@ -322,10 +292,9 @@ recorded style gives back. It is a regression gate for the later steps, not a pr
 On real documents the rate is far higher: the 120 Markdown pages of the documentation of BARUCH, StringiFor, HERALD and
 FLAP (a local check) are all written back byte for byte, and all read back equal.
 
-| Step | Round trip, recorded | Round trip, canonical | Byte-identical (recorded) |
-|---|---|---|---|
-| 3.2 | **652**/652 | **652**/652 | 498/607 (82.0%) |
-| 3.3 | **652**/652 | **652**/652 | 500/607 (82.4%) |
+| Round trip, recorded | Round trip, canonical | Byte-identical (recorded) |
+|---|---|---|
+| **652**/652 | **652**/652 | 500/607 (82.4%) |
 
 The same counts with gfortran (`tests-gnu-debug`), nvfortran (`tests-nvf`) and ifx (`tests-intel-debug`);
 `baruch_test_roundtrip` checks them on every build (`scripts/run_tests.sh`, `fpm test`).
@@ -347,15 +316,15 @@ The file is read as cmark-gfm's `spec_tests.py` reads it: the examples numbered 
 spec's own numbers: the tables are 198 to 205), `→` a tab, the section the last heading before the example. The
 fixtures are generated and checked as CommonMark's ([The fixtures](#the-fixtures)): `fixtures.py --suite gfm-table`.
 
-| Suite | Examples | HTML | Round trip, recorded | Round trip, canonical | Step |
-|---|---|---|---|---|---|
-| `gfm-table` | 198-205 | **8**/8 (8 exact) | **8**/8 | **8**/8 | 5.1 |
-| `gfm-strikethrough` | 491-492 | **2**/2 (2 exact) | **2**/2 | **2**/2 | 5.2 |
-| `gfm-tasklist` | 279-280 | **2**/2 (normalised: the spec writes `<input disabled="" type="checkbox">`) | **2**/2 | **2**/2 | 5.3 |
-| `gfm-autolink` | 621-631 | **11**/11 (11 exact) | **11**/11 | **11**/11 | 5.4 |
-| `gfm-alert` | 1-27 (`alerts.txt`) | **27**/27 (27 exact) | **27**/27 | **27**/27 | 5.5 |
-| `gfm-footnote` | 23-25 (`extensions.txt`) | **3**/3 (3 exact) | **3**/3 | **3**/3 | 5.6 |
-| `gfm-footnote-regression` | 20-21 (`regression.txt`) | **2**/2 (2 exact) | **2**/2 | **2**/2 | 5.6 |
+| Suite | Examples | HTML | Round trip, recorded | Round trip, canonical |
+|---|---|---|---|---|
+| `gfm-table` | 198-205 | **8**/8 (8 exact) | **8**/8 | **8**/8 |
+| `gfm-strikethrough` | 491-492 | **2**/2 (2 exact) | **2**/2 | **2**/2 |
+| `gfm-tasklist` | 279-280 | **2**/2 (normalised: the spec writes `<input disabled="" type="checkbox">`) | **2**/2 | **2**/2 |
+| `gfm-autolink` | 621-631 | **11**/11 (11 exact) | **11**/11 | **11**/11 |
+| `gfm-alert` | 1-27 (`alerts.txt`) | **27**/27 (27 exact) | **27**/27 | **27**/27 |
+| `gfm-footnote` | 23-25 (`extensions.txt`) | **3**/3 (3 exact) | **3**/3 | **3**/3 |
+| `gfm-footnote-regression` | 20-21 (`regression.txt`) | **2**/2 (2 exact) | **2**/2 | **2**/2 |
 
 Footnotes are not in the GFM spec: their suites read cmark-gfm's footnote tests, pinned next to `spec.txt` with their
 SHA-256: `test/extensions.txt` (`a2a45e98be9fca95f564f927265a0f63beea6cae5369d1cf4bde44caa51b2a3a`; its examples carry no
@@ -374,7 +343,7 @@ not byte-identical, the parser completed or cut its rows (a table is written wit
 padding is kept. `baruch_test_gfm` checks what the spec's examples say little about: the tree, the walk, the HTML of
 cases whose cmark-gfm output it holds byte for byte, and round trips that test the writer.
 
-### All the GFM extensions together (plan gate G5)
+### All the GFM extensions together
 
 `--extensions LIST` runs every suite with the extensions of `LIST` in place of its own; `--extensions gfm` is the six
 GFM extensions:
@@ -396,8 +365,8 @@ read as an autolink. cmark-gfm 0.29.0.gfm.14 with the same extensions writes the
 example is affected. The same counts with gfortran (`tests-gnu-debug`), nvfortran (`tests-nvf`) and ifx
 (`tests-intel-debug`).
 
-Through the public interface only: the GFM extensions (`src/lib/extensions/`) change nothing in the core. Phase 5
-amended the interface twice, for the tables, each in a step of its own and recorded in the plan: `block_start_after_core`
+Through the public interface only: the GFM extensions (`src/lib/extensions/`) change nothing in the core. The tables
+use two hooks no other extension needs: `block_start_after_core`
 (the block parser, `baruch_blocks`, tries such an extension's starts after the core's) and `interrupts_paragraph` (the
 writer, `baruch_writer`, asks it before a blank line after a paragraph). The inline parser is unchanged.
 
@@ -417,16 +386,16 @@ the committed files, pinned by their SHA-256 in `fixtures.py` as every suite's s
 | Options | VitePress's defaults, but: no code highlighting (`highlight` returning nothing: markdown-it's own `<pre><code class="language-X">`); no automatic heading ids (`anchor.level: []`: BARUCH computes no slugs, an explicit `{#id}` still sets one); XHTML void tags (`xhtmlOut`, as CommonMark's renderer: `<br />`) |
 | Not reproduced | VitePress's wrapper around every fenced code block (a `<div class="language-X">` with a copy button) is undone; a code group's random tab ids are numbered in document order; math is typeset by MathJax into SVG, and snippet imports are read from their files: their parse is kept, their HTML is BARUCH's (the extensions' pages say which) |
 
-| Suite | Examples | HTML | Round trip, recorded | Round trip, canonical | SHA-256 of the source | Step |
-|---|---|---|---|---|---|---|
-| `vp-container` | 30 | **30**/30 (30 exact) | **30**/30 (62.1% byte-identical) | **30**/30 | `fb8b86ed43c16a6a4ed3393407b715870d4fdecf5b02fcd064faeb7cd99a2907` | 6.1 |
-| `vp-math` | 25 | **25**/25 (25 exact) | **25**/25 (64.0% byte-identical) | **25**/25 | `12799485ba0faea98b0139bb510d69f5762089de19870024429d93a676830b26` | 6.2 |
-| `vp-frontmatter` | 13 | **13**/13 (13 exact) | **13**/13 (83.3% byte-identical; every front matter block byte for byte) | **13**/13 | `227bdaf66b2879ab77239e4d8a996ad70abb1c2937363c5834df74a3c28b0588` | 6.3 |
-| `vp-anchor` | 19 | **19**/19 (19 exact) | **19**/19 (100.0% byte-identical) | **19**/19 | `4e939c94b9d5d8517d6803f11eb89fc78c76f89d32697336f62caff87271521e` | 6.4 |
-| `vp-attrs` | 43 | **43**/43 (43 exact) | **43**/43 (97.6% byte-identical) | **43**/43 | `774e97bcabde99d1f775e9c24ed1e2445ad0fae5122626f8610048f7fbdc6c17` | 6.5 |
-| `vp-import` | 23 | **23**/23 (23 exact) | **23**/23 (100.0% byte-identical) | **23**/23 | `764dcdeca081a2891023805463894c4dbfa01ebd01d39dfaccb01cb2eb59f6cf` | 6.6 |
-| `vp-toc` | 22 | **22**/22 (21 exact) | **22**/22 (100.0% byte-identical) | **22**/22 | `cda5245db9ee37025d4713f88d3a717832c4c708d038d02070b2d90b4f9d23c0` | 6.7 |
-| `vp-fence-title` | 14 | **14**/14 (14 exact) | **14**/14 (100.0% byte-identical) | **14**/14 | `0e46e05e9574c0c3000a854d8603e5bf11a8cec392e76340d1932f34d12dd88f` | 6.8 |
+| Suite | Examples | HTML | Round trip, recorded | Round trip, canonical | SHA-256 of the source |
+|---|---|---|---|---|---|
+| `vp-container` | 30 | **30**/30 (30 exact) | **30**/30 (62.1% byte-identical) | **30**/30 | `fb8b86ed43c16a6a4ed3393407b715870d4fdecf5b02fcd064faeb7cd99a2907` |
+| `vp-math` | 25 | **25**/25 (25 exact) | **25**/25 (64.0% byte-identical) | **25**/25 | `12799485ba0faea98b0139bb510d69f5762089de19870024429d93a676830b26` |
+| `vp-frontmatter` | 13 | **13**/13 (13 exact) | **13**/13 (83.3% byte-identical; every front matter block byte for byte) | **13**/13 | `227bdaf66b2879ab77239e4d8a996ad70abb1c2937363c5834df74a3c28b0588` |
+| `vp-anchor` | 19 | **19**/19 (19 exact) | **19**/19 (100.0% byte-identical) | **19**/19 | `4e939c94b9d5d8517d6803f11eb89fc78c76f89d32697336f62caff87271521e` |
+| `vp-attrs` | 43 | **43**/43 (43 exact) | **43**/43 (97.6% byte-identical) | **43**/43 | `774e97bcabde99d1f775e9c24ed1e2445ad0fae5122626f8610048f7fbdc6c17` |
+| `vp-import` | 23 | **23**/23 (23 exact) | **23**/23 (100.0% byte-identical) | **23**/23 | `764dcdeca081a2891023805463894c4dbfa01ebd01d39dfaccb01cb2eb59f6cf` |
+| `vp-toc` | 22 | **22**/22 (21 exact) | **22**/22 (100.0% byte-identical) | **22**/22 | `cda5245db9ee37025d4713f88d3a717832c4c708d038d02070b2d90b4f9d23c0` |
+| `vp-fence-title` | 14 | **14**/14 (14 exact) | **14**/14 (100.0% byte-identical) | **14**/14 | `0e46e05e9574c0c3000a854d8603e5bf11a8cec392e76340d1932f34d12dd88f` |
 
 The same counts with gfortran (`tests-gnu-debug`), nvfortran (`tests-nvf`) and ifx (`tests-intel-debug`), and
 CommonMark stays 652/652 (each suite enables its extension, the `commonmark` suite none).
@@ -449,9 +418,9 @@ The seven CommonMark examples that differ: the five that the extended autolinks 
 as with the GFM extensions alone), and 96 and 98 (Setext headings), documents whose first line is `---`, which the
 front matter reads, as VitePress does.
 
-### The docs corpus (plan gate G6)
+### The docs corpus
 
-The pages the owner writes: every hand-written Markdown page under `~/fortran/*/docs` (the directories
+The pages the author writes: every hand-written Markdown page under `~/fortran/*/docs` (the directories
 `node_modules`, `dist`, `api`, `third_party` and `.vitepress` left out), parsed with every GFM and VitePress extension
 enabled, written back, parsed again and compared (`markdown_document%equal`):
 
@@ -471,8 +440,8 @@ back byte for byte. Its exit status is 0 when every page round-trips.
 |---|---|---|---|---|---|---|
 | `~/fortran`, 26 repositories (ADAM excluded: under test) | 1134 | **1134**/1134 | **1134**/1134 | 0 | 823/1134 (72.6%) | 531/1134 (46.8%) |
 
-The same counts with gfortran (`tests-gnu-debug`), nvfortran (`tests-nvf`) and ifx (`tests-intel-debug`). The grill
-counted 1233 pages, ADAM's included. The corpus found one defect, fixed before the gate: inline math with escaped
+The same counts with gfortran (`tests-gnu-debug`), nvfortran (`tests-nvf`) and ifx (`tests-intel-debug`). With ADAM's
+pages the corpus is 1233 pages. The corpus found one defect, since fixed: inline math with escaped
 pipes in a GFM table cell was written back with the pipes unescaped. A page not written back byte for byte differs in
 source syntax the tree does not keep (the writer's choices: blank lines, escapes, list markers' padding, table
 padding the parser completed), never in meaning.
@@ -480,14 +449,14 @@ padding the parser completed), never in meaning.
 ## md4c underline
 
 The [underline](/reference/extensions#the-md4c-underline) of md4c's dialect is measured on md4c's own test file,
-`test/spec-underline.txt` of md4c 0.6.0 (its latest release; the plan named it `test/underline.txt`), pinned in
+`test/spec-underline.txt` of md4c 0.6.0 (its latest release), pinned in
 `src/tests/spec/md4c/` with md4c's `LICENSE.md` (MIT): SHA-256
 `c4588feccb2d611db3d57e5260c0b166fcef60377e541380261136c9a33f756f`. md4c's spec files end each example with a second
 `.` line and the flags it runs with (`--funderline`), which the reader leaves out of the HTML.
 
-| Suite | Examples | HTML | Round trip, recorded | Round trip, canonical | Step |
-|---|---|---|---|---|---|
-| `md4c-underline` | 4 | **4**/4 (4 exact) | **4**/4 | **4**/4 | 6.9 |
+| Suite | Examples | HTML | Round trip, recorded | Round trip, canonical |
+|---|---|---|---|---|
+| `md4c-underline` | 4 | **4**/4 (4 exact) | **4**/4 | **4**/4 |
 
 The same counts with gfortran (`tests-gnu-debug`), nvfortran (`tests-nvf`) and ifx (`tests-intel-debug`); CommonMark
 stays 652/652 with it off (the `commonmark` suite enables nothing).
@@ -619,7 +588,7 @@ being the input leaving the cache, 9% more from 10^5 to 10^6.
 
 ### What was quadratic
 
-The step found two super-linear cases and fixed the parser (652/652 and 237/237 unchanged):
+The measurements found two super-linear cases, and the parser was fixed (652/652 and 237/237 unchanged):
 
 - **`emph in deep blockquote`** (ratio 98 at 10^4 with gfortran): the parser linked each new emphasis and link node
   with `insert_after`/`insert_before`, whose cycle check walks the ancestors of the parent when the node linked has
@@ -667,7 +636,7 @@ The exit status is 0 when every input passes.
 The round trip on mutated inputs is the strong check: a mutant is a document nobody would write, and the recorded
 style has to write it back from its own odd source.
 
-A random tree is drawn among those Markdown can express ([Writer](/reference/writer#trees-that-cannot-be-written)), and
+A random tree is drawn among those Markdown can express ([Tree writer](/reference/writer#trees-that-cannot-be-written)), and
 a test function, `writable`, rejects the others (they are drawn again: about 2.7% of them): no empty paragraph or
 emphasis, no break at the edges of a paragraph, a heading or an emphasis, no two breaks in a row, no break or line
 ending in a heading of level 3 to 6, no raw HTML first in a paragraph or a heading (an HTML block, read back), no two
@@ -722,8 +691,8 @@ down:
 | 777 | 10^5 | `tests-gnu-debug` | 1: a definition then a setext heading starting with raw HTML (fixed since) | 35 s |
 
 Earlier campaigns found the bugs of the next section; each was fixed and its shrunk input added to the regression
-inputs, which the CI campaign checks first: 67 inputs, 51 sources and 16 trees built by hand. With the writer of step
-3.2, 58 of them fail, and so do 5322 of the 20000 inputs of the CI campaign.
+inputs, which the CI campaign checks first: 67 inputs, 51 sources and 16 trees built by hand. With the writer as it was
+before those fixes, 58 of them fail, and so do 5322 of the 20000 inputs of the CI campaign.
 
 ### Bugs found and fixed
 
@@ -733,7 +702,7 @@ when the writer wrote it back wrong).
 | Input class | Cause | Fix |
 |---|---|---|
 | a letter next to an emphasis whose content starts (ends) with punctuation (`l*<!X y>*`, `**[]()**F`), an emphasis of `_` inside a word (`1_`t`_`) | the delimiter does not flank there: the parser reads text | the letter is written as a numeric character reference (`&#108;*<!X y>*`): it reads as the letter, the delimiter run sees `;` or `&`, punctuation |
-| an emphasis first or last in one of the same kind and character (`**6*D*`), strong around an emphasis, an emphasis whose opener can also close inside another of the same character (`_*_(x_*_`), a text's `*` before it | the touching delimiters make one run; the rule of 3 (CommonMark 6.2, rule 9) or a both-flanking run pairs them otherwise | the delimiter characters are chosen by the flanking rules of the written neighbours; then the delimiters written are read back with the parser's algorithm (`emphasis_reads_back`), and when they would pair otherwise the writer tries other choices ([Writer](/reference/writer#emphasis)) |
+| an emphasis first or last in one of the same kind and character (`**6*D*`), strong around an emphasis, an emphasis whose opener can also close inside another of the same character (`_*_(x_*_`), a text's `*` before it | the touching delimiters make one run; the rule of 3 (CommonMark 6.2, rule 9) or a both-flanking run pairs them otherwise | the delimiter characters are chosen by the flanking rules of the written neighbours; then the delimiters written are read back with the parser's algorithm (`emphasis_reads_back`), and when they would pair otherwise the writer tries other choices ([Tree writer](/reference/writer#emphasis)) |
 | a parsed run like `**;*"* b*)**`, a text's `*` touching a closer | escaping the text's `*` breaks the run that the source shows reads right | one of the choices leaves such a text run in the delimiter's run |
 | a backslash before a character written as a reference (`\&#108;`, `\&#160;`) | `\&` is an escaped `&`: the reference is lost | the backslash is escaped |
 | a `*` run before white space written as a reference (`*&#32;\`) | the run, seen with `&` after it, can open | its flanking is decided with `&` |
@@ -755,11 +724,11 @@ when the writer wrote it back wrong).
 | a block quote ending with a paragraph, a paragraph after it, in a tight item | a blank line makes the list loose | an empty `>` line closes the quote's paragraph; after a nested open paragraph only a lazy line needs the blank line |
 | an item's marker followed by a tab (`-\tb`), a fenced code block first in an item (`-  ```), an indented HTML block after the list (`- o` then `  <div`) or first in an item | the content's column written differently: the next lines change items | the padding read in columns (tabs to multiples of 4) and kept before a fenced block; widened before an indented HTML block after the list; the marker alone on its line before one first in the item; a block after a list never indented into its last item |
 | a `<` at the end of a link's text or of an emphasis that ends the block | the text was taken for the block's last: the link's `](...)` or the closer after it can end a tag | not the last |
-| emphases four deep from runs of `*`, a text's `*` joining the outer closer (`**-**a*#**>**)*`, A of [#4](https://github.com/szaghi/BARUCH/issues/4)) | with the delimiters' runs merged, the text's run was still escaped as an opener because a closer follows in the text: the closer's run left at one, the rule of 3 does not pair it with its opener of two | a text's run joining a closer's run is part of it, not an opener: not escaped for a later closer |
-| emphases four deep from runs of `*`, written in the canonical style (`_************!*********\**_`, B of [#4](https://github.com/szaghi/BARUCH/issues/4)) | the writings that read back (4 of the 128 delimiter choices) are a change or two from all `*` or all `_`, three to five from the first choice; the search changed one or two emphases from the first choice only | single and paired changes around every base: the first choice, the recorded characters, all `*`, all `_` |
+| emphases four deep from runs of `*`, a text's `*` joining the outer closer (`**-**a*#**>**)*`, A above) | with the delimiters' runs merged, the text's run was still escaped as an opener because a closer follows in the text: the closer's run left at one, the rule of 3 does not pair it with its opener of two | a text's run joining a closer's run is part of it, not an opener: not escaped for a later closer |
+| emphases four deep from runs of `*`, written in the canonical style (`_************!*********\**_`, B above) | the writings that read back (4 of the 128 delimiter choices) are a change or two from all `*` or all `_`, three to five from the first choice; the search changed one or two emphases from the first choice only | single and paired changes around every base: the first choice, the recorded characters, all `*`, all `_` |
 
 ### What is left
 
 Nothing the campaigns above found. Some trees built by hand have no Markdown, and for deep nests of emphases the
-writer's search of delimiter characters is bounded ([Writer](/reference/writer#trees-that-cannot-be-written)); a mutant
+writer's search of delimiter characters is bounded ([Tree writer](/reference/writer#trees-that-cannot-be-written)); a mutant
 is a parsed tree, whose source is one writing, but the search may still miss it. The fuzzer reports such an input.

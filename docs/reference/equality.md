@@ -2,8 +2,8 @@
 
 Two documents compared by their **meaning**: the same kinds in the same structure, the same processed text, the same
 semantic fields; how the source was written (spans, recorded style, line endings) is ignored. Method `equal` of
-`markdown_document`; submodule `baruch_equal` (internal). It is the test of the round trip (settled design 2 of the
-plan): `parse(write(parse(x)))` equals `parse(x)`.
+`markdown_document`; submodule `baruch_equal` (internal). It is the test of the round trip:
+`parse(write(parse(x)))` equals `parse(x)`.
 
 ```fortran
 character(:), allocatable :: path, difference

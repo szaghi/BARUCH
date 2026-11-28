@@ -4,14 +4,12 @@ What `markdown_options%parse` builds from a document's source: the block structu
 sections 4 and 5), one node per block, with the source style each block was written in. Modules `baruch_blocks` (the
 parser), `baruch_blocks_state`, `baruch_blocks_scan` and `baruch_blocks_definitions`, all internal: a client calls
 `parse` and reads the tree through [the document](/reference/document)'s accessors. A worked example:
-[tutorial chapter 3](/manual/tutorial/03-read).
+[tutorial chapter 2](/manual/tutorial/02-read).
 
-::: info Status (plan step 1.5)
-The block phase is complete: every block construct of the spec, checked by the 237 examples of the
+Every block construct of the spec is parsed, checked by the 237 examples of the
 [blocks-only subset](/reference/conformance#the-blocks-only-subset) (all pass). The block phase leaves the content of
 a paragraph or a heading as one text node; the **inline** phase, which `parse` runs next, replaces it with the
 inline nodes ([Inlines](/reference/inlines)).
-:::
 
 ## Parsing
 
@@ -118,7 +116,7 @@ line gets the tab's remaining columns as spaces (`- foo`, a blank line, two tabs
 ## Style slots
 
 What the parser records of how a block was written, in the integer slots of [the slot table](/reference/document#the-slot-table)
-(0 means "not recorded"). The [tree writer](/reference/writer) writes a block back in this style; equality (step 3.1)
+(0 means "not recorded"). The [tree writer](/reference/writer) writes a block back in this style; [equality](/reference/equality)
 ignores it.
 
 | Kind | Slot | Value |

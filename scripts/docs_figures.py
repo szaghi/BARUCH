@@ -293,10 +293,10 @@ def hook_names() -> list[str]:
 
 def overrides(type_name: str) -> list[str]:
     """The hooks a type of the chapter's example overrides."""
-    text = (EX / 'src' / 't02_extension.f90').read_text(encoding='utf-8')
+    text = (EX / 'src' / 't07_extension.f90').read_text(encoding='utf-8')
     body = re.search(rf'type, extends\(\w+\) :: {type_name}(.*?)endtype {type_name}', text, re.S | re.I)
     if body is None:
-        fail(f'{type_name} not found in docs/examples/src/t02_extension.f90')
+        fail(f'{type_name} not found in docs/examples/src/t07_extension.f90')
     return re.findall(r'^\s*procedure\b[^:]*::\s*(\w+)\s*=>', body.group(1), re.M | re.I)
 
 
@@ -355,11 +355,11 @@ def t02_hooks(colors: dict[str, str]) -> str:
 
 def t02_disable(colors: dict[str, str]) -> str:
     """The chapter's document parsed with the percent extension enabled, then disabled: the two trees its run prints."""
-    out = run('t02_extension')
+    out = run('t07_extension')
     enabled = parse_tree(between(out, 'parse stat: 0', ''))
     disabled = parse_tree(between(out, 'with "percent" disabled:', ''))
     return compare_figure(colors, enabled, disabled, ('percent enabled', 'percent disabled'),
-                          'The document of tutorial chapter 2 parsed with its extension enabled and disabled: the '
+                          'The document of tutorial chapter 7 parsed with its extension enabled and disabled: the '
                           'percent_block becomes text of the paragraph above it',
                           ['Disabled, the extension stays registered and its syntax is text: the %% lines continue '
                            'the paragraph', 'above them, and *not* is emphasis again.'],
@@ -388,10 +388,10 @@ def clip(text: str, chars: int) -> str:
 
 def t03_blocks(colors: dict[str, str]) -> str:
     """The block structure of report.md as nested boxes: containers hold blocks, leaf blocks hold inline content."""
-    out = run('t03_read')
+    out = run('t02_read')
     root = parse_tree(between(out, '', lambda s: s.startswith('the second item'))[:-1])
     size, lh = 12.5, 17
-    label = ('The block structure of report.md as tutorial chapter 3 prints it: the document, lists, items and the '
+    label = ('The block structure of report.md as tutorial chapter 2 prints it: the document, lists, items and the '
              'quote are containers; headings, paragraphs, the code block, the break, the definition and the HTML '
              'block are leaves, the inline content inside')
     svg = Svg(100, 100, colors, label)
@@ -490,15 +490,15 @@ def shown_between(start: float, end: float | None, total: float) -> str:
 
 def t04_walk(colors: dict[str, str]) -> str:
     """The walk over report.md, one event at a time: the node on the tree, the event in the log, the counts growing to
-    the ones the run of chapter 4 prints."""
-    tree = run('t03_read')
+    the ones the run of chapter 3 prints."""
+    tree = run('t02_read')
     root = parse_tree(between(tree, '', lambda s: s.startswith('the second item'))[:-1])
     events = walk_events(root)
     counts = {e: sum(1 for x, _ in events if x == e) for e in ('EVENT_ENTER_BLOCK', 'EVENT_LEAVE_BLOCK', 'EVENT_TEXT')}
-    printed = next((s for s in run('t04_render') if s.startswith('blocks entered')), '')
+    printed = next((s for s in run('t03_render') if s.startswith('blocks entered')), '')
     m = re.match(r'blocks entered (\d+), left (\d+), texts (\d+)', printed)
     if not m or [int(v) for v in m.groups()] != list(counts.values()):
-        fail(f'the walk drawn ({counts}) differs from the run of t04_render ({printed!r})')
+        fail(f'the walk drawn ({counts}) differs from the run of t03_render ({printed!r})')
     rows = root.rows()
     size, lh = 12, 17
     step, hold = 0.55, 3.0
@@ -509,7 +509,7 @@ def t04_walk(colors: dict[str, str]) -> str:
     log_w = WIDTH - MARGIN - log_x
     top = MARGIN + 50
     tree_h = 50 + len(rows) * lh + 4
-    label = (f'An animation of the walk over the document of tutorial chapters 3 and 4: {len(events)} events, the node '
+    label = (f'An animation of the walk over the document of tutorial chapters 2 and 3: {len(events)} events, the node '
              f'of each highlighted on the tree; it ends at blocks entered {counts["EVENT_ENTER_BLOCK"]}, left '
              f'{counts["EVENT_LEAVE_BLOCK"]}, texts {counts["EVENT_TEXT"]}, as the run prints')
     svg = Svg(100, 100, colors, label)
@@ -563,7 +563,7 @@ def t04_walk(colors: dict[str, str]) -> str:
             svg.parts.append(f'<text x="{tx:g}" y="{cy}" font-family="{attr(MONO)}" font-size="15" font-weight="700" '
                              f'fill="{colors["link"]}"{opacity}>{v}{anim}</text>')
         cx = tx + 40
-    svg.text(log_x, cy + 26, 'The run of chapter 4 prints the same counts at the end:', size=12.5, color='muted')
+    svg.text(log_x, cy + 26, 'The run of chapter 3 prints the same counts at the end:', size=12.5, color='muted')
     svg.text(log_x, cy + 46, printed, size=12.5, mono=True)
     height = max(MARGIN + tree_h, cy + 46) + MARGIN
     return finish(svg, WIDTH, height, colors, label)
@@ -572,9 +572,9 @@ def t04_walk(colors: dict[str, str]) -> str:
 # ---- tutorial 5: inline nodes and their bytes in the source ----------------------------------------------------------
 
 def t05_spans(colors: dict[str, str]) -> str:
-    """Two blocks of chapter 5's document, each inline node a bracket under its bytes: the quote's paragraph (its >
+    """Two blocks of chapter 4's document, each inline node a bracket under its bytes: the quote's paragraph (its >
     markers belong to no node) and the paragraph of emphasis, links and an image."""
-    out = run('t05_inlines')
+    out = run('t04_inlines')
     source = between(out, None, 'heading')[:-1]
     offsets, pos = [], 1
     for line in source:
@@ -594,7 +594,7 @@ def t05_spans(colors: dict[str, str]) -> str:
               (blocks[3], 'Emphasis, links and an image are spans: their children are under them')]
     size = 12.5
     cw = mono_width(1, size)
-    label = ('The inline nodes of two paragraphs of tutorial chapter 5, each drawn as a bracket under its bytes in the '
+    label = ('The inline nodes of two paragraphs of tutorial chapter 4, each drawn as a bracket under its bytes in the '
              'source: a node\'s span is exactly its bytes, the quote\'s markers outside every node')
     svg = Svg(100, 100, colors, label)
     y = MARGIN
@@ -670,12 +670,12 @@ def t05_spans(colors: dict[str, str]) -> str:
 # ---- tutorial 6: the recorded and the canonical style -----------------------------------------------------------------
 
 def t06_styles(colors: dict[str, str]) -> str:
-    """The edited document of chapter 6 written in its recorded style and in the canonical one, side by side: the
+    """The edited document of chapter 5 written in its recorded style and in the canonical one, side by side: the
     edited lines marked, the lines where the two styles differ banded."""
-    out = run('t06_write')
+    out = run('t05_write')
     recorded = between(out, out[0], '----- canonical')
     canonical = between(out, '----- canonical', lambda s: s.startswith('reads back'))
-    edit = (EX / 'snippets' / 't06_write-edit.f90').read_text(encoding='utf-8')
+    edit = (EX / 'snippets' / 't05_write-edit.f90').read_text(encoding='utf-8')
     literals = re.findall(r"set_literal\([^,]+,\s*'([^']*)'\)", edit)
     edited = lambda s: any(lit and lit in s.replace('\\', '') for lit in literals)  # noqa: E731
     marks_r: dict[int, str] = {}
@@ -687,7 +687,7 @@ def t06_styles(colors: dict[str, str]) -> str:
     size = 12.5
     width_all = max(WIDTH, 2 * MARGIN + max(code_width(recorded, size, True), code_width(canonical, size, True)) + 60)
     w = width_all - 2 * MARGIN
-    label = ('The document of tutorial chapter 6 after its edits, written in the recorded style and in the canonical '
+    label = ('The document of tutorial chapter 5 after its edits, written in the recorded style and in the canonical '
              'style: the lines where the styles differ are banded, the edited lines marked')
     svg = Svg(100, 100, colors, label)
     h1 = code_panel(svg, MARGIN, MARGIN, w, recorded, 'write_markdown: the recorded style', size, marks_r)
@@ -845,11 +845,11 @@ def stream_figure(colors: dict[str, str], file_lines: list[str], name: str, labe
 
 
 def t07_stream(colors: dict[str, str]) -> str:
-    """The report of chapter 7 appearing in its file as the program writes it."""
-    lines = run('t07_report-file')
-    blocks = int(re.match(r'run-report.md: (\d+) blocks', run('t07_report')[0])[1])
+    """The report of chapter 6 appearing in its file as the program writes it."""
+    lines = run('t06_report-file')
+    blocks = int(re.match(r'run-report.md: (\d+) blocks', run('t06_report')[0])[1])
     return stream_figure(colors, lines, 'run-report.md, on disk',
-                         f'An animation of run-report.md as tutorial chapter 7 writes it: each call that completes a '
+                         f'An animation of run-report.md as tutorial chapter 6 writes it: each call that completes a '
                          f'block writes it and flushes the file, the table row by row ({blocks} blocks read back)',
                          None, 'Each call that completes a block writes it and flushes the file before it returns: '
                          'the file is a document of the blocks so far at any moment.')
@@ -1199,13 +1199,13 @@ def frontmatter_title(colors: dict[str, str]) -> str:
 
 FIGURES = {
     't01_document-edit': t01_edit,
-    't02_extension-hooks': t02_hooks,
-    't02_extension-disable': t02_disable,
-    't03_read-blocks': t03_blocks,
-    't04_render-walk': t04_walk,
-    't05_inlines-spans': t05_spans,
-    't06_write-styles': t06_styles,
-    't07_report-stream': t07_stream,
+    't07_extension-hooks': t02_hooks,
+    't07_extension-disable': t02_disable,
+    't02_read-blocks': t03_blocks,
+    't03_render-walk': t04_walk,
+    't04_inlines-spans': t05_spans,
+    't05_write-styles': t06_styles,
+    't06_report-stream': t07_stream,
     'read_encoding-bytes': read_encoding_bytes,
     'list_links-refs': list_links_refs,
     'edit_heading-diff': edit_heading_diff,

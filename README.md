@@ -35,7 +35,7 @@
 <td><b>🪝 Hookable</b><br><sub>Six GitHub Flavored Markdown extensions (tables, strikethrough, task lists, autolinks, alerts, footnotes) and eight for VitePress's syntax (custom containers, math, front matter, heading anchors, attributes, snippet imports and includes, <code>[[toc]]</code>, fence titles), each written through one public interface, which your own extensions use too; with none registered, BARUCH is a CommonMark processor. <a href="https://szaghi.github.io/BARUCH/reference/extensions">Extensions</a> · <a href="https://szaghi.github.io/BARUCH/reference/gfm">GFM</a> · <a href="https://szaghi.github.io/BARUCH/reference/vitepress">VitePress</a></sub></td>
 </tr>
 <tr>
-<td><b>📝 Reports while the run runs</b><br><sub>The streaming writer emits Markdown block by block as a program produces it, with no tree in memory, and flushes after each block: the report of a run that dies is a document of the blocks written so far. <a href="https://szaghi.github.io/BARUCH/reference/stream">Streaming writer</a> · <a href="https://szaghi.github.io/BARUCH/manual/tutorial/07-report">A run report</a></sub></td>
+<td><b>📝 Reports while the run runs</b><br><sub>The streaming writer emits Markdown block by block as a program produces it, with no tree in memory, and flushes after each block: the report of a run that dies is a document of the blocks written so far. <a href="https://szaghi.github.io/BARUCH/reference/stream">Streaming writer</a> · <a href="https://szaghi.github.io/BARUCH/manual/tutorial/06-report">A run report</a></sub></td>
 <td><b>🧰 Pure Fortran, three compilers</b><br><sub>Fortran 2018 and nothing else; gfortran 16.2, nvfortran 26.9 and ifx 2026.2, tested on every push, and in debug builds with every runtime check on. Errors come back as <code>stat</code> and <code>errmsg</code>, never as a stop; no module state. 1134 Markdown pages of real documentation round-trip with every extension on. Built with FoBiS or fpm. <a href="https://szaghi.github.io/BARUCH/guide/installation">Installation</a></sub></td>
 </tr>
 </table>
@@ -136,7 +136,7 @@ gfortran -Ilib/gnu/static/mod hello.f90 lib/gnu/static/libbaruch.a -o hello
 
 The program and its output are copied here by `scripts/docs_examples.sh`, which builds and runs every example of the
 documentation. The [tutorial](https://szaghi.github.io/BARUCH/manual/tutorial/) goes from a document built by hand to
-a report written while a program runs; the [reference](https://szaghi.github.io/BARUCH/reference/) has every type,
+an extension of your own; the [reference](https://szaghi.github.io/BARUCH/reference/) has every type,
 procedure and kind.
 
 Baruch, son of Neriah, was Jeremiah's scribe: he wrote the scroll at the prophet's dictation and read it aloud

@@ -2,7 +2,7 @@
 
 The reader interface beside the accessors: a document's tree as a sequence of events, md4c's callbacks in a loop.
 Method `walk` of `markdown_options`, constants `EVENT_*`; module `baruch_walk` (internal). A worked example:
-[tutorial chapter 4](/manual/tutorial/04-render#walk-the-events).
+[tutorial chapter 3](/manual/tutorial/03-render#walk-the-events).
 
 ## The loop
 

@@ -1,10 +1,10 @@
-# Writer
+# Tree writer
 
 A document's tree as Markdown: `write_markdown` and `write_markdown_file`, methods of
 [`markdown_options`](/reference/extensions#the-options); the work is done by module `baruch_writer` (internal, but for
-`escape_markdown`). The writer is the inverse of the parser (settled design 2 of the plan): **what it writes, `parse`
+`escape_markdown`). The writer is the inverse of the parser: **what it writes, `parse`
 reads back to the same tree** ([Equality](/reference/equality)), not necessarily to the same bytes. A worked example:
-[tutorial chapter 6](/manual/tutorial/06-write).
+[tutorial chapter 5](/manual/tutorial/05-write).
 
 ```fortran
 call options%write_markdown(doc, markdown)                    ! the recorded style
