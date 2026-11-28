@@ -360,10 +360,37 @@ where a marker makes no alert; the forms of the marker), pinned and read the sam
 `5753a3e65ce5ea928abb70a9b4d51ae343daea047c26847c760076928cac90a6`).
 
 The same counts with gfortran (`tests-gnu-debug`), nvfortran (`tests-nvf`) and ifx (`tests-intel-debug`), and CommonMark
-stays 652/652 (the extension disabled: the suite enables it, the `commonmark` suite does not). The byte-identical rate
-of a table is low by design: the writer does not keep a table's padding (`| --- |` for any delimiter cell).
-`baruch_test_gfm` checks what the spec's examples say little about: the tree, the walk, the HTML of cases whose
-cmark-gfm output it holds byte for byte, and round trips that test the writer.
+stays 652/652 (the extension disabled: the suite enables it, the `commonmark` suite does not). Where a written table is
+not byte-identical, the parser completed or cut its rows (a table is written with the header's cells in every row); its
+padding is kept. `baruch_test_gfm` checks what the spec's examples say little about: the tree, the walk, the HTML of
+cases whose cmark-gfm output it holds byte for byte, and round trips that test the writer.
+
+### All the GFM extensions together (plan gate G5)
+
+`--extensions LIST` runs every suite with the extensions of `LIST` in place of its own; `--extensions gfm` is the six
+GFM extensions:
+
+```bash
+bash scripts/spec.sh --extensions gfm gfm-table gfm-strikethrough gfm-tasklist gfm-autolink gfm-alert \
+     gfm-footnote gfm-footnote-regression commonmark
+bash scripts/spec.sh --extensions gfm --roundtrip [--canonical] ...the same suites
+```
+
+| Suites, every GFM extension enabled | HTML | Round trip, recorded | Round trip, canonical |
+|---|---|---|---|
+| the seven GFM suites | **55**/55, each suite 100% | **55**/55 | **55**/55 |
+| `commonmark` | 647/652 | **652**/652 (82.2% byte-identical) | **652**/652 |
+
+The five CommonMark examples that differ (602, 606, 608, 611, 612, section Autolinks) are text that the extended
+autolinks make links: `https://example.com`, `foo@bar.example.com`, and the same inside a `<...>` that CommonMark does not
+read as an autolink. cmark-gfm 0.29.0.gfm.14 with the same extensions writes them byte for byte as BARUCH does; no other
+example is affected. The same counts with gfortran (`tests-gnu-debug`), nvfortran (`tests-nvf`) and ifx
+(`tests-intel-debug`).
+
+Through the public interface only: the GFM extensions (`src/lib/extensions/`) change nothing in the core. Phase 5
+amended the interface twice, for the tables, each in a step of its own and recorded in the plan: `block_start_after_core`
+(the block parser, `baruch_blocks`, tries such an extension's starts after the core's) and `interrupts_paragraph` (the
+writer, `baruch_writer`, asks it before a blank line after a paragraph). The inline parser is unchanged.
 
 ## Pathological inputs
 

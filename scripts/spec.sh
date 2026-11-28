@@ -26,6 +26,9 @@
 #                    and the byte-identical rate of the recorded style; the last lines are
 #                    "SUITE: P/T round trip (recorded|canonical) (E exact)" and "SUITE: byte-identical ...".
 #   --canonical      with --roundtrip: the writer ignores the recorded style (the canonical style).
+#   --extensions L   run every suite with the extensions of the comma-separated list L instead of its own (`gfm`: the
+#                    six GFM extensions, table,strikethrough,tasklist,autolink,alert,footnote): plan gate G5, the
+#                    extensions together.
 #   -h, --help       this text.
 #
 # For each suite the driver (src/tests/spec/baruch_spec_driver.F90) gets one `--extension NAME` per extension of
@@ -48,6 +51,7 @@ compare_opts=()
 names=()
 roundtrip=0
 canonical=0
+override=''
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --mode ) [[ $# -ge 2 ]] || die '--mode needs a fobos mode'; mode=$2; shift 2 ;;
@@ -57,6 +61,7 @@ while [[ $# -gt 0 ]]; do
                  compare_opts+=(--failures "$2"); shift 2 ;;
     --roundtrip ) roundtrip=1; shift ;;
     --canonical ) canonical=1; shift ;;
+    --extensions ) [[ $# -ge 2 ]] || die '--extensions needs a list'; override=$2; shift 2 ;;
     -h | --help ) usage; exit 0 ;;
     -* ) die "unknown option $1 (--help)" ;;
     * ) names+=("$1"); shift ;;
@@ -110,8 +115,13 @@ for name in "${suites[@]}"; do
     printf '%s\t%s\n' "$dir/examples/$stem.md" "$work/$subdir/$stem.$outext"
   done > "$work/list-$subdir.tsv"
   extension_opts=()
-  if [[ "${suite_ext[$name]}" != - ]]; then
-    IFS=, read -r -a exts <<< "${suite_ext[$name]}"
+  list=${suite_ext[$name]}
+  if [[ -n "$override" ]]; then
+    list=$override
+    [[ "$list" == gfm ]] && list=table,strikethrough,tasklist,autolink,alert,footnote
+  fi
+  if [[ "$list" != - ]]; then
+    IFS=, read -r -a exts <<< "$list"
     for e in "${exts[@]}"; do extension_opts+=(--extension "$e"); done
   fi
   if ! "$driver" "${extension_opts[@]}" "${driver_opts[@]}" --list "$work/list-$subdir.tsv"; then
