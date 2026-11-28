@@ -29,8 +29,8 @@ step by step, is [szaghi/BARUCH#1](https://github.com/szaghi/BARUCH/issues/1).
   same bytes (652/652 in both styles at plan step 3.2).
 - **Streaming writer** (written, [Streaming writer](/reference/stream)): Markdown written block by block, with no tree,
   for the reports a program writes while it runs, flushed after each block (plan step 4.1).
-- **Extensions** (in progress, [GFM](/reference/gfm)): the GitHub Flavored Markdown group (tables, strikethrough and
-  task lists written, plan steps 5.1 to 5.3; autolinks, alerts and footnotes to come), then the VitePress syntax, all built through
+- **Extensions** (in progress, [GFM](/reference/gfm)): the GitHub Flavored Markdown group (tables, strikethrough,
+  task lists and extended autolinks written, plan steps 5.1 to 5.4; alerts and footnotes to come), then the VitePress syntax, all built through
   one public extension interface. With every extension off, BARUCH is a CommonMark processor.
 
 The first clients are FIGURE (BARUCH replaces md4c, its last C Markdown

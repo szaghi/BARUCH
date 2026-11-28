@@ -19,6 +19,10 @@ program baruch_test_gfm
 !< Task lists (step 5.3): the marker node first in the item's paragraph, checked or not; what is not a marker (no
 !< white space after it, escaped, not on the item's first line); a marker read as a defined shortcut link; the HTML
 !< of cmark-gfm; written back as the source wrote it, a non-task's text escaped; round trips.
+!<
+!< Extended autolinks (step 5.4): www, URL and email links in text, the trailing punctuation left out, nothing found
+!< in code, links or after a letter; core link nodes with `LINK_GFM_AUTOLINK` written back as their text; the HTML of
+!< cmark-gfm; round trips with every GFM extension enabled.
 use baruch
 use penf, only : I4P
 implicit none
@@ -34,6 +38,7 @@ call test_table_roundtrip
 call test_table_built
 call test_strikethrough
 call test_tasklist
+call test_autolink
 if (failures > 0) then
    print '(A,I0,A)', 'baruch_test_gfm: ', failures, ' failure(s)'
    error stop 1
@@ -186,6 +191,7 @@ contains
    if (index(','//names//',', ',table,') > 0) call options%register(gfm_table_extension())
    if (index(','//names//',', ',strikethrough,') > 0) call options%register(gfm_strikethrough_extension())
    if (index(','//names//',', ',tasklist,') > 0) call options%register(gfm_tasklist_extension())
+   if (index(','//names//',', ',autolink,') > 0) call options%register(gfm_autolink_extension())
    endsubroutine register
 
    subroutine test_strikethrough()
@@ -251,6 +257,37 @@ contains
                         '- '//BS//'[ ] no'//LF//'- [ ]'//char(9)//'tab'//LF, 'task: lists', 'tasklist')
    call check_roundtrip('[x]: /u'//LF//LF//'- [x] defined'//LF//'- [x](/v) link'//LF, 'task: defined', 'tasklist')
    endsubroutine test_tasklist
+
+   subroutine test_autolink()
+   !< Extended autolinks: the tree, the HTML of cmark-gfm, the Markdown written, round trips.
+   type(markdown_document)   :: doc      !< Document.
+   type(markdown_options)    :: options  !< Options: autolinks.
+   character(:), allocatable :: markdown !< Written.
+   integer(I4P)              :: link     !< A link.
+
+   call options%register(gfm_autolink_extension())
+   call doc%load('Visit www.a.org/x, and http://b.org/a_(b). foo@bar.baz mailto:me@x.org'//LF)
+   call options%parse(doc)
+   link = doc%next_sibling(doc%first_child(doc%first_child(doc%root())))
+   call check(doc%node_kind(link) == NODE_LINK .and. doc%destination(link) == 'http://www.a.org/x', 'auto: www')
+   call check(doc%int_slot(link, SLOT_LINK_FORM) == LINK_GFM_AUTOLINK, 'auto: its form')
+   call check(doc%literal(doc%first_child(link)) == 'www.a.org/x', 'auto: its text')
+   call check(doc%literal(doc%next_sibling(link)) == ', and ', 'auto: the comma left out')
+   call options%write_markdown(doc, markdown)
+   call check(markdown == 'Visit www.a.org/x, and http://b.org/a_(b). foo@bar.baz mailto:me@x.org'//LF, &
+              'auto: written as text "'//markdown//'"')
+   call check_html('Visit www.a.org/x, and http://b.org/a_(b). foo@bar.baz mailto:me@x.org'//LF,                   &
+                   '<p>Visit <a href="http://www.a.org/x">www.a.org/x</a>, and <a href="http://b.org/a_(b)">'//      &
+                   'http://b.org/a_(b)</a>. <a href="mailto:foo@bar.baz">foo@bar.baz</a> <a href="mailto:me@x.org">'// &
+                   'mailto:me@x.org</a></p>'//LF, 'auto: HTML', 'autolink')
+   call check_html('*www.e.org* `www.c.org` [www.l.org](/u) awww.no.org'//LF,                                &
+                   '<p><em><a href="http://www.e.org">www.e.org</a></em> <code>www.c.org</code> '//         &
+                   '<a href="/u">www.l.org</a> awww.no.org</p>'//LF, 'auto: where none is found', 'autolink')
+   call check_roundtrip('www.a.org. (www.b.org) <http://c.org> [x](www.d.org) a.b-c_d@a.b. HTTP://E.ORG/x?y=z'//LF, &
+                        'auto: links and text', 'autolink')
+   call check_roundtrip('- [ ] www.task.org ~~http://s.org~~'//LF//LF//'| a@b.co | www.t.org |'//LF//'| - | - |'//LF, &
+                        'auto: with every GFM extension', 'table,strikethrough,tasklist,autolink')
+   endsubroutine test_autolink
 
    subroutine check_html(markdown, html, what, names)
    !< Parse with the extensions named (default: the table) and compare the HTML.

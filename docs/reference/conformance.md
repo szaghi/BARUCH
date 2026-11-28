@@ -49,9 +49,9 @@ the registry, and `spec.sh` reads it: a new suite is an entry there and a fixtur
 | `gfm-table` | GFM 0.29-gfm, examples tagged `table` | 8 | `table` | `src/tests/spec/gfm/table/` |
 | `gfm-strikethrough` | GFM 0.29-gfm, examples tagged `strikethrough` | 2 | `strikethrough` | `src/tests/spec/gfm/strikethrough/` |
 | `gfm-tasklist` | GFM 0.29-gfm, the section "Task list items (extension)" (its examples are tagged `disabled` in that file) | 2 | `tasklist` | `src/tests/spec/gfm/tasklist/` |
+| `gfm-autolink` | GFM 0.29-gfm, examples tagged `autolink` | 11 | `autolink` | `src/tests/spec/gfm/autolink/` |
 
-The GFM and VitePress steps add theirs, named by family and feature: `gfm-autolink`, `gfm-alert`,
-`gfm-footnote`, `vp-container`, `vp-frontmatter`, `vp-anchor`, ... ([GFM](#gfm) below).
+The GFM and VitePress steps add theirs, named by family and feature: `gfm-alert`, `gfm-footnote`, `vp-container`, `vp-frontmatter`, `vp-anchor`, ... ([GFM](#gfm) below).
 
 ## The pinned specification
 
@@ -340,6 +340,7 @@ fixtures are generated and checked as CommonMark's ([The fixtures](#the-fixtures
 | `gfm-table` | 198-205 | **8**/8 (8 exact) | **8**/8 | **8**/8 | 5.1 |
 | `gfm-strikethrough` | 491-492 | **2**/2 (2 exact) | **2**/2 | **2**/2 | 5.2 |
 | `gfm-tasklist` | 279-280 | **2**/2 (normalised: the spec writes `<input disabled="" type="checkbox">`) | **2**/2 | **2**/2 | 5.3 |
+| `gfm-autolink` | 621-631 | **11**/11 (11 exact) | **11**/11 | **11**/11 | 5.4 |
 
 The same counts with gfortran (`tests-gnu-debug`), nvfortran (`tests-nvf`) and ifx (`tests-intel-debug`), and CommonMark
 stays 652/652 (the extension disabled: the suite enables it, the `commonmark` suite does not). The byte-identical rate

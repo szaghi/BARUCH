@@ -212,6 +212,7 @@ SUITES: dict[str, Suite] = {
     "gfm-table": gfm_suite("gfm-table", "table", "table"),
     "gfm-strikethrough": gfm_suite("gfm-strikethrough", "strikethrough", "strikethrough"),
     "gfm-tasklist": gfm_suite("gfm-tasklist", "disabled", "tasklist", section="Task list items (extension)"),
+    "gfm-autolink": gfm_suite("gfm-autolink", "autolink", "autolink"),
 }
 
 

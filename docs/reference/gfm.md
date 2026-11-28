@@ -13,8 +13,8 @@ call options%parse(doc)
 ```
 
 ::: info Status (plan phase 5)
-Tables (step 5.1), strikethrough (5.2) and task lists (5.3) are written. Extended autolinks, alerts and footnotes come
-with steps 5.4 to 5.6, each in its section below. Every extension is measured on the examples of the GFM spec 0.29-gfm that cmark-gfm
+Tables (step 5.1), strikethrough (5.2), task lists (5.3) and extended autolinks (5.4) are written. Alerts and
+footnotes come with steps 5.5 and 5.6, each in its section below. Every extension is measured on the examples of the GFM spec 0.29-gfm that cmark-gfm
 tags with it, run with that extension alone ([Conformance](/reference/conformance#gfm)).
 :::
 
@@ -23,6 +23,7 @@ tags with it, run with that extension alone ([Conformance](/reference/conformanc
 | `gfm_table_extension` | `table` | `NODE_GFM_TABLE` (1100), `NODE_GFM_TABLE_ROW` (1101), `NODE_GFM_TABLE_CELL` (1102) | 5.1 |
 | `gfm_strikethrough_extension` | `strikethrough` | `NODE_GFM_STRIKETHROUGH` (1110) | 5.2 |
 | `gfm_tasklist_extension` | `tasklist` | `NODE_GFM_TASK_MARKER` (1120) | 5.3 |
+| `gfm_autolink_extension` | `autolink` | none: core `NODE_LINK` nodes, `SLOT_LINK_FORM` = `LINK_GFM_AUTOLINK` (101) | 5.4 |
 
 The GFM extensions number their kinds from 1100 to 1199; a client's own extensions can take any other number from
 `NODE_EXTENSION_FIRST` (1000) up ([Kinds](/reference/extensions#kinds)).
@@ -173,3 +174,44 @@ source escaped it: `\[ ] e`, or a tree built by hand) has that text written esca
 |---|---|---|
 | a task in a loose list | the checkbox before the item's `<p>` | the checkbox first in the `<p>` (as GitHub writes it) |
 | `> - [ ] x`: a task in a list inside a block quote (or another container) | not a task: cmark-gfm's scanner reads the marker from the start of the line, where the `>` stands | a task, as the GFM spec defines it and GitHub renders it |
+
+## Extended autolinks
+
+The GFM spec's "Autolinks (extension)", as cmark-gfm 0.29.0.gfm.14 reads them (its `extensions/autolink.c`, ported):
+links found in text, with no `<` `>` around them.
+
+```markdown
+Mesh at www.example.org/mesh, logs at https://example.org/run(42). Mail the.owner@example.org.
+```
+
+| Form | Starts with | Destination |
+|---|---|---|
+| www | `www.` at the start of a text, after white space or one of `*` `_` `~` `(` | `http://` and the text |
+| URL | `http://`, `https://`, `ftp://` (any case), after letters only | the text |
+| email | letters, digits and `.+-_` before an `@`, a domain after it; `mailto:` or `xmpp:` before it kept | `mailto:` and the text, or the text |
+
+The domain is segments of letters, digits, `-` and `_` (none in the last two) separated by `.`, at least one for www and
+email; the link then runs to white space or `<`, and its end is trimmed: `?!.,:*_~'"` at the end, a `)` with no `(` in
+the link to match it, an entity-like `&name;`.
+
+- The extension's [`post_process`](/reference/extensions#post-processing) reads the text nodes of the parsed document,
+  outside links and images, and splits each where a link stands: www and URL links first, then emails in the texts left,
+  as cmark-gfm finds them. A link found is a core link node (`NODE_LINK`, its destination, a text child), so the HTML
+  renderer, the walk and a client see a link; its `SLOT_LINK_FORM` is `LINK_GFM_AUTOLINK` (101), a style value of the
+  extension's ([equality](/reference/equality) ignores it).
+- The extension declares no character and claims no inline position: its links are plain text to the inline parser,
+  and the writer writes them back as their text (the `write_markdown` hook writes nothing around a link of that form).
+
+| Constant | Value | |
+|---|---|---|
+| `LINK_GFM_AUTOLINK` | 101 | `SLOT_LINK_FORM` of a link the extension found |
+
+### Differences from cmark-gfm
+
+cmark-gfm reads www and URL links from the raw bytes while it parses the inlines; BARUCH reads them from the parsed text.
+
+| Input | cmark-gfm | BARUCH |
+|---|---|---|
+| `www.a.com/*b*` | the link takes `www.a.com/*b` (the emphasis is not parsed) | the link is `www.a.com/`, the emphasis stays: a link ends where an emphasis, a code span or raw HTML starts |
+| `www.a.com&amp;x` | the destination holds `&amp;x`, as written | the destination holds `&x`: the text's character reference is decoded first |
+| `[ www.a.com ]` (no link) | no autolink inside an open bracket | an autolink: the brackets are text by then |
