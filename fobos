@@ -108,9 +108,10 @@ build_profile = coverage
 # gfortran (11 to 16.2) fails it: the length of every deferred-length character function result goes through a
 # `static` temporary of the caller, shared by the threads (GCC PR 97977, PR 113797; reproducer
 # notes/gfortran-deferred-result-static-length.f90), so baruch_test_threads corrupts the heap in this mode until GCC
-# fixes it. In tests-nvf-omp baruch_test_threads passes (nvfortran keeps the length on the stack), but baruch_test_fuzz
-# fails its regression 50 when baruch_writer is compiled with -mp (passes with -Mrecursive; under investigation,
-# notes/nvfortran-mp-writer-regression50.md)
+# fixes it. tests-nvf-omp passes (nvfortran keeps the length on the stack) with the writer's workaround of an
+# nvfortran -mp defect (szaghi/BARUCH#2 B5, notes/omp-nvfortran-mp-host-assoc-stale.f90). ifx: `fobis build --mode
+# tests-intel --openmp` passes with the workaround of an ifx 2026.2 -qopenmp defect (szaghi/BARUCH#3 B3,
+# notes/omp-ifx-qopenmp-zero-size-final.f90)
 [tests-gnu-omp]
 help      = Tests, gfortran with OpenMP (8 threads in baruch_test_threads; fails on a gfortran defect, see the comment)
 template  = template-tests template-gnu template-release
@@ -121,7 +122,7 @@ help      = Tests, nvfortran, optimised (fortran-toolchains matrix: family nvf)
 template  = template-tests template-nvf template-release
 
 [tests-nvf-omp]
-help      = Tests, nvfortran with OpenMP (8 threads in baruch_test_threads; the fuzz fails a case, see tests-gnu-omp)
+help      = Tests, nvfortran with OpenMP (8 threads in baruch_test_threads)
 template  = template-tests template-nvf template-release
 openmp    = True
 

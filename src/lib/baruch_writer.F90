@@ -1424,12 +1424,13 @@ contains
       integer(I4P), intent(in) :: base(:) !< Delimiter of each emphasis, `iachar`.
       integer(I4P)             :: e, f    !< Emphases.
       integer(I4P)             :: pairs   !< Pairs tried.
+      logical                  :: done    !< A try read back or failed.
 
       w%mark(emphs(1:k)) = base
       do e=1_I4P, min(k, SINGLES_MAX)
          call flip(emphs(e))
-         call attempt
-         if (ierr /= BARUCH_OK .or. found) return
+         call attempt(done)
+         if (done) return
          call flip(emphs(e))
       enddo
       if (k > SINGLES_MAX / 2_I4P) return ! many emphases: no pairs (each try is a pass)
@@ -1440,8 +1441,8 @@ contains
             if (pairs > PAIRS_MAX) return
             call flip(emphs(e))
             call flip(emphs(f))
-            call attempt
-            if (ierr /= BARUCH_OK .or. found) return
+            call attempt(done)
+            if (done) return
             call flip(emphs(e))
             call flip(emphs(f))
          enddo
@@ -1455,11 +1456,15 @@ contains
       w%mark(n) = merge(iachar('*', kind=I4P), iachar('_', kind=I4P), w%mark(n) == iachar('_'))
       endsubroutine flip
 
-      subroutine attempt
+      subroutine attempt(done)
       !< Write the content with the delimiters as they are, the texts' runs escaped, then joining the delimiters' runs;
-      !< `found` if one reads back.
-      integer :: m !< Mode.
+      !< `found` if one reads back. `done` (one read back, or a pass failed) is the stop test of a sibling caller: a
+      !< sibling must not read `found` or `ierr` right after the call (nvfortran 25.11 to 26.9 with -O2 -mp loads
+      !< them before it: szaghi/BARUCH#2 B5, reproducer notes/omp-nvfortran-mp-host-assoc-stale.f90).
+      logical, intent(out), optional :: done !< One read back, or a pass failed.
+      integer                        :: m    !< Mode.
 
+      if (present(done)) done = .true.
       do m=1, 2
          paranoid = m == 1
          merged = m == 2
@@ -1469,6 +1474,7 @@ contains
          found = emphasis_reads_back(s)
          if (found) return
       enddo
+      if (present(done)) done = .false.
       endsubroutine attempt
    endsubroutine inline_content
 

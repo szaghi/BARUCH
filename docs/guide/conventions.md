@@ -52,18 +52,18 @@ Verified, not assumed (plan step 4.2):
 | no state, no fixed unit, no stop in `src/lib` | `bash scripts/audit_state.sh` | 0 SAVE, 0 initialised variables, 0 module variables, 0 fixed or preconnected units, 0 `stop` |
 | 8 OpenMP threads | `baruch_test_threads`: the 652 CommonMark examples, each parsed twice (CommonMark alone, and with three extensions, two options objects shared by every thread), rendered as HTML, written back as Markdown and reported by a streaming writer into a file of its own | every output byte-identical to the serial run |
 
-The threaded run passes with **nvfortran** (26.9, `-mp`: `fobis build --mode tests-nvf-omp`; 20 runs of 20). In
-that mode one case of the fuzz test, a canonical round trip of nested emphases, is written otherwise than in every
-other mode when the writer is compiled with `-mp` (not with `-Mrecursive`): under investigation, recorded in the
-plan. Two compilers cannot run the threaded test today, through defects of their own:
+The threaded run passes with **nvfortran** (26.9, `-mp`: `fobis build --mode tests-nvf-omp`; 20 runs of 20) and
+**ifx** (2026.2, `-qopenmp`: `fobis build --mode tests-intel --openmp`). Each needs a workaround of a compiler defect
+in the library's source, the defect cited at the site: nvfortran `-mp` reads a host variable set by a sibling internal
+procedure before the call (szaghi/BARUCH#2, B5; the writer's emphasis search passes the result back explicitly), ifx
+2026.2 `-qopenmp` finalizes a local zero-size array as one element (szaghi/BARUCH#3, B3; the "no extension" arrays are
+allocatable). One compiler cannot run the threaded test today:
 
 - **gfortran** (11 to 16.2, `tests-gnu-omp`): the length of a function result of deferred length
-  (`character(:), allocatable`) goes through a `static` temporary of the caller, shared by every thread (GCC PR 97977,
-  PR 113797). Two threads calling such a function at once corrupt each other's strings, in BARUCH, in StringiFor, in
+  (`character(:), allocatable`) goes through a `static` temporary of the caller, shared by every thread (GCC PR
+  113797). Two threads calling such a function at once corrupt each other's strings, in BARUCH, in StringiFor, in
   any library returning strings this way. A gfortran program calls BARUCH from one thread at a time (MPI ranks are
   processes, not threads: unaffected).
-- **ifx** (2026.2, `-qopenmp`): the threaded test crashes in the runtime's finalisation at the end of a parse, one
-  thread or eight; without `-qopenmp` every test passes.
 
 Serially (every other mode), the same test runs and compares; the CI runs it in each compiler's test mode.
 

@@ -505,12 +505,14 @@ contains
    integer(I4P),              intent(out), optional :: stat   !< Status.
    character(:), allocatable, intent(out), optional :: errmsg !< Message.
    type(markdown_document)                          :: doc    !< The block alone.
-   type(extension_slot)                             :: none(0) !< No extension.
+   type(extension_slot), allocatable                :: none(:) !< No extension (allocated: ifx 2026.2 -qopenmp,
+                                                               !< szaghi/BARUCH#3 B3).
    character(:), allocatable                        :: md     !< It, written.
    integer(I4P)                                     :: node   !< The block.
    integer(I4P)                                     :: ierr   !< Status.
    character(:), allocatable                        :: msg    !< Message.
 
+   allocate(none(0))
    if (.not. block_allowed(self, 'code_block', stat, errmsg)) return
    call doc%initialize(capacity=2_I4P)
    node = doc%new_node(NODE_CODE_BLOCK)

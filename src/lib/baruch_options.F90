@@ -213,8 +213,10 @@ contains
    character(:), allocatable, intent(out), optional :: errmsg !< Message.
    integer(I4P)                                     :: ierr   !< Status.
    character(:), allocatable                        :: msg    !< Message.
-   type(extension_slot)                             :: empty(0) !< No extension.
+   type(extension_slot), allocatable                :: empty(:) !< No extension (allocated: ifx 2026.2 -qopenmp,
+                                                                !< szaghi/BARUCH#3 B3).
 
+   allocate(empty(0))
    call doc%initialize(stat=ierr, errmsg=msg)
    if (ierr == BARUCH_OK) call self%register_kinds(doc, stat=ierr, errmsg=msg)
    if (ierr == BARUCH_OK) then
@@ -278,10 +280,12 @@ contains
    character(:), allocatable, intent(out), optional :: errmsg     !< Message.
    integer(I4P)                                     :: ierr       !< Status.
    character(:), allocatable                        :: msg        !< Message.
-   type(extension_slot)                             :: empty(0)   !< No extension.
+   type(extension_slot), allocatable                :: empty(:)   !< No extension (allocated: ifx 2026.2 -qopenmp,
+                                                                  !< szaghi/BARUCH#3 B3).
    logical                                          :: alone      !< Standalone.
    character(:), allocatable                        :: heading    !< Title.
 
+   allocate(empty(0))
    alone = .false.
    if (present(standalone)) alone = standalone
    heading = ''
@@ -396,9 +400,11 @@ contains
    character(:), allocatable, intent(out), optional :: errmsg   !< Message.
    integer(I4P)                                     :: ierr     !< Status.
    character(:), allocatable                        :: msg      !< Message.
-   type(extension_slot)                             :: empty(0) !< No extension.
+   type(extension_slot), allocatable                :: empty(:) !< No extension (allocated: ifx 2026.2 -qopenmp,
+                                                                !< szaghi/BARUCH#3 B3).
    integer(I4P)                                     :: t        !< Top.
 
+   allocate(empty(0))
    t = 1_I4P
    if (present(top)) t = top
    msg = ''
@@ -434,9 +440,11 @@ contains
    character(:), allocatable, intent(out), optional :: errmsg    !< Message.
    integer(I4P)                                     :: ierr      !< Status.
    character(:), allocatable                        :: msg       !< Message.
-   type(extension_slot)                             :: empty(0)  !< No extension.
+   type(extension_slot), allocatable                :: empty(:)  !< No extension (allocated: ifx 2026.2 -qopenmp,
+                                                                 !< szaghi/BARUCH#3 B3).
    logical                                          :: canon     !< Canonical.
 
+   allocate(empty(0))
    canon = .false.
    if (present(canonical)) canon = canonical
    msg = ''
