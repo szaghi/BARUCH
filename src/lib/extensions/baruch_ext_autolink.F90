@@ -160,11 +160,18 @@ contains
       start = last + 1_I4P
       i = start
    enddo
+   if (tail /= text .and. doc%node_kind(tail) == NODE_TEXT) then ! the text after the last link, stored once
+      call doc%set_literal(tail, s(start:), stat=stat, errmsg=errmsg)
+      if (stat == BARUCH_OK .and. doc%span_first(text) > 0_I4P .and. &
+          doc%span_last(text) - doc%span_first(text) + 1_I4P == len(s, kind=I4P)) &
+         call doc%set_span(tail, doc%span_first(text) + start - 1_I4P, doc%span_last(text))
+   endif
    endsubroutine split_text
 
    subroutine cut(doc, text, tail, s, start, first, last, dest, stat, errmsg)
    !< Make the link `s(first:last)`: the current tail keeps `s(start:first-1)` (dropped if empty), the link follows it
-   !< with its text child, and a new tail after it takes the rest of `s`.
+   !< with its text child, and a new tail after it will take the text up to the next link, or the rest of `s` (set by
+   !< the next cut or by `split_text`: every byte is stored once, the splitting stays linear).
    type(markdown_document),   intent(inout) :: doc    !< Document.
    integer(I4P),              intent(in)    :: text   !< The original text node (its span).
    integer(I4P),              intent(inout) :: tail   !< The text node holding `s(start:)`, then the one after the link.
@@ -197,10 +204,8 @@ contains
    endif
    if (last < len(s, kind=I4P)) then
       after = doc%new_node(NODE_TEXT, stat=stat, errmsg=errmsg)
-      if (stat == BARUCH_OK) call doc%set_literal(after, s(last+1:), stat=stat, errmsg=errmsg)
       if (stat == BARUCH_OK) call doc%insert_after(link, after, stat=stat, errmsg=errmsg)
       if (stat /= BARUCH_OK) return
-      if (base > 0_I4P) call doc%set_span(after, base + last, base + len(s, kind=I4P) - 1_I4P)
    else
       after = 0_I4P
    endif

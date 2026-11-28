@@ -395,6 +395,11 @@ contains
    call options%parse(doc)
    call options%write_markdown(doc, markdown)
    call check(markdown == 'x '//BS//'[^a] [^a]'//LF//LF//'[^a]: def'//LF, 'footnote: escaped kept "'//markdown//'"')
+   call doc%load('Long[^Some-Longer-Label] and[^b].'//LF//LF//'[^b]: B.'//LF//'[^some-longer-label]: Long.'//LF)
+   call options%parse(doc)
+   ref = doc%next_sibling(doc%first_child(doc%first_child(doc%root())))
+   call check(doc%node_kind(ref) == NODE_GFM_FOOTNOTE_REFERENCE .and. doc%int_slot(ref, SLOT_GFM_FOOTNOTE_INDEX) == 1 &
+              .and. doc%string_slot(ref, 2) == 'some-longer-label', 'footnote: a long label, matched case-folded')
    call check_roundtrip('Text[^1] `[^1]` [x [^2]](/u)'//LF//LF//'[^1]: - a'//LF//'    - b'//LF//LF// &
                         '[^2]:'//LF//'        code'//LF, 'footnote: lists, code, link text', 'footnote')
    call check_roundtrip('> [!NOTE]'//LF//'> www.a.org[^n] ~~s~~'//LF//LF//'| a[^n] |'//LF//'| - |'//LF//LF// &

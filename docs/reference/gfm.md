@@ -293,12 +293,14 @@ The solver converges in 61 steps[^sor].
   first reference in the document (references inside definitions counted where the definitions stand), gives every
   reference its rank among the references to its definition, **drops the definitions no reference names**, and
   **moves the others to the end** of the document in their numbers' order: the tree cmark-gfm makes. The first
-  definition of a label wins.
+  definition of a label wins. The labels are sorted once and searched by halves, the texts split with each byte stored
+  once, the back references written into a buffer that doubles: a document of 2·10^4 references parses and renders in
+  a time linear in its size.
 
 | Constant | Value | |
 |---|---|---|
 | `NODE_GFM_FOOTNOTE_DEFINITION` | 1140 | the kind, named `footnote_definition`: a block holding blocks; string slot 1 its label as written |
-| `NODE_GFM_FOOTNOTE_REFERENCE` | 1141 | the kind, named `footnote_reference`: an inline leaf; `STRING_LITERAL` its label as written |
+| `NODE_GFM_FOOTNOTE_REFERENCE` | 1141 | the kind, named `footnote_reference`: an inline leaf; `STRING_LITERAL` its label as written, string slot 2 its definition's label as written (the HTML's anchors) |
 | `SLOT_GFM_FOOTNOTE_INDEX` | 1 | integer slot of both: the definition's number |
 | `SLOT_GFM_FOOTNOTE_RANK` | 2 | integer slot: a reference's rank among the references to its definition; a definition's references |
 

@@ -903,13 +903,17 @@ contains
    character(*), intent(in)  :: s !< Text.
    character(:), allocatable :: e !< Escaped.
    integer(I4P)              :: k !< Position.
+   integer(I4P)              :: w !< Bytes written.
 
-   e = ''
+   allocate(character(len(s) + count_pipes(s)) :: e)
+   w = 0_I4P
    do k=1_I4P, len(s, kind=I4P)
       if (s(k:k) == '|') then
-         e = e//BSLASH//'|'
+         e(w+1:w+2) = BSLASH//'|'
+         w = w + 2_I4P
       else
-         e = e//s(k:k)
+         e(w+1:w+1) = s(k:k)
+         w = w + 1_I4P
       endif
    enddo
    endfunction escape_pipes

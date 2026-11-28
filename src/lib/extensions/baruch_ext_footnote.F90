@@ -203,16 +203,25 @@ contains
    integer(I4P)                                 :: numbered !< Definitions numbered.
    integer(I4P)                                 :: n        !< Node.
    integer(I4P)                                 :: t        !< Counter.
+   integer(I4P)                                 :: width    !< Bytes of the longest normalised label.
 
    call document_order(doc, defs, ndefs, texts, ntexts)
    if (ndefs == 0_I4P) return
-   allocate(character(max(1, maxval([(len(doc%string_slot(defs(t), 1_I4P)), t=1, ndefs)]) * 4)) :: keys(ndefs))
+   width = 1_I4P
+   do t=1_I4P, ndefs
+      width = max(width, len(normalize_label(doc%string_slot(defs(t), 1_I4P)), kind=I4P))
+   enddo
+   allocate(character(width) :: keys(ndefs))
    do t=1_I4P, ndefs
       keys(t) = normalize_label(doc%string_slot(defs(t), 1_I4P))
    enddo
+   call sort_by_key(keys, defs, ndefs) ! by label, the definitions of one label in document order
    do t=1_I4P, ndefs ! a later definition of a label already defined loses
-      if (any(keys(1:t-1) == keys(t)) .or. len_trim(keys(t)) == 0) &
+      if (len_trim(keys(t)) == 0) then
          call doc%set_int_slot(defs(t), SLOT_GFM_FOOTNOTE_INDEX, -1_I4P)
+      elseif (t > 1_I4P) then
+         if (keys(t) == keys(t-1)) call doc%set_int_slot(defs(t), SLOT_GFM_FOOTNOTE_INDEX, -1_I4P)
+      endif
    enddo
    allocate(order(ndefs))
    numbered = 0_I4P
@@ -254,9 +263,13 @@ contains
    case(NODE_GFM_FOOTNOTE_REFERENCE)
       handled = .true.
       if (.not. entering) return
-      def = definition_of(doc, doc%int_slot(node, SLOT_GFM_FOOTNOTE_INDEX))
-      label = escape_href(doc%literal(node))
-      if (def /= 0_I4P) label = escape_href(doc%string_slot(def, 1_I4P))
+      label = doc%string_slot(node, 2_I4P) ! its definition's label (a reference built by hand: looked for)
+      if (len(label) == 0) then
+         def = definition_of(doc, doc%int_slot(node, SLOT_GFM_FOOTNOTE_INDEX))
+         label = doc%literal(node)
+         if (def /= 0_I4P) label = doc%string_slot(def, 1_I4P)
+      endif
+      label = escape_href(label)
       html = '<sup class="footnote-ref"><a href="#fn-'//label//'" id="fnref-'//label
       if (doc%int_slot(node, SLOT_GFM_FOOTNOTE_RANK) > 1_I4P) html = html//'-'//istr(doc%int_slot(node, &
                                                                                                 SLOT_GFM_FOOTNOTE_RANK))
@@ -435,6 +448,8 @@ contains
       call doc%set_int_slot(defs(d), SLOT_GFM_FOOTNOTE_RANK, doc%int_slot(defs(d), SLOT_GFM_FOOTNOTE_RANK) + 1_I4P)
       ref = doc%new_node(NODE_GFM_FOOTNOTE_REFERENCE, stat=stat, errmsg=errmsg)
       if (stat == BARUCH_OK) call doc%set_literal(ref, s(i+2:e-1), stat=stat, errmsg=errmsg)
+      if (stat == BARUCH_OK) call doc%set_string_slot(ref, 2_I4P, doc%string_slot(defs(d), 1_I4P), stat=stat, &
+                                                      errmsg=errmsg)
       if (stat == BARUCH_OK) call doc%set_int_slot(ref, SLOT_GFM_FOOTNOTE_INDEX, &
                                                    doc%int_slot(defs(d), SLOT_GFM_FOOTNOTE_INDEX))
       if (stat == BARUCH_OK) call doc%set_int_slot(ref, SLOT_GFM_FOOTNOTE_RANK, &
@@ -443,12 +458,10 @@ contains
       if (stat /= BARUCH_OK) return
       if (base > 0_I4P) call doc%set_span(ref, base + i - 1_I4P, base + e - 1_I4P)
       after = 0_I4P
-      if (e < len(s, kind=I4P)) then
+      if (e < len(s, kind=I4P)) then ! its literal is set at the next reference, or after the loop: stored once
          after = doc%new_node(NODE_TEXT, stat=stat, errmsg=errmsg)
-         if (stat == BARUCH_OK) call doc%set_literal(after, s(e+1:), stat=stat, errmsg=errmsg)
          if (stat == BARUCH_OK) call doc%insert_after(ref, after, stat=stat, errmsg=errmsg)
          if (stat /= BARUCH_OK) return
-         if (base > 0_I4P) call doc%set_span(after, base + e, base + len(s, kind=I4P) - 1_I4P)
       endif
       if (i > start) then
          call doc%set_literal(tail, s(start:i-1), stat=stat, errmsg=errmsg)
@@ -462,6 +475,13 @@ contains
       tail = after
       if (tail == 0_I4P) exit
    enddo
+   if (tail /= text .and. tail /= 0_I4P) then ! the text after the last reference
+      if (doc%is_node(tail) .and. len(doc%literal(tail)) == 0) then
+         call doc%set_literal(tail, s(start:), stat=stat, errmsg=errmsg)
+         if (stat == BARUCH_OK .and. base > 0_I4P) call doc%set_span(tail, base + start - 1_I4P, &
+                                                                     base + len(s, kind=I4P) - 1_I4P)
+      endif
+   endif
    endsubroutine find_references
 
    subroutine spanning_reference(doc, tail, s, start, i, base, defs, keys, ndefs, order, numbered, stat, errmsg)
@@ -514,6 +534,8 @@ contains
    call doc%set_int_slot(defs(d), SLOT_GFM_FOOTNOTE_RANK, doc%int_slot(defs(d), SLOT_GFM_FOOTNOTE_RANK) + 1_I4P)
    ref = doc%new_node(NODE_GFM_FOOTNOTE_REFERENCE, stat=stat, errmsg=errmsg)
    if (stat == BARUCH_OK) call doc%set_literal(ref, label, stat=stat, errmsg=errmsg)
+   if (stat == BARUCH_OK) call doc%set_string_slot(ref, 2_I4P, doc%string_slot(defs(d), 1_I4P), stat=stat, &
+                                                   errmsg=errmsg)
    if (stat == BARUCH_OK) call doc%set_int_slot(ref, SLOT_GFM_FOOTNOTE_INDEX, &
                                                 doc%int_slot(defs(d), SLOT_GFM_FOOTNOTE_INDEX))
    if (stat == BARUCH_OK) call doc%set_int_slot(ref, SLOT_GFM_FOOTNOTE_RANK, &
@@ -546,22 +568,74 @@ contains
    endsubroutine spanning_reference
 
    function definition_named(key, defs, keys, ndefs) result(d)
-   !< The index in `defs` of the winning definition of a normalised label, 0 if none.
+   !< The index in `defs` of the winning definition of a normalised label (the first in document order), 0 if none:
+   !< a binary search of the keys, sorted.
    character(*), intent(in) :: key     !< Normalised label.
    integer(I4P), intent(in) :: defs(:) !< Definitions.
-   character(*), intent(in) :: keys(:) !< Their normalised labels.
+   character(*), intent(in) :: keys(:) !< Their normalised labels, sorted.
    integer(I4P), intent(in) :: ndefs   !< How many.
    integer(I4P)             :: d       !< Index.
+   integer(I4P)             :: lo, hi  !< Bounds of the search.
 
    d = 0_I4P
-   if (len_trim(key) == 0) return
-   do d=1_I4P, ndefs
-      if (keys(d) == key) return
+   if (len_trim(key) == 0 .or. ndefs == 0_I4P) return
+   lo = 1_I4P
+   hi = ndefs
+   do while (lo < hi) ! the first key not less than `key`
+      d = (lo + hi) / 2_I4P
+      if (llt(keys(d), key)) then
+         lo = d + 1_I4P
+      else
+         hi = d
+      endif
    enddo
    d = 0_I4P
+   if (keys(lo) == key) d = lo
    associate(unused => size(defs))
    endassociate
    endfunction definition_named
+
+   subroutine sort_by_key(keys, defs, n)
+   !< Sort the definitions by their normalised labels, stably (a bottom-up merge sort of their positions): the
+   !< definitions of one label stay in document order.
+   character(*), intent(inout) :: keys(:) !< Normalised labels.
+   integer(I4P), intent(inout) :: defs(:) !< Definitions.
+   integer(I4P), intent(in)    :: n       !< How many.
+   integer(I4P), allocatable   :: p(:), q(:) !< Positions, and the merge's output.
+   integer(I4P)                :: width   !< Run width.
+   integer(I4P)                :: a, m, b !< A pair of runs: `a:m-1`, `m:b`.
+   integer(I4P)                :: i, j, k !< Positions.
+   logical                     :: left    !< The next comes from the left run.
+
+   allocate(p(n), q(n))
+   p = [(i, i=1_I4P, n)]
+   width = 1_I4P
+   do while (width < n)
+      a = 1_I4P
+      do while (a <= n)
+         m = min(a + width, n + 1_I4P)
+         b = min(a + 2_I4P * width - 1_I4P, n)
+         i = a
+         j = m
+         do k=a, b
+            left = i < m ! take the left run's next (stable: on ties too), unless it is spent
+            if (left .and. j <= b) left = .not. llt(keys(p(j)), keys(p(i)))
+            if (left) then
+               q(k) = p(i)
+               i = i + 1_I4P
+            else
+               q(k) = p(j)
+               j = j + 1_I4P
+            endif
+         enddo
+         a = a + 2_I4P * width
+      enddo
+      p = q
+      width = 2_I4P * width
+   enddo
+   keys(1:n) = keys(p)
+   defs(1:n) = defs(p)
+   endsubroutine sort_by_key
 
    subroutine escaped_brackets(doc, text, s, escaped, known)
    !< Which bytes of a text's literal the source wrote with a backslash: the source and the literal walked together, a
@@ -665,10 +739,13 @@ contains
    !< Write `\[^` for each `[^` of an escaped text that no backslash escapes already.
    character(*), intent(in)  :: s !< Escaped text.
    character(:), allocatable :: e !< With the references escaped.
+   character(:), allocatable :: buf !< At most twice the text.
    integer(I4P)              :: k !< Position.
    integer(I4P)              :: b !< Backslashes before it.
+   integer(I4P)              :: w !< Bytes written.
 
-   e = ''
+   allocate(character(2 * len(s)) :: buf)
+   w = 0_I4P
    do k=1_I4P, len(s, kind=I4P)
       if (s(k:k) == '[' .and. k < len(s, kind=I4P)) then
          if (s(k+1:k+1) == '^') then
@@ -677,11 +754,16 @@ contains
                if (s(k-b-1:k-b-1) /= BSLASH) exit
                b = b + 1_I4P
             enddo
-            if (mod(b, 2_I4P) == 0_I4P) e = e//BSLASH
+            if (mod(b, 2_I4P) == 0_I4P) then
+               w = w + 1_I4P
+               buf(w:w) = BSLASH
+            endif
          endif
       endif
-      e = e//s(k:k)
+      w = w + 1_I4P
+      buf(w:w) = s(k:k)
    enddo
+   e = buf(1:w)
    endfunction escape_references
 
    function definition_of(doc, number) result(def)
@@ -730,18 +812,40 @@ contains
    character(:), allocatable           :: html  !< HTML.
    character(:), allocatable           :: label !< Its label, escaped.
    character(:), allocatable           :: m     !< Its number.
+   character(:), allocatable           :: piece !< One back reference.
+   character(:), allocatable           :: buf   !< The back references, `buf(1:used)` written.
+   integer(I4P)                        :: used  !< Bytes written.
    integer(I4P)                        :: r     !< Reference rank.
 
    label = escape_href(doc%string_slot(def, 1_I4P))
    m = istr(doc%int_slot(def, SLOT_GFM_FOOTNOTE_INDEX))
-   html = '<a href="#fnref-'//label//'" class="footnote-backref" data-footnote-backref data-footnote-backref-idx="'// &
-          m//'" aria-label="Back to reference '//m//'">'//BACK//'</a>'
-   do r=2_I4P, doc%int_slot(def, SLOT_GFM_FOOTNOTE_RANK)
-      html = html//' <a href="#fnref-'//label//'-'//istr(r)//                                                     &
-             '" class="footnote-backref" data-footnote-backref data-footnote-backref-idx="'//m//'-'//istr(r)//     &
-             '" aria-label="Back to reference '//m//'-'//istr(r)//'">'//BACK//'<sup class="footnote-ref">'//istr(r)// &
-             '</sup></a>'
+   allocate(character(256) :: buf)
+   used = 0_I4P
+   call put('<a href="#fnref-'//label//'" class="footnote-backref" data-footnote-backref data-footnote-backref-idx="'// &
+            m//'" aria-label="Back to reference '//m//'">'//BACK//'</a>')
+   do r=2_I4P, doc%int_slot(def, SLOT_GFM_FOOTNOTE_RANK) ! a buffer grown by doubling: linear in the references
+      piece = ' <a href="#fnref-'//label//'-'//istr(r)//                                                        &
+              '" class="footnote-backref" data-footnote-backref data-footnote-backref-idx="'//m//'-'//istr(r)//     &
+              '" aria-label="Back to reference '//m//'-'//istr(r)//'">'//BACK//'<sup class="footnote-ref">'//istr(r)// &
+              '</sup></a>'
+      call put(piece)
    enddo
+   html = buf(1:used)
+
+   contains
+      subroutine put(text)
+      !< Append to the buffer.
+      character(*), intent(in)  :: text  !< Text.
+      character(:), allocatable :: grown !< Grown buffer.
+
+      if (used + len(text, kind=I4P) > len(buf, kind=I4P)) then
+         allocate(character(2 * (used + len(text, kind=I4P))) :: grown)
+         grown(1:used) = buf(1:used)
+         call move_alloc(grown, buf)
+      endif
+      buf(used+1:used+len(text, kind=I4P)) = text
+      used = used + len(text, kind=I4P)
+      endsubroutine put
    endfunction back_references
 
    function one_line(doc, def) result(one)
