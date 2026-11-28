@@ -523,7 +523,8 @@ shrunk input with its bytes escaped, the difference `equal` found, and the Markd
 
 ### The CI campaign
 
-With no argument (as `run_tests.sh` and `fpm test` run it) the test checks the regression inputs (below), then 10^4
+With no argument (as `run_tests.sh` and `fpm test` run it) the test checks the regression inputs and the open cases
+(below), then 10^4
 mutations and 10^4 trees with the seed 20261127, in a few seconds with every compiler and mode, so no mode is scaled
 down:
 
@@ -540,8 +541,8 @@ down:
 |---|---:|---|---|---:|
 | 1183845045 | 10^5 | `tests-gnu` | 0 | 18 s |
 | 3049644105 | 10^5 | `tests-gnu` | 0 | 22 s |
-| 2887831255 | 10^6 | `tests-gnu` | 1: emphases four deep, from a run of `*` (below) | 206 s |
-| 2673062487 | 10^5 | `tests-nvf` | 1: the same class | 42 s |
+| 2887831255 | 10^6 | `tests-gnu` | 1: A, emphases four deep from runs of `*`, the outer closer joined by a text's `*` (below) | 206 s |
+| 2673062487 | 10^5 | `tests-nvf` | 1: B, emphases four deep from runs of `*`, a writing the canonical style's search never reaches (below) | 42 s |
 | 777 | 10^5 | `tests-gnu-debug` | 1: a definition then a setext heading starting with raw HTML (fixed since) | 35 s |
 
 Earlier campaigns found the bugs of the next section; each was fixed and its shrunk input added to the regression
@@ -581,7 +582,14 @@ when the writer wrote it back wrong).
 
 ### What is left
 
-Emphases nested four deep or more, parsed from long runs of `*` or `_` (a mutation repeating a token): about one
-mutant in 10^6 has a tree whose writing the writer's bounded search of delimiter characters does not find; the
-recorded style usually finds it (the source's characters are one of the choices), the canonical style may not. Such
-an input fails the round trip and is reported by the fuzzer; no random tree reaches it (emphases nest two deep there).
+Two inputs of the campaigns above, emphases nested four deep from long runs of `*` (a mutation repeating a token),
+about one mutant in 10^6, with two causes ([szaghi/BARUCH#4](https://github.com/szaghi/BARUCH/issues/4)):
+
+| Case | Input (shrunk) | Fails | Cause |
+|---|---|---|---|
+| A | `**-**a*#**>**)*` (15 bytes; 42 as found) | both styles | the only writing joins a text's `*` to the outer emphasis's closer (`>**)`: a closer of 1 would make 3 with its opener of 2, which the rule of 3 does not pair); the writer escapes that `*` as an opener |
+| B | `_************!*********\**_` (27 bytes; 66 as found) | canonical style | writings that read back exist (4 of the 128 delimiter choices), but the bounded search, which changes one or two emphases from the first choice, never reaches them; the recorded style finds one, the source's own |
+
+The test checks both, whole and shrunk, as open cases (`test_open_cases`): each must still fail with the difference
+it was found failing with, and one that passes is reported, to move to the regression inputs. No random tree reaches
+either (emphases nest two deep there).
