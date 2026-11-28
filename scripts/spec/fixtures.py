@@ -210,6 +210,7 @@ SUITES: dict[str, Suite] = {
         reader=read_commonmark_json,
     ),
     "gfm-table": gfm_suite("gfm-table", "table", "table"),
+    "gfm-strikethrough": gfm_suite("gfm-strikethrough", "strikethrough", "strikethrough"),
 }
 
 

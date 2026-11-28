@@ -47,9 +47,10 @@ the registry, and `spec.sh` reads it: a new suite is an entry there and a fixtur
 |---|---|---|---|---|
 | `commonmark` | CommonMark 0.31.2 | 652 | none: the core alone | `src/tests/spec/commonmark-0.31.2/` |
 | `gfm-table` | GFM 0.29-gfm, examples tagged `table` | 8 | `table` | `src/tests/spec/gfm/table/` |
+| `gfm-strikethrough` | GFM 0.29-gfm, examples tagged `strikethrough` | 2 | `strikethrough` | `src/tests/spec/gfm/strikethrough/` |
 
-The GFM and VitePress steps add theirs, named by family and feature: `gfm-strikethrough`, `gfm-tasklist`,
-`gfm-autolink`, `gfm-footnote`, `vp-container`, `vp-frontmatter`, `vp-anchor`, ... ([GFM](#gfm) below).
+The GFM and VitePress steps add theirs, named by family and feature: `gfm-tasklist`, `gfm-autolink`,
+`gfm-alert`, `gfm-footnote`, `vp-container`, `vp-frontmatter`, `vp-anchor`, ... ([GFM](#gfm) below).
 
 ## The pinned specification
 
@@ -336,6 +337,7 @@ fixtures are generated and checked as CommonMark's ([The fixtures](#the-fixtures
 | Suite | Examples | HTML | Round trip, recorded | Round trip, canonical | Step |
 |---|---|---|---|---|---|
 | `gfm-table` | 198-205 | **8**/8 (8 exact) | **8**/8 | **8**/8 | 5.1 |
+| `gfm-strikethrough` | 491-492 | **2**/2 (2 exact) | **2**/2 | **2**/2 | 5.2 |
 
 The same counts with gfortran (`tests-gnu-debug`), nvfortran (`tests-nvf`) and ifx (`tests-intel-debug`), and CommonMark
 stays 652/652 (the extension disabled: the suite enables it, the `commonmark` suite does not). The byte-identical rate

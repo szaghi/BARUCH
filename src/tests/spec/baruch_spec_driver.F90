@@ -9,7 +9,7 @@ program baruch_spec_driver
 !< `FILE` holds one example per line, `INPUT<TAB>OUTPUT`: the driver loads `INPUT` (`markdown_document%load_file`),
 !< parses it (`markdown_options%parse`, the extensions given) and writes the rendered HTML to `OUTPUT` (stream access,
 !< replaced), byte for byte. `--extension NAME` registers a built-in extension for every example, by its name:
-!< `table` (GFM tables). `scripts/spec/compare.py` then compares the outputs with the expected
+!< `table` (GFM tables), `strikethrough`. `scripts/spec/compare.py` then compares the outputs with the expected
 !< HTML. An example that cannot be read, parsed or written is reported on standard error, gets no output file (so it
 !< fails the comparison) and the driver goes on; the exit status is then 1. A misuse stops with status 2.
 !<
@@ -69,6 +69,8 @@ do while (a <= command_argument_count())
       select case(arg) ! the built-in extensions, by name (the VitePress steps add theirs)
       case('table')
          call options%register(gfm_table_extension(), stat=stat, errmsg=errmsg)
+      case('strikethrough')
+         call options%register(gfm_strikethrough_extension(), stat=stat, errmsg=errmsg)
       case default
          call usage('unknown extension "'//arg//'"')
       endselect

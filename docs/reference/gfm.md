@@ -13,14 +13,15 @@ call options%parse(doc)
 ```
 
 ::: info Status (plan phase 5)
-Tables (step 5.1) are written. Strikethrough, task lists, extended autolinks, alerts and footnotes come with steps 5.2
-to 5.6, each in its section below. Every extension is measured on the examples of the GFM spec 0.29-gfm that cmark-gfm
+Tables (step 5.1) and strikethrough (5.2) are written. Task lists, extended autolinks, alerts and footnotes come with
+steps 5.3 to 5.6, each in its section below. Every extension is measured on the examples of the GFM spec 0.29-gfm that cmark-gfm
 tags with it, run with that extension alone ([Conformance](/reference/conformance#gfm)).
 :::
 
 | Type | Name | Kinds | Plan step |
 |---|---|---|---|
 | `gfm_table_extension` | `table` | `NODE_GFM_TABLE` (1100), `NODE_GFM_TABLE_ROW` (1101), `NODE_GFM_TABLE_CELL` (1102) | 5.1 |
+| `gfm_strikethrough_extension` | `strikethrough` | `NODE_GFM_STRIKETHROUGH` (1110) | 5.2 |
 
 The GFM extensions number their kinds from 1100 to 1199; a client's own extensions can take any other number from
 `NODE_EXTENSION_FIRST` (1000) up ([Kinds](/reference/extensions#kinds)).
@@ -95,3 +96,35 @@ be read as a row).
 | a link reference definition on the lines before a header row | the definition left as paragraph text (`<p>[x]: /u</p>`): the header row is taken before the definitions are read | read as a definition, as anywhere else |
 
 Not written back: a `|` in a link's destination or title, or in an autolink, inside a cell (the cell would split there).
+
+## Strikethrough
+
+The GFM spec's "Strikethrough (extension)", as cmark-gfm 0.29.0.gfm.14 reads it:
+
+```markdown
+The ~~Jacobi~~ SOR solver converges in 61 steps; ~Gauss-Seidel~ was not tried.
+```
+
+- `~` is a [delimiter character](/reference/extensions#delimiter-participation) of the extension: its runs go through
+  the core's delimiter algorithm, as `*` does. A run of one or two `~` opens when it is left-flanking and closes when
+  it is right-flanking; a run of three or more is text.
+- A closer pairs with the nearest opener below it of **the same length** that the rule of 3 allows (cmark-gfm applies
+  it to `~` as to `*`: when either run can both open and close, the sum of their lengths must not be a multiple of 3
+  unless both are): `~a~~b~` is `a~~b` struck, the `~~` in the middle being refused by both its neighbours.
+- The content between them goes into a `strikethrough` node (`NODE_GFM_STRIKETHROUGH`, 1110, inline), which can hold
+  any inline content: emphasis, links, code, other strikethroughs.
+
+HTML: `<del>...</del>`. The walk reports a span. Written back between `~~`, or between single `~` when the source
+wrote the node so (read through its span); a `~` in text is escaped (`\~`), as every delimiter character of an enabled
+extension is.
+
+### Differences from cmark-gfm
+
+| Input | cmark-gfm | BARUCH |
+|---|---|---|
+| `~a ~~b~` | text: the closer `~` meets the opener `~~` first, of another length, and cmark-gfm then drops both runs as text and stops | `<del>a ~~b</del>`: the opener of another length is refused and the search goes on below it, where `~` matches |
+
+The extension interface lets `delimiter_match` refuse an opener (the search goes on, as the rule of 3 does) but not end
+the search with both runs as text; the difference shows only when a refused opener has a matching one below it. The plan
+step 2.5 noted it on `~a~~b~`, which in fact agrees: cmark-gfm's rule of 3 refuses the `~~` there before the lengths
+are compared.

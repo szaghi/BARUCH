@@ -28,6 +28,7 @@ the code; each public entity gets its row in the step that adds it. The rules ev
 | `HEADING_*`, `LIST_*`, `CODE_*`, `LINK_*`, `LINEBREAK_*` | constants | the values of the style and type slots | [The slot table](/reference/document#the-slot-table) |
 | `BARUCH_OK`, `BARUCH_ERR_*` | constants | the status codes | [Errors](/reference/document#errors) |
 | `gfm_table_extension` | type | GFM tables, registered by a client in its options | [GFM](/reference/gfm#tables) |
+| `gfm_strikethrough_extension` | type | GFM strikethrough | [GFM](/reference/gfm#strikethrough) |
 | `NODE_GFM_*`, `SLOT_GFM_*`, `GFM_ALIGN_*` | constants | the GFM extensions' kinds, slots and values | [GFM](/reference/gfm) |
 
 The procedures are type-bound methods of these types.
@@ -51,7 +52,7 @@ The procedures are type-bound methods of these types.
 | | [Writer](/reference/writer) | recorded style, canonical mode, escaping, extensions' hooks; [round trip](/reference/conformance#round-trip) counts | 3.2 |
 | | [Conformance](/reference/conformance#fuzzing) | fuzzing: mutations of the reader, random trees of the writer, seeds, the bugs found | 3.3 |
 | 4. The streaming writer | [Streaming writer](/reference/stream) | containers, leaf blocks, tables, helpers, flushing | 4.1 |
-| 5. GFM extensions | [GFM](/reference/gfm) | tables (5.1); strikethrough, task lists, extended autolinks, alerts, footnotes to come | 5.1-5.6 |
+| 5. GFM extensions | [GFM](/reference/gfm) | tables (5.1), strikethrough (5.2); task lists, extended autolinks, alerts, footnotes to come | 5.1-5.6 |
 | | [Extensions](/reference/extensions#opening-a-block) | the two amendments for the tables: `block_start_after_core`, `interrupts_paragraph` | 5.1 |
 | 6. VitePress syntax | VitePress | containers, math, front matter, anchors, attributes, imports, `[[toc]]`, fence titles | 6.1-6.8 |
 | | Extensions | underline (md4c dialect, not CommonMark) | 6.9 |

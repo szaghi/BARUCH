@@ -152,8 +152,8 @@ byte is text.
 ## Delimiter participation
 
 Syntax that pairs runs of a character, as emphasis does, is read by the core's delimiter algorithm (CommonMark 6.2
-and its appendix: cmark's `process_emphasis`) on the extension's behalf; GFM strikethrough (`~`, `~~`: plan step 5.2)
-needs nothing else. One character belongs to one extension: two enabled extensions declaring it make the parse fail
+and its appendix: cmark's `process_emphasis`) on the extension's behalf; [GFM strikethrough](/reference/gfm#strikethrough)
+(`~`, `~~`) needs nothing else. One character belongs to one extension: two enabled extensions declaring it make the parse fail
 with `BARUCH_ERR_ARGUMENT`. At a byte that is both an extension's trigger and a delimiter character, `inline_start` is
 tried first.
 

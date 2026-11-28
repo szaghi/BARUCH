@@ -11,6 +11,10 @@ program baruch_test_gfm
 !< cells as blocks); a delimiter row `---` alone is the core's setext underline, `- | -` its list item; a table ends
 !< at a line the core reads as a block; pipes escaped in a code span; a table in a tight list item after its text
 !< stays tight; a paragraph after a table (built by hand) is not read back as its row.
+!<
+!< Strikethrough (step 5.2): cmark-gfm's rule of 3 on `~` runs (`~a~~b~` strikes `a~~b`), runs of three are text,
+!< single and double tildes written back as the source wrote them, `~` in text escaped, inside a table; the one known
+!< difference from cmark-gfm (an opener of another length is refused, the search goes on: `~a ~~b~`).
 use baruch
 use penf, only : I4P
 implicit none
@@ -24,6 +28,7 @@ call test_table_html
 call test_table_core_wins
 call test_table_roundtrip
 call test_table_built
+call test_strikethrough
 if (failures > 0) then
    print '(A,I0,A)', 'baruch_test_gfm: ', failures, ' failure(s)'
    error stop 1
@@ -168,34 +173,78 @@ contains
    call check(doc%equal(again, difference=diff), 'built: read back equal '//diff)
    endsubroutine test_table_built
 
-   subroutine check_html(markdown, html, what)
-   !< Parse with the table extension and compare the HTML.
-   character(*), intent(in)  :: markdown !< Input.
-   character(*), intent(in)  :: html     !< Expected HTML.
-   character(*), intent(in)  :: what     !< What is checked.
-   type(markdown_document)   :: doc      !< Document.
-   type(markdown_options)    :: options  !< Options.
-   character(:), allocatable :: out      !< HTML.
+   subroutine register(options, names)
+   !< Register the GFM extensions named in a comma-separated list.
+   type(markdown_options), intent(inout) :: options !< Options.
+   character(*),           intent(in)    :: names   !< Names.
 
-   call options%register(gfm_table_extension())
+   if (index(','//names//',', ',table,') > 0) call options%register(gfm_table_extension())
+   if (index(','//names//',', ',strikethrough,') > 0) call options%register(gfm_strikethrough_extension())
+   endsubroutine register
+
+   subroutine test_strikethrough()
+   !< Strikethrough: the HTML of cmark-gfm, the Markdown written, round trips.
+   type(markdown_document)   :: doc      !< Document.
+   type(markdown_options)    :: options  !< Options: strikethrough.
+   character(:), allocatable :: markdown !< Written.
+
+   call check_html('~a~~b~'//LF, '<p><del>a~~b</del></p>'//LF, 'strike: the rule of 3', 'strikethrough')
+   call check_html('~~a~b~'//LF, '<p>~~a<del>b</del></p>'//LF, 'strike: one length', 'strikethrough')
+   call check_html('a~~b~~c ~x~ ~~~y~~~'//LF, '<p>a<del>b</del>c <del>x</del> ~~~y~~~</p>'//LF, &
+                   'strike: intraword, single, three are text', 'strikethrough')
+   call check_html('~a ~~b~'//LF, '<p><del>a ~~b</del></p>'//LF, 'strike: the difference from cmark-gfm', &
+                   'strikethrough')
+   call check_html('| ~~a~~ |'//LF//'| - |'//LF, '<table>'//LF//'<thead>'//LF//'<tr>'//LF//'<th><del>a</del></th>'// &
+                   LF//'</tr>'//LF//'</thead>'//LF//'</table>'//LF, 'strike: in a table', 'table,strikethrough')
+   call options%register(gfm_strikethrough_extension())
+   call doc%load('~a~ ~~b~~ c'//BS//'~d'//LF)
+   call options%parse(doc)
+   call options%write_markdown(doc, markdown)
+   call check(markdown == '~a~ ~~b~~ c'//BS//'~d'//LF, 'strike: written as the source "'//markdown//'"')
+   call options%write_markdown(doc, markdown, canonical=.true.)
+   call check(markdown == '~a~ ~~b~~ c'//BS//'~d'//LF, 'strike: canonical "'//markdown//'"')
+   call check_roundtrip('~a~~b~ ~~a~b~ x~~*y*~~z ~~[l](u)~~ ~~~ ~'//LF, 'strike: runs', 'strikethrough')
+   call check_roundtrip('| ~a~ | b ~~c~~ |'//LF//'| - | - |'//LF, 'strike: in a table', 'table,strikethrough')
+   endsubroutine test_strikethrough
+
+   subroutine check_html(markdown, html, what, names)
+   !< Parse with the extensions named (default: the table) and compare the HTML.
+   character(*), intent(in)           :: markdown !< Input.
+   character(*), intent(in)           :: html     !< Expected HTML.
+   character(*), intent(in)           :: what     !< What is checked.
+   character(*), intent(in), optional :: names    !< Extensions, comma-separated.
+   type(markdown_document)            :: doc      !< Document.
+   type(markdown_options)             :: options  !< Options.
+   character(:), allocatable          :: out      !< HTML.
+
+   if (present(names)) then
+      call register(options, names)
+   else
+      call register(options, 'table')
+   endif
    call doc%load(markdown)
    call options%parse(doc)
    call options%render_html(doc, out)
    call check(out == html, what//': got "'//out//'"')
    endsubroutine check_html
 
-   subroutine check_roundtrip(markdown, what)
-   !< Parse with the table extension, write back in both styles, read back: equal trees.
-   character(*), intent(in)  :: markdown !< Input.
-   character(*), intent(in)  :: what     !< What is checked.
-   type(markdown_document)   :: doc      !< Document.
-   type(markdown_document)   :: again    !< Read back.
-   type(markdown_options)    :: options  !< Options.
-   character(:), allocatable :: out      !< Markdown.
-   character(:), allocatable :: diff     !< Difference.
-   integer                   :: style    !< Recorded, canonical.
+   subroutine check_roundtrip(markdown, what, names)
+   !< Parse with the extensions named (default: the table), write back in both styles, read back: equal trees.
+   character(*), intent(in)           :: markdown !< Input.
+   character(*), intent(in)           :: what     !< What is checked.
+   character(*), intent(in), optional :: names    !< Extensions, comma-separated.
+   type(markdown_document)            :: doc      !< Document.
+   type(markdown_document)            :: again    !< Read back.
+   type(markdown_options)             :: options  !< Options.
+   character(:), allocatable          :: out      !< Markdown.
+   character(:), allocatable          :: diff     !< Difference.
+   integer                            :: style    !< Recorded, canonical.
 
-   call options%register(gfm_table_extension())
+   if (present(names)) then
+      call register(options, names)
+   else
+      call register(options, 'table')
+   endif
    call doc%load(markdown)
    call options%parse(doc)
    do style=1, 2
