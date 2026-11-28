@@ -64,7 +64,7 @@ Containers nest with longer markers outside.
 
 | Node | Kind | | Fields |
 |---|---|---|---|
-| container | `NODE_VP_CONTAINER` (1200), block | holds the content's blocks | `SLOT_VP_CONTAINER_TYPE` (integer slot 1): `VP_CONTAINER_TIP` (1), `_INFO` (2), `_WARNING` (3), `_DANGER` (4), `_DETAILS` (5), `_V_PRE` (6), `_RAW` (7), `_CODE_GROUP` (8); for `v-pre`, `raw` and `code-group`, the text after the name (unused by VitePress) as `STRING_LITERAL` |
+| container | `NODE_VP_CONTAINER` (1200), block | holds the content's blocks | `SLOT_VP_CONTAINER_TYPE` (integer slot 1): `VP_CONTAINER_TIP` (1), `VP_CONTAINER_INFO` (2), `VP_CONTAINER_WARNING` (3), `VP_CONTAINER_DANGER` (4), `VP_CONTAINER_DETAILS` (5), `VP_CONTAINER_V_PRE` (6), `VP_CONTAINER_RAW` (7), `VP_CONTAINER_CODE_GROUP` (8); for `v-pre`, `raw` and `code-group`, the text after the name (unused by VitePress) as `STRING_LITERAL` |
 | container title | `NODE_VP_CONTAINER_TITLE` (1201), block of inline content | a box's title, when the source gives one: the container's first child | its inline nodes: emphasis, code spans, links (VitePress renders the title as Markdown) |
 
 The walk reports both as blocks.

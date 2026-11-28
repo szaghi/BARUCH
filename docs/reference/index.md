@@ -30,7 +30,7 @@ same entities at work.
 | `gfm_autolink_extension` | type | GFM extended autolinks | [GFM](/reference/gfm#extended-autolinks) |
 | `gfm_alert_extension` | type | GitHub alerts | [GFM](/reference/gfm#alerts) |
 | `gfm_footnote_extension` | type | GFM footnotes | [GFM](/reference/gfm#footnotes) |
-| `NODE_GFM_*`, `SLOT_GFM_*`, `GFM_ALIGN_*` | constants | the GFM extensions' kinds, slots and values | [GFM](/reference/gfm) |
+| `NODE_GFM_*`, `SLOT_GFM_*`, `GFM_ALIGN_*`, `GFM_ALERT_*` | constants | the GFM extensions' kinds, slots and values | [GFM](/reference/gfm) |
 | `vp_container_extension` | type | VitePress custom containers | [VitePress](/reference/vitepress#containers) |
 | `vp_math_extension` | type | math, markdown-it-mathjax3 syntax | [VitePress](/reference/vitepress#math) |
 | `vp_frontmatter_extension` | type | front matter, kept raw | [VitePress](/reference/vitepress#front-matter) |
