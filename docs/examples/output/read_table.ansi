@@ -1,0 +1,4 @@
+$ read_table
+Jacobi            4120  9.80E-07
+Gauss-Seidel      2063  9.90E-07
+SOR (1.9)           61  8.10E-07

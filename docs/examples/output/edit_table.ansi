@@ -1,0 +1,5 @@
+$ edit_table; diff results.md results-new.md
+7c7
+< | SOR (1.9)    |    61 |   8.1e-7 |
+---
+> | SOR (1.9)    |    58 |   8.1e-7 |

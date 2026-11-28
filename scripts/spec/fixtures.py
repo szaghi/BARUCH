@@ -19,13 +19,22 @@ a fixtures directory holding
 The fixtures are generated, never edited: ``--check`` regenerates them in memory and fails if a file differs, is
 missing or is not expected, or if the source does not match its SHA-256. A later suite (GFM, VitePress) adds an entry
 to ``SUITES`` with its own reader; ``scripts/spec.sh`` names the same suites.
+
+The GFM suites (plan phase 5) share one pinned source, cmark-gfm's ``test/spec.txt`` (the GFM spec 0.29-gfm with its
+examples tagged by extension, kept in ``src/tests/spec/gfm/`` with cmark-gfm's ``COPYING``; the spec text is CC-BY-SA
+4.0, its header says so), read as cmark-gfm's ``spec_tests.py`` reads it: examples numbered in the order of the file,
+all of them counted, ``→`` a tab. A suite takes the examples tagged with its extension (``table``, ``strikethrough``,
+``autolink``; the two task list examples are tagged ``disabled`` in that file, so the suite takes them by section),
+each run with that extension alone, as cmark-gfm runs them.
 """
 
 from __future__ import annotations
 
 import argparse
+import functools
 import hashlib
 import json
+import re
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -52,7 +61,8 @@ class Suite:
     """A conformance suite: its pinned source (URL, SHA-256), its fixtures directory and the reader of its source.
 
     ``title`` names the specification in the reports; ``extensions`` are the BARUCH extensions the driver enables for
-    the suite (none for CommonMark: the core alone).
+    the suite (none for CommonMark: the core alone). ``source`` is a file of ``source_directory`` (default: the fixtures
+    directory itself; the GFM suites share one source in ``src/tests/spec/gfm/``).
     """
 
     name: str
@@ -63,6 +73,12 @@ class Suite:
     sha256: str
     reader: Callable[[bytes], list[Example]]
     extensions: tuple[str, ...] = ()
+    source_directory: Path | None = None
+
+    @property
+    def source_path(self) -> Path:
+        """The pinned source file."""
+        return (self.source_directory or self.directory) / self.source
 
 
 def read_commonmark_json(data: bytes) -> list[Example]:
@@ -91,6 +107,98 @@ def read_commonmark_json(data: bytes) -> list[Example]:
     ]
 
 
+SPEC_FENCE = "`" * 32
+
+
+def read_spec_txt(data: bytes, tags: frozenset[str], section: str | None = None) -> list[Example]:
+    """Read the examples of a spec in the ``spec.txt`` format (cmark-gfm's ``test/spec_tests.py`` reading).
+
+    Every example is numbered in the order of the file, whatever its tags; the ones kept are those with one of
+    ``tags`` among their tags (the words after ``example`` on the opening fence) and, when ``section`` is given, in the
+    section of that name (the text of the last ``#`` heading before the example).
+
+    Parameters
+    ----------
+    data : bytes
+        The spec file.
+    tags : frozenset[str]
+        The example tags kept.
+    section : str or None
+        The section kept, every section when None.
+
+    Returns
+    -------
+    list[Example]
+        The examples kept, in the order of the file.
+    """
+    examples: list[Example] = []
+    number = 0
+    start = 0
+    state = 0  # 0 text, 1 the example's Markdown, 2 its HTML
+    example_tags: list[str] = []
+    heading = ""
+    markdown: list[str] = []
+    html: list[str] = []
+    for n, line in enumerate(data.decode("utf-8").splitlines(keepends=True), start=1):
+        stripped = line.strip()
+        if stripped.startswith(SPEC_FENCE + " example"):
+            state = 1
+            example_tags = stripped[len(SPEC_FENCE + " example") :].split()
+        elif stripped == SPEC_FENCE:
+            state = 0
+            number += 1
+            if tags.intersection(example_tags) and (section is None or heading == section):
+                examples.append(
+                    Example(
+                        number=number,
+                        section=heading,
+                        start_line=start,
+                        end_line=n,
+                        markdown="".join(markdown).replace("\u2192", "\t"),
+                        html="".join(html).replace("\u2192", "\t"),
+                    )
+                )
+            start = 0
+            markdown = []
+            html = []
+        elif stripped == ".":
+            state = 2
+        elif state == 1:
+            if start == 0:
+                start = n - 1
+            markdown.append(line)
+        elif state == 2:
+            html.append(line)
+        elif state == 0 and line.startswith("#"):
+            match = HEADING.match(line)
+            if match:
+                heading = line[match.end() :].strip()
+    return examples
+
+
+HEADING = re.compile("#+ ")
+GFM_DIR = SPEC_DIR / "gfm"
+GFM_SOURCE = "spec.txt"
+GFM_URL = "https://raw.githubusercontent.com/github/cmark-gfm/0.29.0.gfm.14/test/spec.txt"
+GFM_SHA256 = "7d8e5814befec287ac116786d81ff14e0adc9b13295b4494649e995408fd871c"
+GFM_TITLE = "GFM 0.29-gfm (cmark-gfm 0.29.0.gfm.14 test/spec.txt)"
+
+
+def gfm_suite(name: str, tag: str, extension: str, section: str | None = None) -> Suite:
+    """Return a GFM suite: the examples of the pinned ``spec.txt`` tagged ``tag`` (in ``section``), one extension."""
+    return Suite(
+        name=name,
+        title=GFM_TITLE,
+        directory=GFM_DIR / name.removeprefix("gfm-"),
+        source=GFM_SOURCE,
+        url=GFM_URL,
+        sha256=GFM_SHA256,
+        reader=functools.partial(read_spec_txt, tags=frozenset({tag}), section=section),
+        extensions=(extension,),
+        source_directory=GFM_DIR,
+    )
+
+
 SUITES: dict[str, Suite] = {
     "commonmark": Suite(
         name="commonmark",
@@ -101,6 +209,7 @@ SUITES: dict[str, Suite] = {
         sha256="d431b29d97b6f73e69d547109cf5081578fac931e72afe95639ebe766c1b2a20",
         reader=read_commonmark_json,
     ),
+    "gfm-table": gfm_suite("gfm-table", "table", "table"),
 }
 
 
@@ -122,7 +231,7 @@ def expected_files(suite: Suite) -> dict[str, bytes]:
     SystemExit
         If the source is missing or does not match its SHA-256.
     """
-    path = suite.directory / suite.source
+    path = suite.source_path
     if not path.is_file():
         sys.exit(f"fixtures: {suite.name}: missing source {path.relative_to(ROOT)} (download {suite.url})")
     data = path.read_bytes()

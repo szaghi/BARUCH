@@ -1,0 +1,220 @@
+!< BARUCH test: the GFM extensions, beyond the pinned spec examples (plan phase 5).
+program baruch_test_gfm
+!< BARUCH test: the GFM extensions, beyond the pinned spec examples (plan phase 5).
+!<
+!< Each extension is registered alone (a parse with it disabled reads CommonMark), and checked where the GFM spec's
+!< examples say little: the tree it builds (kinds, slots, structure), the walk events, the HTML of inputs whose
+!< cmark-gfm 0.29.0.gfm.14 output is copied here byte for byte, and the round trip in both styles of inputs that
+!< test the writer (escapes, containers, the blank lines around the blocks).
+!<
+!< Tables (step 5.1): the tree (columns, header row, alignments in the cells, text of each cell); walk events (rows and
+!< cells as blocks); a delimiter row `---` alone is the core's setext underline, `- | -` its list item; a table ends
+!< at a line the core reads as a block; pipes escaped in a code span; a table in a tight list item after its text
+!< stays tight; a paragraph after a table (built by hand) is not read back as its row.
+use baruch
+use penf, only : I4P
+implicit none
+character, parameter :: LF = achar(10) !< Line feed.
+character, parameter :: BS = achar(92) !< Backslash (not a literal: nvfortran reads it as an escape).
+integer              :: failures       !< Failed checks.
+
+failures = 0
+call test_table_tree
+call test_table_html
+call test_table_core_wins
+call test_table_roundtrip
+call test_table_built
+if (failures > 0) then
+   print '(A,I0,A)', 'baruch_test_gfm: ', failures, ' failure(s)'
+   error stop 1
+endif
+print '(A)', 'baruch_test_gfm: ok'
+
+contains
+   subroutine test_table_tree()
+   !< A table's tree: kinds, columns, header flag, alignments, cell texts; the walk reports rows and cells as blocks.
+   type(markdown_document)   :: doc     !< Document.
+   type(markdown_options)    :: options !< Options: tables.
+   type(markdown_options)    :: plain   !< Options: CommonMark.
+   integer(I4P)              :: table   !< The table.
+   integer(I4P)              :: row     !< A row.
+   integer(I4P)              :: cell    !< A cell.
+   integer(I4P)              :: node    !< Walk position.
+   integer(I4P)              :: event   !< Walk event.
+   integer(I4P)              :: blocks  !< Block events of rows and cells.
+   integer(I4P)              :: stat    !< Status.
+   character(:), allocatable :: errmsg  !< Message.
+
+   call options%register(gfm_table_extension())
+   call check(options%is_enabled('table'), 'table: registered as "table"')
+   call doc%load('| a | b | c |'//LF//'|:--|:-:|--:|'//LF//'| 1 | 2 |'//LF)
+   call options%parse(doc, stat=stat, errmsg=errmsg)
+   call check(stat == BARUCH_OK, 'table: parse '//errmsg)
+   table = doc%first_child(doc%root())
+   call check(doc%node_kind(table) == NODE_GFM_TABLE .and. doc%kind_name(NODE_GFM_TABLE) == 'table', 'table: kind')
+   call check(doc%int_slot(table, SLOT_GFM_TABLE_COLUMNS) == 3, 'table: 3 columns')
+   call check(doc%children_number(table) == 2, 'table: 2 rows')
+   row = doc%first_child(table)
+   call check(doc%node_kind(row) == NODE_GFM_TABLE_ROW .and. doc%int_slot(row, SLOT_GFM_ROW_HEADER) == 1, &
+              'table: the header row first')
+   cell = doc%first_child(row)
+   call check(doc%int_slot(cell, SLOT_GFM_CELL_ALIGN) == GFM_ALIGN_LEFT, 'table: left')
+   call check(doc%literal(doc%first_child(cell)) == 'a', 'table: cell "a"')
+   call check(doc%int_slot(doc%next_sibling(cell), SLOT_GFM_CELL_ALIGN) == GFM_ALIGN_CENTER, 'table: center')
+   call check(doc%int_slot(doc%last_child(row), SLOT_GFM_CELL_ALIGN) == GFM_ALIGN_RIGHT, 'table: right')
+   row = doc%last_child(table)
+   call check(doc%int_slot(row, SLOT_GFM_ROW_HEADER) == 0 .and. doc%children_number(row) == 3, &
+              'table: a body row of 3 cells')
+   call check(doc%first_child(doc%last_child(row)) == 0, 'table: the missing cell is empty')
+   call check(doc%source_slice(doc%span_first(table), doc%span_last(table)) == &
+              '| a | b | c |'//LF//'|:--|:-:|--:|'//LF//'| 1 | 2 |', 'table: span from the header row')
+   blocks = 0
+   node = 0
+   do
+      call options%walk(doc, node, event)
+      if (node == 0) exit
+      if (doc%node_kind(node) == NODE_GFM_TABLE_ROW .or. doc%node_kind(node) == NODE_GFM_TABLE_CELL) then
+         if (event == EVENT_ENTER_BLOCK .or. event == EVENT_LEAVE_BLOCK) blocks = blocks + 1
+      endif
+   enddo
+   call check(blocks == 2 * (2 + 6), 'table: rows and cells walked as blocks')
+   call plain%parse(doc)
+   call check(doc%node_kind(doc%first_child(doc%root())) == NODE_PARAGRAPH, 'table: CommonMark reads a paragraph')
+   endsubroutine test_table_tree
+
+   subroutine test_table_html()
+   !< The HTML of cmark-gfm 0.29.0.gfm.14, byte for byte.
+   call check_html('| a | b |'//LF//'|:-|-:|'//LF//'| `x'//BS//'|y` | *z* '//BS//'| w |'//LF,      &
+                   '<table>'//LF//'<thead>'//LF//'<tr>'//LF//'<th align="left">a</th>'//LF//              &
+                   '<th align="right">b</th>'//LF//'</tr>'//LF//'</thead>'//LF//'<tbody>'//LF//'<tr>'//LF// &
+                   '<td align="left"><code>x|y</code></td>'//LF//'<td align="right"><em>z</em> | w</td>'//LF// &
+                   '</tr>'//LF//'</tbody>'//LF//'</table>'//LF, 'table: alignments, escaped pipes')
+   call check_html('para'//LF//'| a |'//LF//'| :-: |'//LF//'| b |'//LF,                                    &
+                   '<p>para</p>'//LF//'<table>'//LF//'<thead>'//LF//'<tr>'//LF//'<th align="center">a</th>'//LF// &
+                   '</tr>'//LF//'</thead>'//LF//'<tbody>'//LF//'<tr>'//LF//'<td align="center">b</td>'//LF//     &
+                   '</tr>'//LF//'</tbody>'//LF//'</table>'//LF, 'table: the paragraph keeps its first lines')
+   call check_html('| a |'//LF//'| - |'//LF//'| x '//BS//BS//'| y |'//LF,                                   &
+                   '<table>'//LF//'<thead>'//LF//'<tr>'//LF//'<th>a</th>'//LF//'</tr>'//LF//'</thead>'//LF// &
+                   '<tbody>'//LF//'<tr>'//LF//'<td>x | y</td>'//LF//'</tr>'//LF//'</tbody>'//LF//      &
+                   '</table>'//LF, 'table: a pipe after any backslash is in the cell')
+   endsubroutine test_table_html
+
+   subroutine test_table_core_wins()
+   !< The core's block starts come first: setext underline, list item, a block ending the table.
+   call check_html('a'//LF//'---'//LF, '<h2>a</h2>'//LF, 'table: --- is a setext underline')
+   call check_html('a | b'//LF//'- | -'//LF, '<p>a | b</p>'//LF//'<ul>'//LF//'<li>| -</li>'//LF//'</ul>'//LF, &
+                   'table: - | - is a list item')
+   call check_html('| a |'//LF//'| - |'//LF//'> b'//LF,                                                     &
+                   '<table>'//LF//'<thead>'//LF//'<tr>'//LF//'<th>a</th>'//LF//'</tr>'//LF//'</thead>'//LF// &
+                   '</table>'//LF//'<blockquote>'//LF//'<p>b</p>'//LF//'</blockquote>'//LF, 'table: a quote ends it')
+   call check_html('| a | b |'//LF//'| --- |'//LF//'| --- | --- |'//LF,                                &
+                   '<p>| a | b |'//LF//'| --- |'//LF//'| --- | --- |</p>'//LF, 'table: a failed paragraph is visited')
+   endsubroutine test_table_core_wins
+
+   subroutine test_table_roundtrip()
+   !< Inputs that test the writer, round-tripped in both styles.
+   call check_roundtrip('| `a'//BS//'|b` | <span title="x'//BS//'|y">z</span> |'//LF//'| - | - |'//LF, &
+                        'table: pipes in a code span and raw HTML')
+   call check_roundtrip('- text'//LF//'  | a |'//LF//'  | - |'//LF//'  | b |'//LF//'- c'//LF, &
+                        'table: in a tight item, after its text')
+   call check_roundtrip('> | a |'//LF//'> | - |'//LF//'> | b |'//LF//LF//'para | with | pipes'//LF, &
+                        'table: in a quote, then a paragraph with pipes')
+   call check_roundtrip('| a |'//LF//'| - |'//LF//'|'//LF, 'table: a lone pipe after it is a paragraph')
+   call check_roundtrip('| a '//BS//BS//'| b |'//LF//'| - |'//LF//'| '//BS//BS//BS//'| |'//LF, &
+                        'table: backslashes before pipes')
+   endsubroutine test_table_roundtrip
+
+   subroutine test_table_built()
+   !< A table built by hand, a paragraph right after it: written with a blank line between, read back equal.
+   type(markdown_document)   :: doc      !< Document.
+   type(markdown_document)   :: again    !< Read back.
+   type(markdown_options)    :: options  !< Options: tables.
+   integer(I4P)              :: table    !< Table.
+   integer(I4P)              :: row      !< Row.
+   integer(I4P)              :: cell     !< Cell.
+   integer(I4P)              :: node     !< A node.
+   integer(I4P)              :: r, c     !< Counters.
+   character(:), allocatable :: markdown !< Written.
+   character(:), allocatable :: diff     !< Difference.
+
+   call options%register(gfm_table_extension())
+   call options%register_kinds(doc)
+   table = doc%new_node(NODE_GFM_TABLE)
+   call doc%set_int_slot(table, SLOT_GFM_TABLE_COLUMNS, 2)
+   call doc%append_child(doc%root(), table)
+   do r=1, 2
+      row = doc%new_node(NODE_GFM_TABLE_ROW)
+      call doc%set_int_slot(row, SLOT_GFM_ROW_HEADER, merge(1, 0, r == 1))
+      call doc%append_child(table, row)
+      do c=1, 2
+         cell = doc%new_node(NODE_GFM_TABLE_CELL)
+         call doc%set_int_slot(cell, SLOT_GFM_CELL_ALIGN, merge(GFM_ALIGN_RIGHT, GFM_ALIGN_NONE, c == 2))
+         call doc%append_child(row, cell)
+         node = doc%new_node(NODE_TEXT)
+         call doc%set_literal(node, achar(96 + 2 * r + c)//'|')
+         call doc%append_child(cell, node)
+      enddo
+   enddo
+   node = doc%new_node(NODE_PARAGRAPH)
+   call doc%append_child(doc%root(), node)
+   c = doc%new_node(NODE_TEXT)
+   call doc%append_child(node, c)
+   call doc%set_literal(c, 'after')
+   call options%write_markdown(doc, markdown)
+   call check(markdown == '| c'//BS//'| | d'//BS//'| |'//LF//'| --- | --: |'//LF//'| e'//BS//'| | f'//BS//'| |'// &
+              LF//LF//'after'//LF, 'built: written "'//markdown//'"')
+   call again%load(markdown)
+   call options%parse(again)
+   call check(doc%equal(again, difference=diff), 'built: read back equal '//diff)
+   endsubroutine test_table_built
+
+   subroutine check_html(markdown, html, what)
+   !< Parse with the table extension and compare the HTML.
+   character(*), intent(in)  :: markdown !< Input.
+   character(*), intent(in)  :: html     !< Expected HTML.
+   character(*), intent(in)  :: what     !< What is checked.
+   type(markdown_document)   :: doc      !< Document.
+   type(markdown_options)    :: options  !< Options.
+   character(:), allocatable :: out      !< HTML.
+
+   call options%register(gfm_table_extension())
+   call doc%load(markdown)
+   call options%parse(doc)
+   call options%render_html(doc, out)
+   call check(out == html, what//': got "'//out//'"')
+   endsubroutine check_html
+
+   subroutine check_roundtrip(markdown, what)
+   !< Parse with the table extension, write back in both styles, read back: equal trees.
+   character(*), intent(in)  :: markdown !< Input.
+   character(*), intent(in)  :: what     !< What is checked.
+   type(markdown_document)   :: doc      !< Document.
+   type(markdown_document)   :: again    !< Read back.
+   type(markdown_options)    :: options  !< Options.
+   character(:), allocatable :: out      !< Markdown.
+   character(:), allocatable :: diff     !< Difference.
+   integer                   :: style    !< Recorded, canonical.
+
+   call options%register(gfm_table_extension())
+   call doc%load(markdown)
+   call options%parse(doc)
+   do style=1, 2
+      call options%write_markdown(doc, out, canonical=style == 2)
+      call again%load(out)
+      call options%parse(again)
+      call check(doc%equal(again, difference=diff), what//merge(' (recorded) ', ' (canonical)', style == 1)// &
+                 ': '//diff//' in "'//out//'"')
+   enddo
+   endsubroutine check_roundtrip
+
+   subroutine check(condition, what)
+   !< Count a failed check and say which.
+   logical,      intent(in) :: condition !< Condition.
+   character(*), intent(in) :: what      !< What is checked.
+
+   if (.not. condition) then
+      failures = failures + 1
+      print '(A)', 'FAIL: '//what
+   endif
+   endsubroutine check
+endprogram baruch_test_gfm

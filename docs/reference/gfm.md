@@ -1,0 +1,97 @@
+# GFM
+
+The GitHub Flavored Markdown extensions: types a client registers in its [options](/reference/extensions#the-options),
+each written through the public [extension interface](/reference/extensions) alone, as a client's own extension would be.
+The core stays CommonMark; a parse uses the extensions registered and enabled in the options it is given.
+
+```fortran
+use baruch
+type(markdown_options) :: options
+
+call options%register(gfm_table_extension())   ! name "table"
+call options%parse(doc)
+```
+
+::: info Status (plan phase 5)
+Tables (step 5.1) are written. Strikethrough, task lists, extended autolinks, alerts and footnotes come with steps 5.2
+to 5.6, each in its section below. Every extension is measured on the examples of the GFM spec 0.29-gfm that cmark-gfm
+tags with it, run with that extension alone ([Conformance](/reference/conformance#gfm)).
+:::
+
+| Type | Name | Kinds | Plan step |
+|---|---|---|---|
+| `gfm_table_extension` | `table` | `NODE_GFM_TABLE` (1100), `NODE_GFM_TABLE_ROW` (1101), `NODE_GFM_TABLE_CELL` (1102) | 5.1 |
+
+The GFM extensions number their kinds from 1100 to 1199; a client's own extensions can take any other number from
+`NODE_EXTENSION_FIRST` (1000) up ([Kinds](/reference/extensions#kinds)).
+
+## Tables
+
+The GFM spec's "Tables (extension)", as cmark-gfm 0.29.0.gfm.14 reads them:
+
+```markdown
+| Solver | Steps | Residual |
+| :----- | :---: | -------: |
+| Jacobi |  412  |   9.8e-7 |
+| SOR    |   61  |   8.1e-7 |
+```
+
+- A **delimiter row** (cells of `-`, each optionally led and ended by `:`, between pipes; a leading and a trailing pipe
+  optional) under a paragraph turns the paragraph's last line into the **header row**, when both have the same number
+  of cells; the paragraph keeps its other lines. A paragraph whose last line fails is not tried again.
+- Each following line that is not blank and that CommonMark does not read as a block start (a block quote, a heading,
+  a fence, an HTML block, a thematic break, a list item, an indented code block) is a **body row**: the cells past the
+  header's count are dropped, the missing ones are empty.
+- A **cell** is the text between two pipes that no backslash precedes, trimmed: `\|` is a pipe inside a cell, in a
+  code span too, the backslash removed before the cell's inline content is read. `:--`, `:-:`, `--:` align a column
+  left, center, right.
+- The extension's block start is tried after the core's ([`block_start_after_core`](/reference/extensions#opening-a-block)),
+  as cmark-gfm tries its extensions: `---` under a paragraph stays a setext underline, `- | -` a list item.
+
+### The tree
+
+```
+table                    NODE_GFM_TABLE        block; SLOT_GFM_TABLE_COLUMNS: the header's cells
+  table_row              NODE_GFM_TABLE_ROW    SLOT_GFM_ROW_HEADER: 1 for the header row (first), 0 for a body row
+    table_cell           NODE_GFM_TABLE_CELL   SLOT_GFM_CELL_ALIGN: GFM_ALIGN_NONE, _LEFT, _CENTER, _RIGHT
+      text, emph, code...                      the cell's inline content (none for an empty cell)
+```
+
+Every row has as many cells as the table has columns. Rows and cells are registered as **inline** kinds, so that the
+[writer](/reference/writer#extensions) writes a row on one line, its cells side by side; the [walk](/reference/walk)
+reports them as blocks (`EVENT_ENTER_BLOCK`, `EVENT_LEAVE_BLOCK`), as md4c reports its rows and cells. The spans: the
+table's from its header row to its last row, a row's its line, a cell's its trimmed content.
+
+| Constant | Value | |
+|---|---|---|
+| `NODE_GFM_TABLE`, `NODE_GFM_TABLE_ROW`, `NODE_GFM_TABLE_CELL` | 1100, 1101, 1102 | the kinds, named `table`, `table_row`, `table_cell` |
+| `SLOT_GFM_TABLE_COLUMNS` | 1 | integer slot of a table: its columns |
+| `SLOT_GFM_ROW_HEADER` | 1 | integer slot of a row: 1 for the header row |
+| `SLOT_GFM_CELL_ALIGN` | 1 | integer slot of a cell: its column's alignment |
+| `GFM_ALIGN_NONE`, `GFM_ALIGN_LEFT`, `GFM_ALIGN_CENTER`, `GFM_ALIGN_RIGHT` | 0, 1, 2, 3 | the alignments |
+
+A program reading a table walks it as any tree: the [cookbook](/manual/cookbook#read-a-table-into-arrays) reads one
+into arrays. While the blocks are parsed a table holds two more kinds (`table_row_line`, `table_cell_block`: a row's
+line and its cells as blocks of inline content, [`contains_inlines`](/reference/extensions#inline-content-of-a-block));
+the extension's `post_process` replaces them, so a parsed document holds none.
+
+### HTML, Markdown
+
+The HTML is cmark-gfm's: `<table>`, the header row in `<thead>`, the body rows in `<tbody>` (none without one),
+`<th>` and `<td>` with `align="left"`, `"center"` or `"right"`.
+
+Written back, a table is `| a | b |` rows, the delimiter row after the header row (`---`, `:--`, `:-:`, `--:`), one
+space around each cell's content: the recorded style does not keep the source's padding. The extension declares `|`
+an [inline trigger](/reference/extensions#inline-triggers) it never claims, so the writer escapes every `|` of a text
+as `\|`, in a table and out of it (an unescaped one could make a paragraph a table); in a cell it writes a code span and
+raw HTML itself, with their pipes escaped (a cell's `\|` is read before its code spans). A table after a paragraph needs
+no blank line ([`interrupts_paragraph`](/reference/extensions#the-hooks)); a paragraph after a table gets one (it would
+be read as a row).
+
+### Differences from cmark-gfm
+
+| Input | cmark-gfm | BARUCH |
+|---|---|---|
+| a link reference definition on the lines before a header row | the definition left as paragraph text (`<p>[x]: /u</p>`): the header row is taken before the definitions are read | read as a definition, as anywhere else |
+
+Not written back: a `|` in a link's destination or title, or in an autolink, inside a cell (the cell would split there).

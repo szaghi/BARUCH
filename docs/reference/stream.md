@@ -15,8 +15,8 @@ call report%end_table
 call report%finish(stat=stat, errmsg=errmsg)
 ```
 
-What it writes, `parse` reads back as the blocks the calls describe (tables: a paragraph until the GFM table
-extension, plan step 5.1). The writer holds its own state only: any number of writers can be open at once, in any
+What it writes, `parse` reads back as the blocks the calls describe (a table: a paragraph to CommonMark alone, a
+table with the [GFM table extension](/reference/gfm#tables)). The writer holds its own state only: any number of writers can be open at once, in any
 thread ([Conventions](/guide/conventions#mpi-and-openmp-agnostic)).
 
 ## Opening and finishing

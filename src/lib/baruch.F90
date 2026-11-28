@@ -12,7 +12,8 @@ module baruch
 !< (`baruch_html`), `markdown_options%walk` reads it as events (`baruch_walk`), `markdown_document%equal` compares two
 !< trees by meaning (submodule `baruch_equal`), `markdown_options%write_markdown` writes a tree back as Markdown
 !< (`baruch_writer`); `markdown_writer` writes Markdown block by block while a program runs, flushed after each block
-!< (`baruch_stream`).
+!< (`baruch_stream`). The GFM extensions are types a client registers in its options (`gfm_table_extension`, module
+!< `baruch_ext_table`, with its kinds, slots and alignment values), written through the extension interface only.
 !<
 !< Kinds come from PENF and text from StringiFor, used here so that the library archive holds them; neither is
 !< re-exported, a client uses them directly.
@@ -23,6 +24,9 @@ use baruch_extension,   only : markdown_extension, BLOCK_UNMATCHED, BLOCK_MATCHE
                                CONTENT_NONE, CONTENT_BLOCKS, CONTENT_LINES
 use baruch_options,     only : markdown_options
 use baruch_stream,      only : markdown_writer
+use baruch_ext_table,   only : gfm_table_extension, NODE_GFM_TABLE, NODE_GFM_TABLE_ROW, NODE_GFM_TABLE_CELL, &
+                               SLOT_GFM_TABLE_COLUMNS, SLOT_GFM_ROW_HEADER, SLOT_GFM_CELL_ALIGN,         &
+                               GFM_ALIGN_NONE, GFM_ALIGN_LEFT, GFM_ALIGN_CENTER, GFM_ALIGN_RIGHT
 use baruch_kinds_nodes, only : NODE_NONE,                                                                          &
                                NODE_DOCUMENT, NODE_BLOCK_QUOTE, NODE_LIST, NODE_ITEM, NODE_CODE_BLOCK,             &
                                NODE_HTML_BLOCK, NODE_PARAGRAPH, NODE_HEADING, NODE_THEMATIC_BREAK,                 &
@@ -58,6 +62,11 @@ public :: markdown_writer
 public :: markdown_extension
 public :: BLOCK_UNMATCHED, BLOCK_MATCHED, BLOCK_FINISHED
 public :: CONTENT_NONE, CONTENT_BLOCKS, CONTENT_LINES
+! the GFM extensions (plan phase 5)
+public :: gfm_table_extension
+public :: NODE_GFM_TABLE, NODE_GFM_TABLE_ROW, NODE_GFM_TABLE_CELL
+public :: SLOT_GFM_TABLE_COLUMNS, SLOT_GFM_ROW_HEADER, SLOT_GFM_CELL_ALIGN
+public :: GFM_ALIGN_NONE, GFM_ALIGN_LEFT, GFM_ALIGN_CENTER, GFM_ALIGN_RIGHT
 ! node kinds
 public :: NODE_NONE
 public :: NODE_DOCUMENT, NODE_BLOCK_QUOTE, NODE_LIST, NODE_ITEM, NODE_CODE_BLOCK, NODE_HTML_BLOCK, NODE_PARAGRAPH

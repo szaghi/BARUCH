@@ -41,6 +41,7 @@ const docs = [
     { text: 'Equality',     link: '/reference/equality' },
     { text: 'Writer',       link: '/reference/writer' },
     { text: 'Streaming writer', link: '/reference/stream' },
+    { text: 'GFM',          link: '/reference/gfm' },
     { text: 'Conformance',  link: '/reference/conformance' },
     { text: 'API',          link: '/api/' },
   ] },

@@ -46,9 +46,10 @@ the registry, and `spec.sh` reads it: a new suite is an entry there and a fixtur
 | Suite | Specification | Examples | Extensions | Fixtures |
 |---|---|---|---|---|
 | `commonmark` | CommonMark 0.31.2 | 652 | none: the core alone | `src/tests/spec/commonmark-0.31.2/` |
+| `gfm-table` | GFM 0.29-gfm, examples tagged `table` | 8 | `table` | `src/tests/spec/gfm/table/` |
 
-The GFM and VitePress steps add theirs, named by family and feature: `gfm-table`, `gfm-strikethrough`,
-`gfm-tasklist`, `gfm-autolink`, `gfm-footnote`, `vp-container`, `vp-frontmatter`, `vp-anchor`, ...
+The GFM and VitePress steps add theirs, named by family and feature: `gfm-strikethrough`, `gfm-tasklist`,
+`gfm-autolink`, `gfm-footnote`, `vp-container`, `vp-frontmatter`, `vp-anchor`, ... ([GFM](#gfm) below).
 
 ## The pinned specification
 
@@ -314,6 +315,33 @@ FLAP (a local check) are all written back byte for byte, and all read back equal
 
 The same counts with gfortran (`tests-gnu-debug`), nvfortran (`tests-nvf`) and ifx (`tests-intel-debug`);
 `baruch_test_roundtrip` checks them on every build (`scripts/run_tests.sh`, `fpm test`).
+
+## GFM
+
+The [GFM extensions](/reference/gfm) are measured on the GFM spec's own examples, as cmark-gfm measures them: its
+`test/spec.txt` tags each extension's examples (`example table`, ...), and its runner gives each example the extensions
+of its tags, nothing else. Each GFM suite takes the examples of one tag and runs with that extension alone.
+
+| | |
+|---|---|
+| Version | GFM 0.29-gfm, the `test/spec.txt` of cmark-gfm 0.29.0.gfm.14 (its latest release, 2026-11-18) |
+| File | `src/tests/spec/gfm/spec.txt`, from <https://raw.githubusercontent.com/github/cmark-gfm/0.29.0.gfm.14/test/spec.txt> |
+| SHA-256 | `7d8e5814befec287ac116786d81ff14e0adc9b13295b4494649e995408fd871c` |
+| Licence | the spec text CC-BY-SA 4.0 (its header), cmark-gfm's licence `src/tests/spec/gfm/COPYING` |
+
+The file is read as cmark-gfm's `spec_tests.py` reads it: the examples numbered in the order of the file (the GFM
+spec's own numbers: the tables are 198 to 205), `→` a tab, the section the last heading before the example. The
+fixtures are generated and checked as CommonMark's ([The fixtures](#the-fixtures)): `fixtures.py --suite gfm-table`.
+
+| Suite | Examples | HTML | Round trip, recorded | Round trip, canonical | Step |
+|---|---|---|---|---|---|
+| `gfm-table` | 198-205 | **8**/8 (8 exact) | **8**/8 | **8**/8 | 5.1 |
+
+The same counts with gfortran (`tests-gnu-debug`), nvfortran (`tests-nvf`) and ifx (`tests-intel-debug`), and CommonMark
+stays 652/652 (the extension disabled: the suite enables it, the `commonmark` suite does not). The byte-identical rate
+of a table is low by design: the writer does not keep a table's padding (`| --- |` for any delimiter cell).
+`baruch_test_gfm` checks what the spec's examples say little about: the tree, the walk, the HTML of cases whose
+cmark-gfm output it holds byte for byte, and round trips that test the writer.
 
 ## Pathological inputs
 

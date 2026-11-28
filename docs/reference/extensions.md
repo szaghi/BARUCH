@@ -77,7 +77,7 @@ the core's block starts (so an extension can take syntax from the core, as front
 whose `block_start_after_core()` is true is offered the position **after** the core's starts found none there, as
 cmark-gfm offers it to its extensions: it cannot take a line the core reads as a block start (a block quote, an ATX
 heading, a fence, an HTML block, a setext underline, a thematic break, a list item, an indented code block), and needs
-no scanner of its own to leave such lines to the core. A GFM table (plan step 5.1) is one: its delimiter row
+no scanner of its own to leave such lines to the core. A [GFM table](/reference/gfm#tables) is one: its delimiter row
 under a paragraph is a setext underline when it is `---` alone, and its rows end at a line the core reads as a block.
 A setext underline under a paragraph of definitions only, which the core keeps as the paragraph's text, is not offered
 to them either. The hook sees:
@@ -183,7 +183,8 @@ A block of an extension kind whose `contains_inlines(kind)` is true is read by t
 when it holds exactly one text node: `block_close` creates it, with the content as its `STRING_LITERAL` (lines joined
 by LF, their leading white space removed) and its span starting at the content's first source byte (each later line
 of the content is taken to end where its source line ends). The text node is replaced by the inline nodes, with spans,
-emphasis, links and the extensions' inline syntax. A table cell (plan step 5.1) is such a block.
+emphasis, links and the extensions' inline syntax. A [GFM table](/reference/gfm#the-tree)'s cell is such a block while
+the parse runs.
 
 ## Post-processing
 

@@ -73,14 +73,51 @@ back as it was, so the diff is the one line.
 - `canonical=.true.` writes the whole page in the canonical style instead: a page normalised once, then edited in small
   diffs.
 
-::: info A table cell
-The plan named this recipe "Change a table cell with a small diff"; tables are GFM, written in plan step 5.1. The
-recipe will gain the table then.
-:::
-
 Reference: [Writer](/reference/writer). The whole program:
 
 <<< @/examples/snippets/edit_heading.f90
+
+## Change a table cell with a small diff
+
+A page with a GFM table aligned by hand (`results.md`): change one cell and write the page back. The table extension
+writes each row with the padding its line has in the source, as long as the line still reads as the same cells, so
+the diff is the edited row and nothing else.
+
+<<< @/examples/snippets/edit_table-edit.f90
+
+<<< @/examples/output/edit_table.ansi{ansi}
+
+- The cell's text is the literal of its text node: a cell holding emphasis, code or a link has more inline nodes.
+- The padding is the source's, not recomputed: a longer text pushes its row's pipes to the right (still a table), and
+  the delimiter row is written as it was when it still reads as the same columns and alignments.
+- Without `gfm_table_extension` the page is CommonMark: the table is a paragraph.
+
+Reference: [GFM tables](/reference/gfm#tables), [Writer](/reference/writer). The whole program:
+
+<<< @/examples/snippets/edit_table.f90
+
+## Read a table into arrays
+
+A page holding a table of results (`runs.md`): read its rows into a character, an integer and a real array. The
+table is a tree ([GFM tables](/reference/gfm#the-tree)): the table, its rows (the header row first), their cells, each
+cell's inline content.
+
+<<< @/examples/snippets/read_table-read.f90
+
+A cell's text is its text nodes and code spans in order, emphasis and links walked through, with no stack: depth
+first, inside the cell.
+
+<<< @/examples/snippets/read_table-cell_text.f90
+
+<<< @/examples/output/read_table.ansi{ansi}
+
+- `SLOT_GFM_CELL_ALIGN` of each cell gives its column's alignment, `SLOT_GFM_ROW_HEADER` tells the header row.
+- Every row has as many cells as the header: a short row's last cells are empty (no child), a long row's extra cells
+  are dropped by the parser.
+
+Reference: [GFM tables](/reference/gfm#tables), [The document](/reference/document). The whole program:
+
+<<< @/examples/snippets/read_table.f90
 
 ## Report a residual table while the run goes
 
@@ -103,8 +140,8 @@ program would:
   results directly (`[character(9) :: f(x), g(y)]`) is truncated by gfortran 16.2, a compiler defect
   ([Tables](/reference/stream#tables)).
 - A run killed by the scheduler leaves the rows written until then; the last line is a whole row.
-- The table is a GFM table: CommonMark alone reads it as a paragraph, the GFM extension (plan step 5.1), GitHub and
-  VitePress as a table.
+- The table is a GFM table: CommonMark alone reads it as a paragraph, the [GFM extension](/reference/gfm#tables),
+  GitHub and VitePress as a table.
 
 Reference: [Streaming writer](/reference/stream). The whole program:
 
@@ -182,6 +219,4 @@ makes them possible.
 
 | Recipe | Plan step |
 |---|---|
-| Change a table cell with a small diff (tables: GFM) | 5.1 |
-| Read a table into arrays | 5.1 |
 | Read the title from the front matter | 6.3 |

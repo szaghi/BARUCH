@@ -7,9 +7,9 @@ program baruch_spec_driver
 !<    baruch_spec_driver [--extension NAME]... [--roundtrip [--canonical]] --list FILE
 !<
 !< `FILE` holds one example per line, `INPUT<TAB>OUTPUT`: the driver loads `INPUT` (`markdown_document%load_file`),
-!< parses it (`markdown_options%parse`, no extension enabled) and writes the rendered HTML to `OUTPUT` (stream access,
-!< replaced), byte for byte. `--extension NAME` enables an extension for every example (none is built in before the
-!< GFM steps: a name is an error until then). `scripts/spec/compare.py` then compares the outputs with the expected
+!< parses it (`markdown_options%parse`, the extensions given) and writes the rendered HTML to `OUTPUT` (stream access,
+!< replaced), byte for byte. `--extension NAME` registers a built-in extension for every example, by its name:
+!< `table` (GFM tables). `scripts/spec/compare.py` then compares the outputs with the expected
 !< HTML. An example that cannot be read, parsed or written is reported on standard error, gets no output file (so it
 !< fails the comparison) and the driver goes on; the exit status is then 1. A misuse stops with status 2.
 !<
@@ -43,6 +43,7 @@ integer                   :: i, j, t   !< Bounds of a record and of its tab.
 integer                   :: examples  !< Examples run.
 integer                   :: failures  !< Examples with an error.
 integer(I4P)              :: stat      !< Status.
+type(markdown_options)    :: options   !< Options: CommonMark, and the extensions named by `--extension`.
 
 if (command_argument_count() == 0) stop
 list_path = ''
@@ -65,7 +66,14 @@ do while (a <= command_argument_count())
    case('--extension')
       if (a == command_argument_count()) call usage('--extension needs a name')
       call get_argument(a + 1, arg)
-      call usage('unknown extension "'//arg//'": none is built in yet') ! the GFM and VitePress steps add theirs
+      select case(arg) ! the built-in extensions, by name (the VitePress steps add theirs)
+      case('table')
+         call options%register(gfm_table_extension(), stat=stat, errmsg=errmsg)
+      case default
+         call usage('unknown extension "'//arg//'"')
+      endselect
+      if (stat /= BARUCH_OK) call usage('cannot register "'//arg//'": '//errmsg)
+      a = a + 2
    case default
       call usage('unknown argument "'//arg//'"')
    endselect
@@ -116,7 +124,6 @@ contains
    integer(I4P),              intent(out) :: stat    !< Status.
    character(:), allocatable, intent(out) :: errmsg  !< Message.
    type(markdown_document)                :: doc     !< Document.
-   type(markdown_options)                 :: options !< Options: CommonMark, no extension.
 
    errmsg = ''
    call doc%load_file(input, stat=stat, errmsg=errmsg)
@@ -135,7 +142,6 @@ contains
    character(:), allocatable, intent(out) :: errmsg     !< Message.
    type(markdown_document)                :: doc        !< Document.
    type(markdown_document)                :: again      !< The written Markdown, parsed.
-   type(markdown_options)                 :: options    !< Options: CommonMark, no extension.
    character(:), allocatable              :: markdown   !< Markdown written.
    character(:), allocatable              :: difference !< First difference.
    character(256)                         :: iomsg      !< I/O message.

@@ -62,8 +62,8 @@ What the output shows:
 
 - **Blocks are separated as Markdown needs**: a blank line between two blocks, none between the items of a tight
   list. The nine blocks read back as nine blocks.
-- **The table is a GFM table**: to CommonMark alone it reads as a paragraph (the GFM extension, plan step 5.1, reads
-  it as a table), and VitePress and GitHub render it as one.
+- **The table is a GFM table**: to CommonMark alone it reads as a paragraph (the [GFM table extension](/reference/gfm#tables)
+  reads it as a table), and VitePress and GitHub render it as one.
 - **Nothing is held back**: every call that completes a block writes it and flushes the file. A run killed after the
   third row leaves a report ending with that row; the test suite kills a writer with SIGKILL after each block of a
   script and reads back exactly the blocks written ([Flushing](/reference/stream#flushing)).
