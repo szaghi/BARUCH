@@ -6,11 +6,11 @@
 #
 # SUITE    a suite of scripts/spec/fixtures.py (`python3 -I scripts/spec/fixtures.py --list`), or `all` for every one.
 #          A suite is a name bound, in that one registry, to its pinned source, its fixtures directory
-#          (src/tests/spec/<dir>/: index.tsv and examples/NNNN.md, NNNN.html) and the extensions it needs. Suites
-#          now: commonmark (CommonMark 0.31.2, the core alone), gfm-table (the GFM spec's table examples, the table
-#          extension alone). Later steps add theirs to the registry, named by family and feature:
-#          gfm-strikethrough, gfm-tasklist, gfm-autolink, gfm-alert, gfm-footnote, vp-container, vp-frontmatter, vp-anchor, vp-attrs, vp-import, vp-toc, vp-fence-title, ... and spec.sh runs
-#          them with no change here.
+#          (src/tests/spec/<dir>/: index.tsv and examples/NNNN.md, NNNN.html) and the extensions it needs. Suites,
+#          named by family and feature: commonmark (CommonMark 0.31.2, the core alone); gfm-table, gfm-strikethrough,
+#          gfm-tasklist, gfm-autolink, gfm-alert, gfm-footnote, gfm-footnote-regression; vp-container, vp-math,
+#          vp-frontmatter, vp-anchor, vp-attrs, vp-import, vp-toc, vp-fence-title; md4c-underline. A new suite is an
+#          entry of the registry: spec.sh runs it with no change here.
 #
 # Options
 #   --mode MODE      fobos mode that compiles the driver (default tests-gnu; tests-nvf, tests-intel, the -debug

@@ -8,8 +8,10 @@ program baruch_spec_driver
 !<
 !< `FILE` holds one example per line, `INPUT<TAB>OUTPUT`: the driver loads `INPUT` (`markdown_document%load_file`),
 !< parses it (`markdown_options%parse`, the extensions given) and writes the rendered HTML to `OUTPUT` (stream access,
-!< replaced), byte for byte. `--extension NAME` registers a built-in extension for every example, by its name:
-!< `table` (GFM tables), `strikethrough`, `tasklist`, `autolink`, `alert`, `footnote`. `scripts/spec/compare.py` then compares the outputs with the expected
+!< replaced), byte for byte. `--extension NAME` registers a built-in extension for every example, by its name: the GFM
+!< `table`, `strikethrough`, `tasklist`, `autolink`, `alert`, `footnote`; the VitePress `container`, `math`,
+!< `frontmatter`, `anchor`, `attrs`, `import`, `toc`, `fence_title`; md4c's `underline`, in the order given.
+!< `scripts/spec/compare.py` then compares the outputs with the expected
 !< HTML. An example that cannot be read, parsed or written is reported on standard error, gets no output file (so it
 !< fails the comparison) and the driver goes on; the exit status is then 1. A misuse stops with status 2.
 !<
@@ -66,7 +68,7 @@ do while (a <= command_argument_count())
    case('--extension')
       if (a == command_argument_count()) call usage('--extension needs a name')
       call get_argument(a + 1, arg)
-      select case(arg) ! the built-in extensions, by name (the VitePress steps add theirs)
+      select case(arg) ! the built-in extensions, by name
       case('table')
          call options%register(gfm_table_extension(), stat=stat, errmsg=errmsg)
       case('strikethrough')
@@ -95,6 +97,8 @@ do while (a <= command_argument_count())
          call options%register(vp_toc_extension(), stat=stat, errmsg=errmsg)
       case('fence_title')
          call options%register(vp_fence_title_extension(), stat=stat, errmsg=errmsg)
+      case('underline')
+         call options%register(md4c_underline_extension(), stat=stat, errmsg=errmsg)
       case default
          call usage('unknown extension "'//arg//'"')
       endselect

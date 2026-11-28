@@ -31,6 +31,9 @@ program baruch_test_vitepress
 !<
 !< Fence titles (step 6.8): the title and language attributes of a fenced code block, none for an indented one; the
 !< HTML without the title; the code group's tab from the same title; round trips.
+!<
+!< Underline (step 6.9, md4c's dialect): `_` emphasis an underline, `_` strong two, `*` unchanged; the HTML; CommonMark
+!< without it; round trips.
 use baruch
 use penf, only : I4P
 implicit none
@@ -47,6 +50,7 @@ call test_attrs
 call test_import
 call test_toc
 call test_fence_title
+call test_underline
 if (failures > 0) then
    print '(A,I0,A)', 'baruch_test_vitepress: ', failures, ' failure(s)'
    error stop 1
@@ -361,6 +365,34 @@ contains
                         'fence_title: forms', 'fence_title')
    endsubroutine test_fence_title
 
+   subroutine test_underline()
+   !< Underline: the tree, the HTML, round trips.
+   type(markdown_document)   :: doc      !< Document.
+   type(markdown_options)    :: options  !< Options: underline.
+   type(markdown_options)    :: plain    !< Options: CommonMark.
+   integer(I4P)              :: para     !< A paragraph.
+   integer(I4P)              :: u        !< An underline.
+   character(:), allocatable :: html     !< Rendered.
+
+   call options%register(md4c_underline_extension())
+   call check(options%is_enabled('underline'), 'underline: registered as "underline"')
+   call doc%load('_a_ __b__ *c* x_y_z'//LF)
+   call options%parse(doc)
+   para = doc%first_child(doc%root())
+   u = doc%first_child(para)
+   call check(doc%node_kind(u) == NODE_MD4C_UNDERLINE .and. doc%node_kind(doc%first_child(u)) == NODE_TEXT, &
+              'underline: _a_ one underline')
+   u = doc%next_sibling(doc%next_sibling(u))
+   call check(doc%node_kind(u) == NODE_MD4C_UNDERLINE .and. doc%node_kind(doc%first_child(u)) == NODE_MD4C_UNDERLINE, &
+              'underline: __b__ two')
+   call options%render_html(doc, html)
+   call check(html == '<p><u>a</u> <u><u>b</u></u> <em>c</em> x_y_z</p>'//LF, 'underline: HTML "'//html//'"')
+   call plain%parse(doc)
+   call plain%render_html(doc, html)
+   call check(html == '<p><em>a</em> <strong>b</strong> <em>c</em> x_y_z</p>'//LF, 'underline: CommonMark without it')
+   call check_roundtrip('_a *b* c_ ___d___ e__f__g'//LF//'- _item_'//LF, 'underline: forms', 'underline')
+   endsubroutine test_underline
+
    subroutine register(options, names)
    !< Register the extensions named in a comma-separated list.
    type(markdown_options), intent(inout) :: options !< Options.
@@ -374,6 +406,7 @@ contains
    if (index(','//names//',', ',import,') > 0) call options%register(vp_import_extension())
    if (index(','//names//',', ',toc,') > 0) call options%register(vp_toc_extension())
    if (index(','//names//',', ',fence_title,') > 0) call options%register(vp_fence_title_extension())
+   if (index(','//names//',', ',underline,') > 0) call options%register(md4c_underline_extension())
    endsubroutine register
 
    subroutine check_roundtrip(markdown, what, names)

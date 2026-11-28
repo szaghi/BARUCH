@@ -49,6 +49,7 @@ use baruch_ext_attrs,   only : vp_attrs_extension, NODE_VP_ATTRS
 use baruch_ext_import,  only : vp_import_extension, NODE_VP_SNIPPET, NODE_VP_INCLUDE
 use baruch_ext_toc,     only : vp_toc_extension, NODE_VP_TOC
 use baruch_ext_fence_title, only : vp_fence_title_extension
+use baruch_ext_underline, only : md4c_underline_extension, NODE_MD4C_UNDERLINE
 use baruch_kinds_nodes, only : NODE_NONE,                                                                          &
                                NODE_DOCUMENT, NODE_BLOCK_QUOTE, NODE_LIST, NODE_ITEM, NODE_CODE_BLOCK,             &
                                NODE_HTML_BLOCK, NODE_PARAGRAPH, NODE_HEADING, NODE_THEMATIC_BREAK,                 &
@@ -106,6 +107,8 @@ public :: vp_attrs_extension, NODE_VP_ATTRS
 public :: vp_import_extension, NODE_VP_SNIPPET, NODE_VP_INCLUDE
 public :: vp_toc_extension, NODE_VP_TOC
 public :: vp_fence_title_extension
+! md4c's underline dialect (plan step 6.9, not CommonMark)
+public :: md4c_underline_extension, NODE_MD4C_UNDERLINE
 ! node kinds
 public :: NODE_NONE
 public :: NODE_DOCUMENT, NODE_BLOCK_QUOTE, NODE_LIST, NODE_ITEM, NODE_CODE_BLOCK, NODE_HTML_BLOCK, NODE_PARAGRAPH

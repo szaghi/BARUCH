@@ -245,3 +245,22 @@ attributes, variables initialised in their declaration, fixed or preconnected un
 ```bash
 bash scripts/audit_state.sh
 ```
+
+## The md4c underline
+
+`md4c_underline_extension` (name `underline`, kind `NODE_MD4C_UNDERLINE`, 1300): md4c's `MD_FLAG_UNDERLINE`, for FIGURE,
+which reads Markdown with md4c today. **Not CommonMark**, and no part of the GFM or VitePress sets: a client registers it
+when it wants md4c's dialect, and a parse without it is unchanged.
+
+```fortran
+call options%register(md4c_underline_extension())   ! name "underline"
+```
+
+- An underscore marks an **underlined span** instead of an emphasis, each underscore of a run one span:
+  `_foo_` is `<u>foo</u>`, `___foo___` three underlines one inside the other. `*` keeps its emphasis.
+- When an underscore opens or closes is CommonMark's rule, unchanged: `foo_bar_baz` and `_foo _bar` hold no underline.
+
+It works through the post-process hook alone: once the document is parsed, an emphasis whose delimiter was `_` becomes
+an `underline` node (inline, holding the content), a strong emphasis of `_` two of them. **HTML**: `<u>`, as md4c
+writes it. The walk reports a span. **Written back**: `_` before and after each underline. Measured on md4c's own test
+file ([Conformance](/reference/conformance#md4c-underline)).

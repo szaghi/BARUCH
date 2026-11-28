@@ -120,6 +120,7 @@ def read_spec_txt(
     section: str | None = None,
     sections: frozenset[str] | None = None,
     exact_tags: bool = False,
+    flags_section: bool = False,
 ) -> list[Example]:
     """Read the examples of a spec in the ``spec.txt`` format (cmark-gfm's ``test/spec_tests.py`` reading).
 
@@ -142,6 +143,8 @@ def read_spec_txt(
         Sections whose examples are kept whatever their tags.
     exact_tags : bool
         Keep an example only when its tags are exactly ``tags``.
+    flags_section : bool
+        md4c's format: after the HTML a second ``.`` line and the flags the example runs with (not part of the HTML).
 
     Returns
     -------
@@ -184,6 +187,8 @@ def read_spec_txt(
             start = 0
             markdown = []
             html = []
+        elif stripped == "." and state == 2 and flags_section:
+            state = 3
         elif stripped == ".":
             state = 2
         elif state == 1:
@@ -302,6 +307,17 @@ SUITES: dict[str, Suite] = {
         reader=functools.partial(read_spec_txt, tags=frozenset({"alert"})),
         extensions=("alert",),
         source_directory=GFM_DIR,
+    ),
+    "md4c-underline": Suite(
+        name="md4c-underline",
+        title="md4c 0.6.0 test/spec-underline.txt (MD_FLAG_UNDERLINE)",
+        directory=SPEC_DIR / "md4c" / "underline",
+        source="spec-underline.txt",
+        url="https://raw.githubusercontent.com/mity/md4c/v0.6.0/test/spec-underline.txt",
+        sha256="c4588feccb2d611db3d57e5260c0b166fcef60377e541380261136c9a33f756f",
+        reader=functools.partial(read_spec_txt, tags=frozenset(), exact_tags=True, flags_section=True),
+        extensions=("underline",),
+        source_directory=SPEC_DIR / "md4c",
     ),
     "vp-container": vp_suite(
         "vp-container",

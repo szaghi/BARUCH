@@ -61,6 +61,7 @@ the registry, and `spec.sh` reads it: a new suite is an entry there and a fixtur
 | `vp-import` | Snippet imports and includes: BARUCH's fixtures, HTML by VitePress 1.6.4 (snippets in BARUCH's form) | 23 | `import` | `src/tests/spec/vitepress/import/` |
 | `vp-toc` | `[[toc]]`: BARUCH's fixtures, HTML by VitePress 1.6.4 | 22 | `toc`, `anchor` (explicit ids) | `src/tests/spec/vitepress/toc/` |
 | `vp-fence-title` | Fence titles: BARUCH's fixtures, HTML by VitePress 1.6.4 | 14 | `fence_title` | `src/tests/spec/vitepress/fence-title/` |
+| `md4c-underline` | md4c 0.6.0 `test/spec-underline.txt` | 4 | `underline` | `src/tests/spec/md4c/underline/` |
 
 Each family's suites are named by family and feature ([GFM](#gfm), [VitePress](#vitepress) below).
 
@@ -429,6 +430,21 @@ the committed files, pinned by their SHA-256 in `fixtures.py` as every suite's s
 
 The same counts with gfortran (`tests-gnu-debug`), nvfortran (`tests-nvf`) and ifx (`tests-intel-debug`), and
 CommonMark stays 652/652 (each suite enables its extension, the `commonmark` suite none).
+
+## md4c underline
+
+The [underline](/reference/extensions#the-md4c-underline) of md4c's dialect is measured on md4c's own test file,
+`test/spec-underline.txt` of md4c 0.6.0 (its latest release; the plan named it `test/underline.txt`), pinned in
+`src/tests/spec/md4c/` with md4c's `LICENSE.md` (MIT): SHA-256
+`c4588feccb2d611db3d57e5260c0b166fcef60377e541380261136c9a33f756f`. md4c's spec files end each example with a second
+`.` line and the flags it runs with (`--funderline`), which the reader leaves out of the HTML.
+
+| Suite | Examples | HTML | Round trip, recorded | Round trip, canonical | Step |
+|---|---|---|---|---|---|
+| `md4c-underline` | 4 | **4**/4 (4 exact) | **4**/4 | **4**/4 | 6.9 |
+
+The same counts with gfortran (`tests-gnu-debug`), nvfortran (`tests-nvf`) and ifx (`tests-intel-debug`); CommonMark
+stays 652/652 with it off (the `commonmark` suite enables nothing).
 
 ## Pathological inputs
 
