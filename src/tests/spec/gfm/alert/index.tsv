@@ -1,0 +1,28 @@
+example	section	start_line	end_line
+1	Note	29	37
+2	Note	39	60
+3	Note	62	76
+4	Tip	80	88
+5	Tip	90	111
+6	Tip	113	127
+7	Important	131	139
+8	Important	141	162
+9	Important	164	178
+10	Warning	182	190
+11	Warning	192	213
+12	Warning	215	229
+13	Caution	233	241
+14	Caution	243	264
+15	Caution	266	280
+16	Where the marker makes no alert	286	296
+17	Where the marker makes no alert	297	303
+18	Where the marker makes no alert	304	312
+19	Where the marker makes no alert	313	321
+20	Where the marker makes no alert	322	328
+21	Where the marker makes no alert	329	344
+22	Where the marker makes no alert	345	355
+23	Forms of the marker	361	369
+24	Forms of the marker	370	379
+25	Forms of the marker	380	390
+26	Forms of the marker	391	401
+27	Forms of the marker	402	417

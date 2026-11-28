@@ -13,8 +13,8 @@ call options%parse(doc)
 ```
 
 ::: info Status (plan phase 5)
-Tables (step 5.1), strikethrough (5.2), task lists (5.3) and extended autolinks (5.4) are written. Alerts and
-footnotes come with steps 5.5 and 5.6, each in its section below. Every extension is measured on the examples of the GFM spec 0.29-gfm that cmark-gfm
+Tables (step 5.1), strikethrough (5.2), task lists (5.3), extended autolinks (5.4) and alerts (5.5) are written.
+Footnotes come with step 5.6. Every extension is measured on the examples of the GFM spec 0.29-gfm that cmark-gfm
 tags with it, run with that extension alone ([Conformance](/reference/conformance#gfm)).
 :::
 
@@ -24,6 +24,7 @@ tags with it, run with that extension alone ([Conformance](/reference/conformanc
 | `gfm_strikethrough_extension` | `strikethrough` | `NODE_GFM_STRIKETHROUGH` (1110) | 5.2 |
 | `gfm_tasklist_extension` | `tasklist` | `NODE_GFM_TASK_MARKER` (1120) | 5.3 |
 | `gfm_autolink_extension` | `autolink` | none: core `NODE_LINK` nodes, `SLOT_LINK_FORM` = `LINK_GFM_AUTOLINK` (101) | 5.4 |
+| `gfm_alert_extension` | `alert` | `NODE_GFM_ALERT` (1130) | 5.5 |
 
 The GFM extensions number their kinds from 1100 to 1199; a client's own extensions can take any other number from
 `NODE_EXTENSION_FIRST` (1000) up ([Kinds](/reference/extensions#kinds)).
@@ -215,3 +216,45 @@ cmark-gfm reads www and URL links from the raw bytes while it parses the inlines
 | `www.a.com/*b*` | the link takes `www.a.com/*b` (the emphasis is not parsed) | the link is `www.a.com/`, the emphasis stays: a link ends where an emphasis, a code span or raw HTML starts |
 | `www.a.com&amp;x` | the destination holds `&amp;x`, as written | the destination holds `&x`: the text's character reference is decoded first |
 | `[ www.a.com ]` (no link) | no autolink inside an open bracket | an autolink: the brackets are text by then |
+
+## Alerts
+
+GitHub's alerts, from its documented syntax ("Basic writing and formatting syntax", Alerts): GitHub publishes no formal
+spec, so the [suite](/reference/conformance#gfm) is BARUCH's own, written from that page.
+
+```markdown
+> [!WARNING]
+> The mesh file is overwritten.
+```
+
+- A **block quote of the document's own** whose first line is `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or
+  `[!CAUTION]` alone, followed by content in the same block quote, is an alert. "Alerts cannot be nested within other
+  elements": a block quote in a list, in another block quote or in an alert stays a block quote.
+- The type is read in any case (`[!note]`). A marker not on the first line, with text after it on its line, of
+  another type, escaped (`\[!NOTE]`), or with nothing after it, leaves a block quote.
+- The extension finds them in its [`post_process`](/reference/extensions#post-processing) hook: the marker's line leaves
+  the block quote's first paragraph (a paragraph left empty goes), and an `alert` block takes the block quote's place
+  and its content.
+
+| Constant | Value | |
+|---|---|---|
+| `NODE_GFM_ALERT` | 1130 | the kind, named `alert`: a block holding blocks |
+| `SLOT_GFM_ALERT_TYPE` | 1 | its integer slot: the type |
+| `GFM_ALERT_NOTE`, `GFM_ALERT_TIP`, `GFM_ALERT_IMPORTANT`, `GFM_ALERT_WARNING`, `GFM_ALERT_CAUTION` | 1 to 5 | the types |
+
+HTML: GitHub's, without its icon (an `<svg>` in the title) and its `dir="auto"` attributes:
+
+```html
+<div class="markdown-alert markdown-alert-warning">
+<p class="markdown-alert-title">Warning</p>
+<p>The mesh file is overwritten.</p>
+</div>
+```
+
+The walk reports a block. Written back as a block quote: `> [!WARNING]` (the type as the source wrote it, read through
+the span), then the content behind `> `, after an empty `>` line when the content does not start with a paragraph (a
+list, a code block, a table would not follow the marker's line as the content). A block quote whose first text would
+read as a marker (the source escaped it) is written with the marker escaped.
+
+These choices are BARUCH's where GitHub's page says nothing: the type in any case, no alert with no content, a lazy
+continuation line taken as for any block quote.

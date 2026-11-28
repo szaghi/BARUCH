@@ -25,7 +25,9 @@ examples tagged by extension, kept in ``src/tests/spec/gfm/`` with cmark-gfm's `
 4.0, its header says so), read as cmark-gfm's ``spec_tests.py`` reads it: examples numbered in the order of the file,
 all of them counted, ``→`` a tab. A suite takes the examples tagged with its extension (``table``, ``strikethrough``,
 ``autolink``; the two task list examples are tagged ``disabled`` in that file, so the suite takes them by section),
-each run with that extension alone, as cmark-gfm runs them.
+each run with that extension alone, as cmark-gfm runs them. GitHub's alerts have no formal spec: their suite reads
+BARUCH's own ``src/tests/spec/gfm/alerts.txt``, written in the same format from GitHub's documented syntax and pinned
+the same way.
 """
 
 from __future__ import annotations
@@ -213,6 +215,18 @@ SUITES: dict[str, Suite] = {
     "gfm-strikethrough": gfm_suite("gfm-strikethrough", "strikethrough", "strikethrough"),
     "gfm-tasklist": gfm_suite("gfm-tasklist", "disabled", "tasklist", section="Task list items (extension)"),
     "gfm-autolink": gfm_suite("gfm-autolink", "autolink", "autolink"),
+    "gfm-alert": Suite(
+        name="gfm-alert",
+        title="GitHub alerts (BARUCH's fixtures, from GitHub's documented syntax)",
+        directory=GFM_DIR / "alert",
+        source="alerts.txt",
+        url="written for BARUCH from https://docs.github.com/en/get-started/writing-on-github/"
+        "getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#alerts",
+        sha256="5753a3e65ce5ea928abb70a9b4d51ae343daea047c26847c760076928cac90a6",
+        reader=functools.partial(read_spec_txt, tags=frozenset({"alert"})),
+        extensions=("alert",),
+        source_directory=GFM_DIR,
+    ),
 }
 
 

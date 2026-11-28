@@ -23,6 +23,10 @@ program baruch_test_gfm
 !< Extended autolinks (step 5.4): www, URL and email links in text, the trailing punctuation left out, nothing found
 !< in code, links or after a letter; core link nodes with `LINK_GFM_AUTOLINK` written back as their text; the HTML of
 !< cmark-gfm; round trips with every GFM extension enabled.
+!<
+!< Alerts (step 5.5): the alert block and its type in place of the block quote, its content moved; the walk; the
+!< Markdown written (the type as the source wrote it; a built alert starting with a list gets an empty `>` line);
+!< round trips with every GFM extension enabled.
 use baruch
 use penf, only : I4P
 implicit none
@@ -39,6 +43,7 @@ call test_table_built
 call test_strikethrough
 call test_tasklist
 call test_autolink
+call test_alert
 if (failures > 0) then
    print '(A,I0,A)', 'baruch_test_gfm: ', failures, ' failure(s)'
    error stop 1
@@ -192,6 +197,7 @@ contains
    if (index(','//names//',', ',strikethrough,') > 0) call options%register(gfm_strikethrough_extension())
    if (index(','//names//',', ',tasklist,') > 0) call options%register(gfm_tasklist_extension())
    if (index(','//names//',', ',autolink,') > 0) call options%register(gfm_autolink_extension())
+   if (index(','//names//',', ',alert,') > 0) call options%register(gfm_alert_extension())
    endsubroutine register
 
    subroutine test_strikethrough()
@@ -288,6 +294,64 @@ contains
    call check_roundtrip('- [ ] www.task.org ~~http://s.org~~'//LF//LF//'| a@b.co | www.t.org |'//LF//'| - | - |'//LF, &
                         'auto: with every GFM extension', 'table,strikethrough,tasklist,autolink')
    endsubroutine test_autolink
+
+   subroutine test_alert()
+   !< Alerts: the tree, the walk, the Markdown written, round trips.
+   type(markdown_document)   :: doc      !< Document.
+   type(markdown_document)   :: again    !< Read back.
+   type(markdown_options)    :: options  !< Options: alerts.
+   character(:), allocatable :: markdown !< Written.
+   character(:), allocatable :: diff     !< Difference.
+   integer(I4P)              :: alert    !< The alert.
+   integer(I4P)              :: node     !< A node.
+   integer(I4P)              :: event    !< Walk event.
+   logical                   :: walked   !< The alert walked as a block.
+
+   call options%register(gfm_alert_extension())
+   call doc%load('> [!warning]'//LF//'> Mind the *step*.'//LF//'>'//LF//'> - one'//LF)
+   call options%parse(doc)
+   alert = doc%first_child(doc%root())
+   call check(doc%node_kind(alert) == NODE_GFM_ALERT .and. doc%kind_name(NODE_GFM_ALERT) == 'alert', 'alert: kind')
+   call check(doc%int_slot(alert, SLOT_GFM_ALERT_TYPE) == GFM_ALERT_WARNING, 'alert: warning')
+   call check(doc%children_number(alert) == 2, 'alert: a paragraph and a list')
+   call check(doc%literal(doc%first_child(doc%first_child(alert))) == 'Mind the ', 'alert: the marker left out')
+   walked = .false.
+   node = 0
+   do
+      call options%walk(doc, node, event)
+      if (node == 0) exit
+      if (node == alert .and. event == EVENT_ENTER_BLOCK) walked = .true.
+   enddo
+   call check(walked, 'alert: walked as a block')
+   call options%write_markdown(doc, markdown)
+   call check(markdown == '> [!warning]'//LF//'> Mind the *step*.'//LF//'>'//LF//'> - one'//LF, &
+              'alert: written "'//markdown//'"')
+   ! built by hand: no span, a list first
+   call doc%initialize()
+   call options%register_kinds(doc)
+   alert = doc%new_node(NODE_GFM_ALERT)
+   call doc%set_int_slot(alert, SLOT_GFM_ALERT_TYPE, GFM_ALERT_TIP)
+   call doc%append_child(doc%root(), alert)
+   node = doc%new_node(NODE_LIST)
+   call doc%set_list_type(node, LIST_BULLET)
+   call doc%set_list_tight(node, .true.)
+   call doc%append_child(alert, node)
+   event = doc%new_node(NODE_ITEM)
+   call doc%append_child(node, event)
+   node = doc%new_node(NODE_PARAGRAPH)
+   call doc%append_child(event, node)
+   event = doc%new_node(NODE_TEXT)
+   call doc%set_literal(event, 'listed')
+   call doc%append_child(node, event)
+   call options%write_markdown(doc, markdown)
+   call check(markdown == '> [!TIP]'//LF//'>'//LF//'> - listed'//LF, 'alert: built, written "'//markdown//'"')
+   call again%load(markdown)
+   call options%parse(again)
+   call check(doc%equal(again, difference=diff), 'alert: built, read back equal '//diff)
+   call check_roundtrip('> [!NOTE]'//LF//'> - [ ] www.a.org ~~x~~'//LF//'>'//LF//'> | a |'//LF//'> | - |'//LF// &
+                        LF//'> '//BS//'[!TIP]'//LF//'> quote'//LF, 'alert: with every GFM extension', &
+                        'table,strikethrough,tasklist,autolink,alert')
+   endsubroutine test_alert
 
    subroutine check_html(markdown, html, what, names)
    !< Parse with the extensions named (default: the table) and compare the HTML.

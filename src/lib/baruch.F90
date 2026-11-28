@@ -15,8 +15,8 @@ module baruch
 !< (`baruch_stream`). The GFM extensions are types a client registers in its options (`gfm_table_extension`, module
 !< `baruch_ext_table`, with its kinds, slots and alignment values; `gfm_strikethrough_extension`, module
 !< `baruch_ext_strikethrough`; `gfm_tasklist_extension`, module `baruch_ext_tasklist`;
-!< `gfm_autolink_extension`, module `baruch_ext_autolink`), written through the extension
-!< interface only.
+!< `gfm_autolink_extension`, module `baruch_ext_autolink`; `gfm_alert_extension`, module `baruch_ext_alert`), written
+!< through the extension interface only.
 !<
 !< Kinds come from PENF and text from StringiFor, used here so that the library archive holds them; neither is
 !< re-exported, a client uses them directly.
@@ -33,6 +33,8 @@ use baruch_ext_table,   only : gfm_table_extension, NODE_GFM_TABLE, NODE_GFM_TAB
 use baruch_ext_strikethrough, only : gfm_strikethrough_extension, NODE_GFM_STRIKETHROUGH
 use baruch_ext_tasklist, only : gfm_tasklist_extension, NODE_GFM_TASK_MARKER, SLOT_GFM_TASK_CHECKED
 use baruch_ext_autolink, only : gfm_autolink_extension, LINK_GFM_AUTOLINK
+use baruch_ext_alert,    only : gfm_alert_extension, NODE_GFM_ALERT, SLOT_GFM_ALERT_TYPE, GFM_ALERT_NOTE, &
+                                GFM_ALERT_TIP, GFM_ALERT_IMPORTANT, GFM_ALERT_WARNING, GFM_ALERT_CAUTION
 use baruch_kinds_nodes, only : NODE_NONE,                                                                          &
                                NODE_DOCUMENT, NODE_BLOCK_QUOTE, NODE_LIST, NODE_ITEM, NODE_CODE_BLOCK,             &
                                NODE_HTML_BLOCK, NODE_PARAGRAPH, NODE_HEADING, NODE_THEMATIC_BREAK,                 &
@@ -70,8 +72,11 @@ public :: BLOCK_UNMATCHED, BLOCK_MATCHED, BLOCK_FINISHED
 public :: CONTENT_NONE, CONTENT_BLOCKS, CONTENT_LINES
 ! the GFM extensions (plan phase 5)
 public :: gfm_table_extension, gfm_strikethrough_extension, gfm_tasklist_extension, gfm_autolink_extension
+public :: gfm_alert_extension
 public :: NODE_GFM_TABLE, NODE_GFM_TABLE_ROW, NODE_GFM_TABLE_CELL, NODE_GFM_STRIKETHROUGH, NODE_GFM_TASK_MARKER
 public :: SLOT_GFM_TASK_CHECKED, LINK_GFM_AUTOLINK
+public :: NODE_GFM_ALERT, SLOT_GFM_ALERT_TYPE
+public :: GFM_ALERT_NOTE, GFM_ALERT_TIP, GFM_ALERT_IMPORTANT, GFM_ALERT_WARNING, GFM_ALERT_CAUTION
 public :: SLOT_GFM_TABLE_COLUMNS, SLOT_GFM_ROW_HEADER, SLOT_GFM_CELL_ALIGN
 public :: GFM_ALIGN_NONE, GFM_ALIGN_LEFT, GFM_ALIGN_CENTER, GFM_ALIGN_RIGHT
 ! node kinds

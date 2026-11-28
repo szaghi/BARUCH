@@ -50,8 +50,9 @@ the registry, and `spec.sh` reads it: a new suite is an entry there and a fixtur
 | `gfm-strikethrough` | GFM 0.29-gfm, examples tagged `strikethrough` | 2 | `strikethrough` | `src/tests/spec/gfm/strikethrough/` |
 | `gfm-tasklist` | GFM 0.29-gfm, the section "Task list items (extension)" (its examples are tagged `disabled` in that file) | 2 | `tasklist` | `src/tests/spec/gfm/tasklist/` |
 | `gfm-autolink` | GFM 0.29-gfm, examples tagged `autolink` | 11 | `autolink` | `src/tests/spec/gfm/autolink/` |
+| `gfm-alert` | GitHub alerts: BARUCH's own fixtures, from GitHub's documented syntax | 27 | `alert` | `src/tests/spec/gfm/alert/` |
 
-The GFM and VitePress steps add theirs, named by family and feature: `gfm-alert`, `gfm-footnote`, `vp-container`, `vp-frontmatter`, `vp-anchor`, ... ([GFM](#gfm) below).
+The GFM and VitePress steps add theirs, named by family and feature: `gfm-footnote`, `vp-container`, `vp-frontmatter`, `vp-anchor`, ... ([GFM](#gfm) below).
 
 ## The pinned specification
 
@@ -341,6 +342,12 @@ fixtures are generated and checked as CommonMark's ([The fixtures](#the-fixtures
 | `gfm-strikethrough` | 491-492 | **2**/2 (2 exact) | **2**/2 | **2**/2 | 5.2 |
 | `gfm-tasklist` | 279-280 | **2**/2 (normalised: the spec writes `<input disabled="" type="checkbox">`) | **2**/2 | **2**/2 | 5.3 |
 | `gfm-autolink` | 621-631 | **11**/11 (11 exact) | **11**/11 | **11**/11 | 5.4 |
+| `gfm-alert` | 1-27 (`alerts.txt`) | **27**/27 (27 exact) | **27**/27 | **27**/27 | 5.5 |
+
+GitHub's alerts have no formal spec: `src/tests/spec/gfm/alerts.txt` is BARUCH's own, written in the format of the
+spec files from GitHub's documented syntax (the five types, plain, with several blocks, with a block quote nested;
+where a marker makes no alert; the forms of the marker), pinned and read the same way (SHA-256
+`5753a3e65ce5ea928abb70a9b4d51ae343daea047c26847c760076928cac90a6`).
 
 The same counts with gfortran (`tests-gnu-debug`), nvfortran (`tests-nvf`) and ifx (`tests-intel-debug`), and CommonMark
 stays 652/652 (the extension disabled: the suite enables it, the `commonmark` suite does not). The byte-identical rate

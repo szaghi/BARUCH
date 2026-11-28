@@ -3,8 +3,8 @@ module baruch_ext_tasklist
 !< BARUCH, GFM task lists: an extension written through the public interface only (plan step 5.3).
 !<
 !< The GFM spec 0.29-gfm, section "Task list items (extension)": a list item whose first block is a paragraph starting
-!< on the item's first line with a task list item marker, `[ ]`, `[x]` or `[X]` followed by a space or a tab (cmark-gfm's
-!< `tasklist` scanner: the marker and white space after it, on the line), is a task: unchecked or checked.
+!< on the item's first line with a task list item marker, `[ ]`, `[x]` or `[X]` followed by a space or a tab
+!< (cmark-gfm's `tasklist` scanner: the marker and white space after it, on the line), is a task: unchecked or checked.
 !<
 !< Found by the post-process hook, once the document is parsed: the marker is read in the paragraph's first text (and
 !< in the source, through the spans: a marker written `\[ ]` or `&#91; ]` is text), cut from it with the white space
@@ -92,7 +92,8 @@ contains
       marker = doc%new_node(NODE_GFM_TASK_MARKER, stat=stat, errmsg=errmsg)
       if (stat /= BARUCH_OK) return
       call doc%set_int_slot(marker, SLOT_GFM_TASK_CHECKED, merge(1_I4P, 0_I4P, literal(2:2) /= ' '))
-      if (doc%span_first(text) > 0_I4P) call doc%set_span(marker, doc%span_first(text), doc%span_first(text) + k - 1_I4P)
+      if (doc%span_first(text) > 0_I4P) &
+         call doc%set_span(marker, doc%span_first(text), doc%span_first(text) + k - 1_I4P)
       call doc%insert_before(text, marker, stat=stat, errmsg=errmsg)
       if (stat /= BARUCH_OK) return
       if (k == len(literal, kind=I4P)) then

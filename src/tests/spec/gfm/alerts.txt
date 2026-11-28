@@ -1,0 +1,417 @@
+---
+title: GitHub alerts, BARUCH's fixtures
+source: written from GitHub's documented syntax, "Basic writing and formatting syntax", section Alerts
+  (https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#alerts),
+  read 2026-11-28; GitHub publishes no formal spec of alerts
+license: as BARUCH (GPL-3.0-or-later OR BSD-2-Clause OR BSD-3-Clause OR MIT)
+...
+
+# Introduction
+
+Alerts are a Markdown extension of GitHub "based on the blockquote syntax": "a special blockquote line specifying the
+alert type, followed by the alert information in a standard blockquote". The five types are NOTE, TIP, IMPORTANT,
+WARNING and CAUTION. "Alerts cannot be nested within other elements".
+
+The HTML is GitHub's, without its icon (an `<svg>` in the title paragraph) and its `dir="auto"` attributes:
+a `div` of classes `markdown-alert markdown-alert-TYPE`, a title paragraph of class `markdown-alert-title` holding the
+type's name, then the content. The examples are in the format of the CommonMark spec, tagged `alert`, read by
+`scripts/spec/fixtures.py` as cmark-gfm's `test/spec.txt` is.
+
+# Alerts (extension)
+
+## The five types
+
+For each type: the plain form (the marker line, one paragraph), an alert holding several blocks, and a block quote
+nested in an alert, which stays a block quote.
+
+### Note
+
+```````````````````````````````` example alert
+> [!NOTE]
+> Useful information about the note.
+.
+<div class="markdown-alert markdown-alert-note">
+<p class="markdown-alert-title">Note</p>
+<p>Useful information about the note.</p>
+</div>
+````````````````````````````````
+
+```````````````````````````````` example alert
+> [!NOTE]
+> First paragraph, with *emphasis*.
+>
+> - a list
+> - of two items
+>
+> ```
+> code
+> ```
+.
+<div class="markdown-alert markdown-alert-note">
+<p class="markdown-alert-title">Note</p>
+<p>First paragraph, with <em>emphasis</em>.</p>
+<ul>
+<li>a list</li>
+<li>of two items</li>
+</ul>
+<pre><code>code
+</code></pre>
+</div>
+````````````````````````````````
+
+```````````````````````````````` example alert
+> [!NOTE]
+> Text.
+> > [!TIP]
+> > A quote in an alert is a quote.
+.
+<div class="markdown-alert markdown-alert-note">
+<p class="markdown-alert-title">Note</p>
+<p>Text.</p>
+<blockquote>
+<p>[!TIP]
+A quote in an alert is a quote.</p>
+</blockquote>
+</div>
+````````````````````````````````
+
+### Tip
+
+```````````````````````````````` example alert
+> [!TIP]
+> Useful information about the tip.
+.
+<div class="markdown-alert markdown-alert-tip">
+<p class="markdown-alert-title">Tip</p>
+<p>Useful information about the tip.</p>
+</div>
+````````````````````````````````
+
+```````````````````````````````` example alert
+> [!TIP]
+> First paragraph, with *emphasis*.
+>
+> - a list
+> - of two items
+>
+> ```
+> code
+> ```
+.
+<div class="markdown-alert markdown-alert-tip">
+<p class="markdown-alert-title">Tip</p>
+<p>First paragraph, with <em>emphasis</em>.</p>
+<ul>
+<li>a list</li>
+<li>of two items</li>
+</ul>
+<pre><code>code
+</code></pre>
+</div>
+````````````````````````````````
+
+```````````````````````````````` example alert
+> [!TIP]
+> Text.
+> > [!TIP]
+> > A quote in an alert is a quote.
+.
+<div class="markdown-alert markdown-alert-tip">
+<p class="markdown-alert-title">Tip</p>
+<p>Text.</p>
+<blockquote>
+<p>[!TIP]
+A quote in an alert is a quote.</p>
+</blockquote>
+</div>
+````````````````````````````````
+
+### Important
+
+```````````````````````````````` example alert
+> [!IMPORTANT]
+> Useful information about the important.
+.
+<div class="markdown-alert markdown-alert-important">
+<p class="markdown-alert-title">Important</p>
+<p>Useful information about the important.</p>
+</div>
+````````````````````````````````
+
+```````````````````````````````` example alert
+> [!IMPORTANT]
+> First paragraph, with *emphasis*.
+>
+> - a list
+> - of two items
+>
+> ```
+> code
+> ```
+.
+<div class="markdown-alert markdown-alert-important">
+<p class="markdown-alert-title">Important</p>
+<p>First paragraph, with <em>emphasis</em>.</p>
+<ul>
+<li>a list</li>
+<li>of two items</li>
+</ul>
+<pre><code>code
+</code></pre>
+</div>
+````````````````````````````````
+
+```````````````````````````````` example alert
+> [!IMPORTANT]
+> Text.
+> > [!TIP]
+> > A quote in an alert is a quote.
+.
+<div class="markdown-alert markdown-alert-important">
+<p class="markdown-alert-title">Important</p>
+<p>Text.</p>
+<blockquote>
+<p>[!TIP]
+A quote in an alert is a quote.</p>
+</blockquote>
+</div>
+````````````````````````````````
+
+### Warning
+
+```````````````````````````````` example alert
+> [!WARNING]
+> Useful information about the warning.
+.
+<div class="markdown-alert markdown-alert-warning">
+<p class="markdown-alert-title">Warning</p>
+<p>Useful information about the warning.</p>
+</div>
+````````````````````````````````
+
+```````````````````````````````` example alert
+> [!WARNING]
+> First paragraph, with *emphasis*.
+>
+> - a list
+> - of two items
+>
+> ```
+> code
+> ```
+.
+<div class="markdown-alert markdown-alert-warning">
+<p class="markdown-alert-title">Warning</p>
+<p>First paragraph, with <em>emphasis</em>.</p>
+<ul>
+<li>a list</li>
+<li>of two items</li>
+</ul>
+<pre><code>code
+</code></pre>
+</div>
+````````````````````````````````
+
+```````````````````````````````` example alert
+> [!WARNING]
+> Text.
+> > [!TIP]
+> > A quote in an alert is a quote.
+.
+<div class="markdown-alert markdown-alert-warning">
+<p class="markdown-alert-title">Warning</p>
+<p>Text.</p>
+<blockquote>
+<p>[!TIP]
+A quote in an alert is a quote.</p>
+</blockquote>
+</div>
+````````````````````````````````
+
+### Caution
+
+```````````````````````````````` example alert
+> [!CAUTION]
+> Useful information about the caution.
+.
+<div class="markdown-alert markdown-alert-caution">
+<p class="markdown-alert-title">Caution</p>
+<p>Useful information about the caution.</p>
+</div>
+````````````````````````````````
+
+```````````````````````````````` example alert
+> [!CAUTION]
+> First paragraph, with *emphasis*.
+>
+> - a list
+> - of two items
+>
+> ```
+> code
+> ```
+.
+<div class="markdown-alert markdown-alert-caution">
+<p class="markdown-alert-title">Caution</p>
+<p>First paragraph, with <em>emphasis</em>.</p>
+<ul>
+<li>a list</li>
+<li>of two items</li>
+</ul>
+<pre><code>code
+</code></pre>
+</div>
+````````````````````````````````
+
+```````````````````````````````` example alert
+> [!CAUTION]
+> Text.
+> > [!TIP]
+> > A quote in an alert is a quote.
+.
+<div class="markdown-alert markdown-alert-caution">
+<p class="markdown-alert-title">Caution</p>
+<p>Text.</p>
+<blockquote>
+<p>[!TIP]
+A quote in an alert is a quote.</p>
+</blockquote>
+</div>
+````````````````````````````````
+
+## Where the marker makes no alert
+
+A marker not on the block quote's first line, with text after it on its line, of an unknown type, escaped, or with
+nothing after it, leaves a block quote; so does a block quote in a list or in another block quote.
+```````````````````````````````` example alert
+> Text first.
+> [!NOTE]
+> Then the marker.
+.
+<blockquote>
+<p>Text first.
+[!NOTE]
+Then the marker.</p>
+</blockquote>
+````````````````````````````````
+```````````````````````````````` example alert
+> [!NOTE] Text on the marker's line.
+.
+<blockquote>
+<p>[!NOTE] Text on the marker's line.</p>
+</blockquote>
+````````````````````````````````
+```````````````````````````````` example alert
+> [!HINT]
+> Not a type.
+.
+<blockquote>
+<p>[!HINT]
+Not a type.</p>
+</blockquote>
+````````````````````````````````
+```````````````````````````````` example alert
+> \[!NOTE]
+> Escaped.
+.
+<blockquote>
+<p>[!NOTE]
+Escaped.</p>
+</blockquote>
+````````````````````````````````
+```````````````````````````````` example alert
+> [!NOTE]
+.
+<blockquote>
+<p>[!NOTE]</p>
+</blockquote>
+````````````````````````````````
+```````````````````````````````` example alert
+- An item.
+
+  > [!WARNING]
+  > In a list.
+.
+<ul>
+<li>
+<p>An item.</p>
+<blockquote>
+<p>[!WARNING]
+In a list.</p>
+</blockquote>
+</li>
+</ul>
+````````````````````````````````
+```````````````````````````````` example alert
+> > [!CAUTION]
+> > In a quote.
+.
+<blockquote>
+<blockquote>
+<p>[!CAUTION]
+In a quote.</p>
+</blockquote>
+</blockquote>
+````````````````````````````````
+
+## Forms of the marker
+
+The type in any case; a blank line or another block after the marker's line; a lazy continuation line; two alerts in
+a row.
+```````````````````````````````` example alert
+> [!tip]
+> Lower case.
+.
+<div class="markdown-alert markdown-alert-tip">
+<p class="markdown-alert-title">Tip</p>
+<p>Lower case.</p>
+</div>
+````````````````````````````````
+```````````````````````````````` example alert
+> [!IMPORTANT]
+>
+> After a blank line.
+.
+<div class="markdown-alert markdown-alert-important">
+<p class="markdown-alert-title">Important</p>
+<p>After a blank line.</p>
+</div>
+````````````````````````````````
+```````````````````````````````` example alert
+> [!NOTE]
+> - a list first
+.
+<div class="markdown-alert markdown-alert-note">
+<p class="markdown-alert-title">Note</p>
+<ul>
+<li>a list first</li>
+</ul>
+</div>
+````````````````````````````````
+```````````````````````````````` example alert
+> [!WARNING]
+> Continued
+lazily.
+.
+<div class="markdown-alert markdown-alert-warning">
+<p class="markdown-alert-title">Warning</p>
+<p>Continued
+lazily.</p>
+</div>
+````````````````````````````````
+```````````````````````````````` example alert
+> [!NOTE]
+> One.
+
+> [!CAUTION]
+> Two.
+.
+<div class="markdown-alert markdown-alert-note">
+<p class="markdown-alert-title">Note</p>
+<p>One.</p>
+</div>
+<div class="markdown-alert markdown-alert-caution">
+<p class="markdown-alert-title">Caution</p>
+<p>Two.</p>
+</div>
+````````````````````````````````
