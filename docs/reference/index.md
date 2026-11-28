@@ -37,6 +37,7 @@ the code; each public entity gets its row in the step that adds it. The rules ev
 | `vp_container_extension` | type | VitePress custom containers | [VitePress](/reference/vitepress#containers) |
 | `vp_math_extension` | type | math, markdown-it-mathjax3 syntax | [VitePress](/reference/vitepress#math) |
 | `vp_frontmatter_extension` | type | front matter, kept raw | [VitePress](/reference/vitepress#front-matter) |
+| `vp_anchor_extension` | type | heading anchors `{#id}` | [VitePress](/reference/vitepress#heading-anchors) |
 | `NODE_VP_*`, `SLOT_VP_*`, `STRING_VP_*`, `VP_*` | constants | the VitePress extensions' kinds, slots and values | [VitePress](/reference/vitepress) |
 
 The procedures are type-bound methods of these types.
@@ -62,7 +63,7 @@ The procedures are type-bound methods of these types.
 | 4. The streaming writer | [Streaming writer](/reference/stream) | containers, leaf blocks, tables, helpers, flushing | 4.1 |
 | 5. GFM extensions | [GFM](/reference/gfm) | tables (5.1), strikethrough (5.2), task lists (5.3), extended autolinks (5.4), alerts (5.5), footnotes (5.6) | 5.1-5.6 |
 | | [Extensions](/reference/extensions#opening-a-block) | the two amendments for the tables: `block_start_after_core`, `interrupts_paragraph` | 5.1 |
-| 6. VitePress syntax | [VitePress](/reference/vitepress) | containers (6.1), math (6.2), front matter (6.3), anchors, attributes, imports, `[[toc]]`, fence titles | 6.1-6.8 |
+| 6. VitePress syntax | [VitePress](/reference/vitepress) | containers (6.1), math (6.2), front matter (6.3), anchors (6.4), attributes, imports, `[[toc]]`, fence titles | 6.1-6.8 |
 | | Extensions | underline (md4c dialect, not CommonMark) | 6.9 |
 | 7. Measure and close | Performance | throughput against cmark, and how it was measured | 7.1 |
 

@@ -44,6 +44,7 @@ use baruch_ext_container, only : vp_container_extension, NODE_VP_CONTAINER, NODE
 use baruch_ext_math,     only : vp_math_extension, NODE_VP_MATH_INLINE, NODE_VP_MATH_DISPLAY
 use baruch_ext_frontmatter, only : vp_frontmatter_extension, NODE_VP_FRONTMATTER, STRING_VP_FRONTMATTER_LANGUAGE, &
                                    STRING_VP_FRONTMATTER_CLOSING
+use baruch_ext_anchor,  only : vp_anchor_extension, NODE_VP_ANCHOR
 use baruch_kinds_nodes, only : NODE_NONE,                                                                          &
                                NODE_DOCUMENT, NODE_BLOCK_QUOTE, NODE_LIST, NODE_ITEM, NODE_CODE_BLOCK,             &
                                NODE_HTML_BLOCK, NODE_PARAGRAPH, NODE_HEADING, NODE_THEMATIC_BREAK,                 &
@@ -96,6 +97,7 @@ public :: VP_CONTAINER_TIP, VP_CONTAINER_INFO, VP_CONTAINER_WARNING, VP_CONTAINE
 public :: VP_CONTAINER_V_PRE, VP_CONTAINER_RAW, VP_CONTAINER_CODE_GROUP
 public :: vp_math_extension, NODE_VP_MATH_INLINE, NODE_VP_MATH_DISPLAY
 public :: vp_frontmatter_extension, NODE_VP_FRONTMATTER, STRING_VP_FRONTMATTER_LANGUAGE, STRING_VP_FRONTMATTER_CLOSING
+public :: vp_anchor_extension, NODE_VP_ANCHOR
 ! node kinds
 public :: NODE_NONE
 public :: NODE_DOCUMENT, NODE_BLOCK_QUOTE, NODE_LIST, NODE_ITEM, NODE_CODE_BLOCK, NODE_HTML_BLOCK, NODE_PARAGRAPH

@@ -13,7 +13,7 @@ call options%parse(doc)
 ```
 
 ::: info Status (plan phase 6)
-Written: custom containers (step 6.1), math (6.2), front matter (6.3). Each extension is measured on fixtures whose HTML is VitePress's own
+Written: custom containers (step 6.1), math (6.2), front matter (6.3), heading anchors (6.4). Each extension is measured on fixtures whose HTML is VitePress's own
 ([Conformance](/reference/conformance#vitepress)).
 :::
 
@@ -22,6 +22,7 @@ Written: custom containers (step 6.1), math (6.2), front matter (6.3). Each exte
 | `vp_container_extension` | `container` | `NODE_VP_CONTAINER` (1200), `NODE_VP_CONTAINER_TITLE` (1201) | 6.1 |
 | `vp_math_extension` | `math` | `NODE_VP_MATH_INLINE` (1210), `NODE_VP_MATH_DISPLAY` (1211) | 6.2 |
 | `vp_frontmatter_extension` | `frontmatter` | `NODE_VP_FRONTMATTER` (1220) | 6.3 |
+| `vp_anchor_extension` | `anchor` | `NODE_VP_ANCHOR` (1230) | 6.4 |
 
 The VitePress extensions number their kinds from 1200 to 1299; a client's own extensions can take any other number from
 `NODE_EXTENSION_FIRST` (1000) up ([Kinds](/reference/extensions#kinds)). Their HTML is VitePress's where BARUCH can
@@ -148,3 +149,31 @@ from gray-matter: text after the closing `---` on its line (`---text`) starts th
 BARUCH keeps it in the block (string slot 3).
 
 Reading a key: [Cookbook](/manual/cookbook#read-the-title-from-the-front-matter).
+
+## Heading anchors
+
+VitePress's custom anchors (guide "Markdown Extensions", Header Anchors; markdown-it-attrs 4.3 in VitePress 1.6.4):
+
+```markdown
+# Using Custom Anchors {#my-anchor}
+
+[Link to heading](#my-anchor)
+```
+
+- A heading, ATX or setext, whose text **ends** with `{#id}` gets that id: `#` and the id inside braces, spaces
+  allowed around them (`{ #id }`), with or without a space before the braces (`Title{#id}`). Written so in the source:
+  `\{#id}` is text. Braces anywhere else in the heading (`{#a} more`), or empty (`{#}`), are text; braces holding
+  more than an id are attributes (step 6.5). Of `{#a}{#b}`, the last braces count.
+- BARUCH computes no automatic ids (VitePress slugifies every heading): a heading without braces has no id.
+
+| Node | Kind | Fields |
+|---|---|---|
+| anchor | `NODE_VP_ANCHOR` (1230), inline leaf, the heading's last child | `STRING_LITERAL`: the id; integer slot 1: the spaces before the braces in the source; string slot 2: the braces as written |
+
+The heading gets the named attribute `id` (`doc%attribute(heading, 'id')`); the text before the braces loses its
+trailing spaces. **HTML**: the heading's opening tag with its attributes, `<h2 id="my-anchor">`; the anchor node
+writes nothing. The walk reports a span. **Written back** as the source wrote it; a heading's last text that would read
+as an anchor (the source escaped its brace) is written with the brace escaped.
+
+One difference from markdown-it-attrs: a heading that is the first block of a list item (`- # Title {#id}`) gives its
+id to the list item there; BARUCH gives it to the heading, as VitePress's guide describes custom anchors.

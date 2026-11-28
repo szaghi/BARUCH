@@ -16,6 +16,9 @@ program baruch_test_vitepress
 !< Front matter (step 6.3): the block, its literal and the text around its delimiters; no HTML; written byte for byte;
 !< only on the first line; a first thematic break and a first text starting with `---` written so that they do not
 !< read back as front matter.
+!<
+!< Heading anchors (step 6.4): the anchor node and the heading's `id` attribute, the text before it trimmed; the HTML;
+!< braces with more than an id left as text; an escaped brace written escaped; round trips.
 use baruch
 use penf, only : I4P
 implicit none
@@ -27,6 +30,7 @@ failures = 0
 call test_container
 call test_math
 call test_frontmatter
+call test_anchor
 if (failures > 0) then
    print '(A,I0,A)', 'baruch_test_vitepress: ', failures, ' failure(s)'
    error stop 1
@@ -184,6 +188,34 @@ contains
    call check_roundtrip('---'//LF//'x: 1'//LF, 'frontmatter: never closed', 'frontmatter')
    endsubroutine test_frontmatter
 
+   subroutine test_anchor()
+   !< Heading anchors: the tree, the HTML, round trips.
+   type(markdown_document)   :: doc      !< Document.
+   type(markdown_options)    :: options  !< Options: anchors.
+   integer(I4P)              :: h        !< A heading.
+   integer(I4P)              :: anchor   !< Its anchor.
+   character(:), allocatable :: html     !< Rendered.
+
+   call options%register(vp_anchor_extension())
+   call check(options%is_enabled('anchor'), 'anchor: registered as "anchor"')
+   call doc%load('## Custom *anchors*  {#my-anchor}'//LF//LF//'# Not {.c}'//LF)
+   call options%parse(doc)
+   h = doc%first_child(doc%root())
+   anchor = doc%last_child(h)
+   call check(doc%node_kind(anchor) == NODE_VP_ANCHOR .and. doc%literal(anchor) == 'my-anchor', 'anchor: the node')
+   call check(doc%attribute(h, 'id') == 'my-anchor', 'anchor: the heading''s id')
+   call check(doc%literal(doc%first_child(h)) == 'Custom ' .and. doc%node_kind(doc%prev_sibling(anchor)) == NODE_EMPH, &
+              'anchor: the text before it')
+   call check(doc%node_kind(doc%last_child(doc%next_sibling(h))) == NODE_TEXT, 'anchor: a class is not an anchor')
+   call options%render_html(doc, html)
+   call check(html == '<h2 id="my-anchor">Custom <em>anchors</em></h2>'//LF//'<h1>Not {.c}</h1>'//LF, &
+              'anchor: HTML "'//html//'"')
+   call check_roundtrip('# A {#a}'//LF//'B{#b}'//LF//'---'//LF//'# C '//BS//'{#c}'//LF//'# {#d}'//LF, &
+                        'anchor: forms', 'anchor')
+   call check_roundtrip('::: tip'//LF//'## In a box { #box }'//LF//':::'//LF, 'anchor: in a container', &
+                        'container,anchor')
+   endsubroutine test_anchor
+
    subroutine register(options, names)
    !< Register the extensions named in a comma-separated list.
    type(markdown_options), intent(inout) :: options !< Options.
@@ -192,6 +224,7 @@ contains
    if (index(','//names//',', ',container,') > 0) call options%register(vp_container_extension())
    if (index(','//names//',', ',math,') > 0) call options%register(vp_math_extension())
    if (index(','//names//',', ',frontmatter,') > 0) call options%register(vp_frontmatter_extension())
+   if (index(','//names//',', ',anchor,') > 0) call options%register(vp_anchor_extension())
    endsubroutine register
 
    subroutine check_roundtrip(markdown, what, names)

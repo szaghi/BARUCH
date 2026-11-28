@@ -56,6 +56,7 @@ the registry, and `spec.sh` reads it: a new suite is an entry there and a fixtur
 | `vp-container` | VitePress custom containers: BARUCH's fixtures, HTML by VitePress 1.6.4 | 30 | `container` | `src/tests/spec/vitepress/container/` |
 | `vp-math` | Math, markdown-it-mathjax3 syntax: BARUCH's fixtures, HTML by VitePress 1.6.4 (math in BARUCH's form) | 25 | `math` | `src/tests/spec/vitepress/math/` |
 | `vp-frontmatter` | Front matter: BARUCH's fixtures, HTML by VitePress 1.6.4 | 13 | `frontmatter` | `src/tests/spec/vitepress/frontmatter/` |
+| `vp-anchor` | Heading anchors: BARUCH's fixtures, HTML by VitePress 1.6.4 | 19 | `anchor` | `src/tests/spec/vitepress/anchor/` |
 
 Each family's suites are named by family and feature ([GFM](#gfm), [VitePress](#vitepress) below).
 
@@ -416,6 +417,7 @@ the committed files, pinned by their SHA-256 in `fixtures.py` as every suite's s
 | `vp-container` | 30 | **30**/30 (30 exact) | **30**/30 (62.1% byte-identical) | **30**/30 | `fb8b86ed43c16a6a4ed3393407b715870d4fdecf5b02fcd064faeb7cd99a2907` | 6.1 |
 | `vp-math` | 25 | **25**/25 (25 exact) | **25**/25 (64.0% byte-identical) | **25**/25 | `12799485ba0faea98b0139bb510d69f5762089de19870024429d93a676830b26` | 6.2 |
 | `vp-frontmatter` | 13 | **13**/13 (13 exact) | **13**/13 (83.3% byte-identical; every front matter block byte for byte) | **13**/13 | `227bdaf66b2879ab77239e4d8a996ad70abb1c2937363c5834df74a3c28b0588` | 6.3 |
+| `vp-anchor` | 19 | **19**/19 (19 exact) | **19**/19 (100.0% byte-identical) | **19**/19 | `4e939c94b9d5d8517d6803f11eb89fc78c76f89d32697336f62caff87271521e` | 6.4 |
 
 The same counts with gfortran (`tests-gnu-debug`), nvfortran (`tests-nvf`) and ifx (`tests-intel-debug`), and
 CommonMark stays 652/652 (each suite enables its extension, the `commonmark` suite none).

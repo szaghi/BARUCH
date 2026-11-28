@@ -1,0 +1,132 @@
+Heading anchors (BARUCH's fixtures)
+VitePress 1.6.4 (markdown-it-attrs 4.3); MIT (the reference)
+The examples' Markdown from VitePress's guide "Markdown Extensions" (Header Anchors, Custom anchors) and markdown-it-attrs's rules.
+
+# Heading anchors
+
+The expected HTML of every example is the output of VitePress's own renderer (scripts/spec/vitepress_reference.mjs),
+its automatic heading ids off.
+
+```````````````````````````````` example
+# Using Custom Anchors {#my-anchor}
+
+[Link to heading](#my-anchor)
+.
+<h1 id="my-anchor">Using Custom Anchors</h1>
+<p><a href="#my-anchor">Link to heading</a></p>
+````````````````````````````````
+
+```````````````````````````````` example
+# Title{#id}
+.
+<h1 id="id">Title</h1>
+````````````````````````````````
+
+```````````````````````````````` example
+## A *b* {#x}
+.
+<h2 id="x">A <em>b</em></h2>
+````````````````````````````````
+
+```````````````````````````````` example
+# {#only}
+.
+<h1 id="only"></h1>
+````````````````````````````````
+
+```````````````````````````````` example
+# Title {#a} more
+.
+<h1>Title {#a} more</h1>
+````````````````````````````````
+
+```````````````````````````````` example
+# Title {#a}  
+.
+<h1 id="a">Title</h1>
+````````````````````````````````
+
+```````````````````````````````` example
+# Title \{#a}
+.
+<h1>Title {#a}</h1>
+````````````````````````````````
+
+```````````````````````````````` example
+Setext {#s}
+===
+.
+<h1 id="s">Setext</h1>
+````````````````````````````````
+
+```````````````````````````````` example
+# Title {#a} ##
+.
+<h1 id="a">Title</h1>
+````````````````````````````````
+
+```````````````````````````````` example
+# Title `{#a}`
+.
+<h1>Title <code>{#a}</code></h1>
+````````````````````````````````
+
+```````````````````````````````` example
+> # Quoted {#q}
+.
+<blockquote>
+<h1 id="q">Quoted</h1>
+</blockquote>
+````````````````````````````````
+
+```````````````````````````````` example
+# Title { #a }
+.
+<h1 id="a">Title</h1>
+````````````````````````````````
+
+```````````````````````````````` example
+# Title {#}
+.
+<h1>Title {#}</h1>
+````````````````````````````````
+
+```````````````````````````````` example
+# Title {#a-b_c.d:e}
+.
+<h1 id="a-b_c.d:e">Title</h1>
+````````````````````````````````
+
+```````````````````````````````` example
+# Title {#a}{#b}
+.
+<h1 id="b">Title {#a}</h1>
+````````````````````````````````
+
+```````````````````````````````` example
+# Ünïcode {#ü}
+.
+<h1 id="ü">Ünïcode</h1>
+````````````````````````````````
+
+```````````````````````````````` example
+# a `code` {#x}
+.
+<h1 id="x">a <code>code</code></h1>
+````````````````````````````````
+
+```````````````````````````````` example
+### Third level {#nvfortran-26-9-internal-compiler-error-on-size}
+.
+<h3 id="nvfortran-26-9-internal-compiler-error-on-size">Third level</h3>
+````````````````````````````````
+
+```````````````````````````````` example
+Text with {#p} inside.
+
+# Next {#n}
+.
+<p>Text with {#p} inside.</p>
+<h1 id="n">Next</h1>
+````````````````````````````````
+
