@@ -93,6 +93,8 @@ do while (a <= command_argument_count())
          call options%register(vp_import_extension(), stat=stat, errmsg=errmsg)
       case('toc')
          call options%register(vp_toc_extension(), stat=stat, errmsg=errmsg)
+      case('fence_title')
+         call options%register(vp_fence_title_extension(), stat=stat, errmsg=errmsg)
       case default
          call usage('unknown extension "'//arg//'"')
       endselect

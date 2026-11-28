@@ -13,7 +13,7 @@ call options%parse(doc)
 ```
 
 ::: info Status (plan phase 6)
-Written: custom containers (step 6.1), math (6.2), front matter (6.3), heading anchors (6.4), attributes (6.5), snippet imports and includes (6.6), `[[toc]]` (6.7). Each extension is measured on fixtures whose HTML is VitePress's own
+Written: custom containers (step 6.1), math (6.2), front matter (6.3), heading anchors (6.4), attributes (6.5), snippet imports and includes (6.6), `[[toc]]` (6.7), fence titles (6.8). Each extension is measured on fixtures whose HTML is VitePress's own
 ([Conformance](/reference/conformance#vitepress)).
 :::
 
@@ -26,6 +26,7 @@ Written: custom containers (step 6.1), math (6.2), front matter (6.3), heading a
 | `vp_attrs_extension` | `attrs` | `NODE_VP_ATTRS` (1240) | 6.5 |
 | `vp_import_extension` | `import` | `NODE_VP_SNIPPET` (1250), `NODE_VP_INCLUDE` (1251) | 6.6 |
 | `vp_toc_extension` | `toc` | `NODE_VP_TOC` (1260) | 6.7 |
+| `vp_fence_title_extension` | `fence_title` | none: attributes of core `NODE_CODE_BLOCK` nodes | 6.8 |
 
 The VitePress extensions number their kinds from 1200 to 1299; a client's own extensions can take any other number from
 `NODE_EXTENSION_FIRST` (1000) up ([Kinds](/reference/extensions#kinds)). Their HTML is VitePress's where BARUCH can
@@ -274,3 +275,26 @@ accents), control bytes dropped, every run of white space and ASCII punctuation 
 the ends, `_` before a leading digit, lower case. Beyond Latin-1, BARUCH decomposes nothing (VitePress applies Unicode
 NFKD) and lowers ASCII only. The walk reports a block. **Written back** as the source wrote the line; a paragraph's
 text that would start a line with the marker (its source escaped it) is written escaped.
+
+## Fence titles
+
+VitePress's titled code blocks (guide "Markdown Extensions", Code Groups):
+
+````markdown
+```ts [config.ts]
+export default {}
+```
+````
+
+- A fenced code block whose info string holds `[...]` has a **title**, from the first `[` to the last `]` (as
+  VitePress's `extractTitle` reads it), and a **language**, the first word of what is left of the info string
+  (`ts[config.ts]` too). An indented code block has neither.
+- The block stays the core's: its info string is unchanged, so it is written back as it was.
+
+| Node | Kind | Fields |
+|---|---|---|
+| a titled code block | the core's `NODE_CODE_BLOCK` | named attributes `language` and, when not empty, `title` |
+
+**HTML**: VitePress drops the title from the info string before writing the block, `<pre><code class="language-ts">`
+(without the extension, the core's class is the info string's first word, `ts[config.ts]` for the second form); a
+[code group](#containers) shows the title on its tab.

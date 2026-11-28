@@ -28,6 +28,9 @@ program baruch_test_vitepress
 !<
 !< Table of contents (step 6.7): the toc node; its HTML from the headings (levels 2 and 3, nesting, explicit ids,
 !< slugs of accented titles and of titles with punctuation and digits); an escaped marker written escaped.
+!<
+!< Fence titles (step 6.8): the title and language attributes of a fenced code block, none for an indented one; the
+!< HTML without the title; the code group's tab from the same title; round trips.
 use baruch
 use penf, only : I4P
 implicit none
@@ -43,6 +46,7 @@ call test_anchor
 call test_attrs
 call test_import
 call test_toc
+call test_fence_title
 if (failures > 0) then
    print '(A,I0,A)', 'baruch_test_vitepress: ', failures, ' failure(s)'
    error stop 1
@@ -331,6 +335,32 @@ contains
    call check_roundtrip('a'//LF//BS//'[[toc]] b'//LF//LF//'[[toc]] x'//LF//LF//'## h'//LF, 'toc: escaped and not', 'toc')
    endsubroutine test_toc
 
+   subroutine test_fence_title()
+   !< Fence titles: the attributes, the HTML, round trips.
+   type(markdown_document)   :: doc      !< Document.
+   type(markdown_options)    :: options  !< Options: fence titles, containers.
+   integer(I4P)              :: code     !< A code block.
+   character(:), allocatable :: html     !< Rendered.
+
+   call options%register(vp_fence_title_extension())
+   call options%register(vp_container_extension())
+   call check(options%is_enabled('fence_title'), 'fence_title: registered as "fence_title"')
+   call doc%load('::: code-group'//LF//'```ts[config.ts] x'//LF//'a < b'//LF//'```'//LF//':::'//LF//LF// &
+                 '    ```js [no]'//LF)
+   call options%parse(doc)
+   code = doc%next_sibling(doc%first_child(doc%root()))
+   call check(doc%node_kind(code) == NODE_CODE_BLOCK .and. doc%attributes_number(code) == 0, &
+              'fence_title: not an indented block''s')
+   code = doc%first_child(doc%first_child(doc%root()))
+   call check(doc%attribute(code, 'title') == 'config.ts' .and. doc%attribute(code, 'language') == 'ts' .and. &
+              doc%info(code) == 'ts[config.ts] x', 'fence_title: title, language, info string unchanged')
+   call options%render_html(doc, html)
+   call check(index(html, 'for="tab-1">config.ts</label></div><div class="blocks">'//LF// &
+                    '<pre><code class="language-ts">a &lt; b'//LF//'</code></pre>') > 0, 'fence_title: HTML "'//html//'"')
+   call check_roundtrip('```js [a.js]'//LF//'x'//LF//'```'//LF//'~~~ [t]'//LF//'y'//LF//'~~~'//LF, &
+                        'fence_title: forms', 'fence_title')
+   endsubroutine test_fence_title
+
    subroutine register(options, names)
    !< Register the extensions named in a comma-separated list.
    type(markdown_options), intent(inout) :: options !< Options.
@@ -343,6 +373,7 @@ contains
    if (index(','//names//',', ',attrs,') > 0) call options%register(vp_attrs_extension())
    if (index(','//names//',', ',import,') > 0) call options%register(vp_import_extension())
    if (index(','//names//',', ',toc,') > 0) call options%register(vp_toc_extension())
+   if (index(','//names//',', ',fence_title,') > 0) call options%register(vp_fence_title_extension())
    endsubroutine register
 
    subroutine check_roundtrip(markdown, what, names)

@@ -345,6 +345,12 @@ SUITES: dict[str, Suite] = {
         "cda5245db9ee37025d4713f88d3a717832c4c708d038d02070b2d90b4f9d23c0",
         "Table of contents marker (BARUCH's fixtures, HTML by VitePress 1.6.4; with the anchors, for explicit ids)",
     ),
+    "vp-fence-title": vp_suite(
+        "vp-fence-title",
+        ("fence_title",),
+        "0e46e05e9574c0c3000a854d8603e5bf11a8cec392e76340d1932f34d12dd88f",
+        "Fence titles (BARUCH's fixtures, HTML by VitePress 1.6.4)",
+    ),
 }
 
 

@@ -1,0 +1,148 @@
+Fence titles (BARUCH's fixtures)
+VitePress 1.6.4; MIT (the reference)
+The examples' Markdown from VitePress's guide "Markdown Extensions" (Code Groups) and the owner's pages.
+
+# Fence titles
+
+The expected HTML of every example is the output of VitePress's own renderer (scripts/spec/vitepress_reference.mjs),
+its wrapper around code blocks undone and highlighting off.
+
+```````````````````````````````` example
+```js [config.js]
+const config = {}
+export default config
+```
+.
+<pre><code class="language-js">const config = {}
+export default config
+</code></pre>
+````````````````````````````````
+
+```````````````````````````````` example
+```bash [Build and test]
+fobis build --mode tests-gnu
+```
+.
+<pre><code class="language-bash">fobis build --mode tests-gnu
+</code></pre>
+````````````````````````````````
+
+```````````````````````````````` example
+```ini [FoBiS dependency]
+[dependencies]
+```
+.
+<pre><code class="language-ini">[dependencies]
+</code></pre>
+````````````````````````````````
+
+```````````````````````````````` example
+```ts[no space]
+let a = 1
+```
+.
+<pre><code class="language-ts">let a = 1
+</code></pre>
+````````````````````````````````
+
+```````````````````````````````` example
+```js [a] [b]
+x
+```
+.
+<pre><code class="language-js">x
+</code></pre>
+````````````````````````````````
+
+```````````````````````````````` example
+```js
+no title
+```
+.
+<pre><code class="language-js">no title
+</code></pre>
+````````````````````````````````
+
+```````````````````````````````` example
+```[only a title]
+x
+```
+.
+<pre><code>x
+</code></pre>
+````````````````````````````````
+
+```````````````````````````````` example
+~~~py [tilde.py]
+print("<&>")
+~~~
+.
+<pre><code class="language-py">print(&quot;&lt;&amp;&gt;&quot;)
+</code></pre>
+````````````````````````````````
+
+```````````````````````````````` example
+```js [config.js] extra words
+x
+```
+.
+<pre><code class="language-js">x
+</code></pre>
+````````````````````````````````
+
+```````````````````````````````` example
+    ```js [indented]
+    x
+    ```
+.
+<pre><code>```js [indented]
+x
+```
+</code></pre>
+````````````````````````````````
+
+```````````````````````````````` example
+```js []
+x
+```
+.
+<pre><code class="language-js">x
+</code></pre>
+````````````````````````````````
+
+```````````````````````````````` example
+```f90 [unclosed
+x
+```
+.
+<pre><code class="language-f90">x
+</code></pre>
+````````````````````````````````
+
+```````````````````````````````` example
+- item
+
+  ```toml [fpm dependency]
+  [dependencies]
+  ```
+.
+<ul>
+<li>
+<p>item</p>
+<pre><code class="language-toml">[dependencies]
+</code></pre>
+</li>
+</ul>
+````````````````````````````````
+
+```````````````````````````````` example
+> ```sh [quoted]
+> ls
+> ```
+.
+<blockquote>
+<pre><code class="language-sh">ls
+</code></pre>
+</blockquote>
+````````````````````````````````
+
