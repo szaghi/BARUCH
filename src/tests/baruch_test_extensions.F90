@@ -26,7 +26,8 @@ module baruch_test_extensions
 !< - `dash_extension` ("dash"): a line starting with `---` under a paragraph turns the paragraph's last line into a
 !<   `dash` (kind 1011), a one-line leaf, as the caption does; with `after_core = .true.` its block start is tried after
 !<   the core's (`block_start_after_core`), so the core's setext underline `---` wins and `--- x` (no core start) stays
-!<   the dash's.
+!<   the dash's; with `interrupts = .true.` it tells the writer it follows a paragraph with no blank line
+!<   (`interrupts_paragraph`).
 !<
 !< The note writes itself as HTML (`<aside class="note">`); the percent block has no `write_html`, so the renderer's
 !< default for an extension node applies to it.
@@ -90,12 +91,14 @@ endtype caption_extension
 type, extends(markdown_extension) :: dash_extension
    !< `---` under a paragraph: its last line becomes a dash; tried before or after the core's block starts.
    logical :: after_core = .false. !< Block start tried after the core's.
+   logical :: interrupts = .false. !< Written right after a paragraph (`interrupts_paragraph`).
    contains
       procedure, pass(self) :: name                   => dash_name
       procedure, pass(self) :: register_kinds         => dash_register_kinds
       procedure, pass(self) :: block_start            => dash_block_start
       procedure, pass(self) :: block_start_after_core => dash_block_start_after_core
       procedure, pass(self) :: write_markdown         => dash_write_markdown
+      procedure, pass(self) :: interrupts_paragraph   => dash_interrupts_paragraph
 endtype dash_extension
 
 type, extends(markdown_extension) :: broken_extension
@@ -587,6 +590,13 @@ contains
    consumed = len(line, kind=I4P) - offset + 1_I4P
    paragraph_taken = 1_I4P
    endsubroutine dash_block_start
+
+   function dash_interrupts_paragraph(self, kind) result(interrupts)
+   class(dash_extension), intent(in) :: self       !< Extension.
+   integer(I4P),          intent(in) :: kind       !< Kind.
+   logical                           :: interrupts !< Result.
+   interrupts = self%interrupts .and. kind == KIND_DASH
+   endfunction dash_interrupts_paragraph
 
    subroutine dash_write_markdown(self, doc, node, entering, markdown, handled, stat, errmsg)
    class(dash_extension),     intent(in)    :: self     !< Extension.

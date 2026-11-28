@@ -16,7 +16,9 @@ program baruch_test_extension_contract
 !<
 !< The interface amendment of plan phase 5 (GFM tables): an extension whose block start is tried after the core's
 !< (`block_start_after_core`) loses a line the core reads as a block start (`---` under a paragraph, a setext
-!< underline) and keeps a line the core does not read (`--- x`); tried before the core, it takes both.
+!< underline) and keeps a line the core does not read (`--- x`); tried before the core, it takes both. The second:
+!< an extension block whose `interrupts_paragraph` is true is written right after a paragraph in a tight list item (a
+!< blank line would make the list loose), false keeps the blank line.
 use baruch
 use baruch_test_extensions
 use penf, only : I4P
@@ -31,6 +33,7 @@ call test_disabled
 call test_note
 call test_caption
 call test_after_core
+call test_interrupts
 call test_contract
 call test_options
 call test_long
@@ -209,6 +212,34 @@ contains
    n = doc%last_child(doc%root())
    call check(stat == BARUCH_OK .and. doc%node_kind(n) == NODE_PARAGRAPH, 'after core: an underline of definitions')
    endsubroutine test_after_core
+
+   subroutine test_interrupts()
+   !< `interrupts_paragraph`: a dash after a paragraph in a tight item is written on the next line when its extension
+   !< says it can follow a paragraph (the round trip keeps the list tight); by default a blank line separates them.
+   type(markdown_document)   :: doc      !< Document.
+   type(markdown_document)   :: again    !< The written Markdown, read back.
+   type(markdown_options)    :: opts     !< Options: the dash follows a paragraph.
+   type(markdown_options)    :: plain    !< Options: the default.
+   type(caption_extension)   :: caption  !< An extension with the default.
+   character(:), allocatable :: markdown !< Written.
+   integer(I4P)              :: stat     !< Status.
+
+   call check(.not. caption%interrupts_paragraph(KIND_CAPTION), 'interrupts: the default is false')
+   call opts%register(dash_extension(after_core=.true., interrupts=.true.))
+   call plain%register(dash_extension(after_core=.true.))
+   call doc%load('- one'//LF//'- two'//LF//'  three'//LF//'  --- x'//LF)
+   call opts%parse(doc, stat=stat)
+   call check(stat == BARUCH_OK .and. doc%list_tight(doc%first_child(doc%root())), 'interrupts: a tight list')
+   call opts%write_markdown(doc, markdown, canonical=.true.)
+   call check(markdown == '- one'//LF//'- two'//LF//'  three'//LF//'  --- x'//LF, 'interrupts: written "'//markdown//'"')
+   call again%load(markdown)
+   call opts%parse(again)
+   call check(doc%equal(again), 'interrupts: read back equal')
+   call plain%parse(doc, stat=stat)
+   call plain%write_markdown(doc, markdown, canonical=.true.)
+   call check(markdown == '- one'//LF//'- two'//LF//LF//'  three'//LF//'  --- x'//LF, &
+              'interrupts: the default writes a blank line "'//markdown//'"')
+   endsubroutine test_interrupts
 
    subroutine test_contract()
    !< Every way of breaking the contract is a status and a message, and the parse ends.

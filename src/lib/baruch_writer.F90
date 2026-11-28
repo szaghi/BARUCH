@@ -197,7 +197,7 @@ contains
             if (.not. doc%kind_is_inline(doc%node_kind(doc%next_sibling(last)))) exit
             last = doc%next_sibling(last)
          enddo
-         if (doc%prev_sibling(node) /= 0_I4P) call separate(w, doc, doc%prev_sibling(node), node)
+         if (doc%prev_sibling(node) /= 0_I4P) call separate(w, doc, slots, doc%prev_sibling(node), node)
          call write_inline_lines(w, doc, slots, doc%parent(node), node, last, INLINE_LINES, '', ierr, msg)
          node = last
          descend = .false.
@@ -320,7 +320,7 @@ contains
 
    descend = .false.
    w%glued = .false.
-   if (doc%prev_sibling(node) /= 0_I4P) call separate(w, doc, doc%prev_sibling(node), node)
+   if (doc%prev_sibling(node) /= 0_I4P) call separate(w, doc, slots, doc%prev_sibling(node), node)
    call offer(doc, slots, node, .true., piece, handled, ierr, msg)
    if (ierr /= BARUCH_OK) return
    if (handled) then
@@ -610,12 +610,13 @@ contains
    endif
    endsubroutine block_piece
 
-   subroutine separate(w, doc, prev, node)
+   subroutine separate(w, doc, slots, prev, node)
    !< Write what separates a block from its previous sibling: a blank line, or nothing between the items and the
    !< blocks of a tight list (unless the block could not follow the previous one without merging with it) and between
    !< two link reference definitions.
    type(md_writer),         intent(inout) :: w     !< Writer.
    type(markdown_document), intent(in)    :: doc   !< Document.
+   type(extension_slot),    intent(in)    :: slots(:) !< Extensions.
    integer(I4P),            intent(in)    :: prev  !< Previous sibling.
    integer(I4P),            intent(in)    :: node  !< Block.
    integer(I4P)                           :: up    !< Parent.
@@ -630,7 +631,7 @@ contains
    elseif (doc%node_kind(up) == NODE_LIST) then
       blank = .not. doc%list_tight(up)
    elseif (doc%node_kind(up) == NODE_ITEM) then
-      if (doc%list_tight(doc%parent(up))) blank = needs_blank(w, doc, prev, node)
+      if (doc%list_tight(doc%parent(up))) blank = needs_blank(w, doc, slots, prev, node)
    elseif (w%canonical .or. source_blank(doc, prev, node) < 0_I4P) then
       if (doc%node_kind(prev) == NODE_LINK_REFERENCE_DEFINITION .and. &
           doc%node_kind(node) == NODE_LINK_REFERENCE_DEFINITION) blank = .false.
@@ -639,11 +640,11 @@ contains
       if (doc%node_kind(prev) == NODE_LINK_REFERENCE_DEFINITION .and. (doc%node_kind(node) == NODE_PARAGRAPH .or. &
           doc%node_kind(node) == NODE_HEADING)) then
          if (doc%first_child(node) /= 0_I4P) then
-            if (doc%node_kind(doc%first_child(node)) == NODE_HTML_INLINE) blank = needs_blank(w, doc, prev, node)
+            if (doc%node_kind(doc%first_child(node)) == NODE_HTML_INLINE) blank = needs_blank(w, doc, slots, prev, node)
          endif
       endif
    elseif (source_blank(doc, prev, node) == 0_I4P) then
-      blank = needs_blank(w, doc, prev, node)
+      blank = needs_blank(w, doc, slots, prev, node)
    else
       lines = source_blank(doc, prev, node)
    endif
@@ -688,11 +689,13 @@ contains
    blank = max(0_I4P, ends - 1_I4P)
    endfunction source_blank
 
-   function needs_blank(w, doc, prev, node) result(blank)
+   function needs_blank(w, doc, slots, prev, node) result(blank)
    !< Return true if a block cannot follow its previous sibling directly (no blank line) and be read as a new block: an
-   !< open paragraph before it that it cannot interrupt, an HTML block that only a blank line ends, a definition.
+   !< open paragraph before it that it cannot interrupt (an extension's block: unless its `interrupts_paragraph` says it
+   !< can), an HTML block that only a blank line ends, a definition.
    type(md_writer),         intent(in) :: w     !< Writer.
    type(markdown_document), intent(in) :: doc   !< Document.
+   type(extension_slot),    intent(in) :: slots(:) !< Extensions.
    integer(I4P),            intent(in) :: prev  !< Previous sibling.
    integer(I4P),            intent(in) :: node  !< Block.
    logical                             :: blank !< Result.
@@ -753,8 +756,26 @@ contains
       if (.not. blank .and. doc%list_type(node) == LIST_ORDERED) blank = doc%list_start(node) /= 1_I4P
    case default
       blank = .true.
+      if (doc%node_kind(node) >= NODE_EXTENSION_FIRST .and. .not. doc%kind_is_inline(doc%node_kind(node))) &
+         blank = .not. extension_interrupts(slots, doc%node_kind(node))
    endselect
    endfunction needs_blank
+
+   function extension_interrupts(slots, kind) result(interrupts)
+   !< Return true if an enabled extension says a block of `kind` can follow an open paragraph directly.
+   type(extension_slot), intent(in) :: slots(:)   !< Extensions.
+   integer(I4P),         intent(in) :: kind       !< Extension block kind.
+   logical                          :: interrupts !< Result.
+   integer(I4P)                     :: s          !< Counter.
+
+   interrupts = .false.
+   do s=1, size(slots, kind=I4P)
+      if (.not. slots(s)%enabled) cycle
+      if (.not. allocated(slots(s)%ext)) cycle
+      interrupts = slots(s)%ext%interrupts_paragraph(kind)
+      if (interrupts) return
+   enddo
+   endfunction extension_interrupts
 
    function glued_html(w, doc, node) result(glued)
    !< Return true if a paragraph (or a setext heading) follows a definition on the next line and starts with raw HTML:

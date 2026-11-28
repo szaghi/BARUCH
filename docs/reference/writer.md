@@ -205,6 +205,11 @@ registration order, core kinds too; the first that handles an event writes it ([
 | a block of inline content | its lines, then the prefix (after the last line feed) of each line of the inline content | lines after it |
 | an inline node | written as it is, before the children | after the children |
 
+Between an open paragraph and an extension's block after it the writer puts a blank line, unless the block's
+extension says, by `interrupts_paragraph(kind)`, that the block written on the next line is read as itself (it
+interrupts a paragraph, or takes the paragraph's last lines as a table takes its header row): where a blank line would
+change the tree (two blocks of an item of a tight list) the block is then written on the next line.
+
 An extension's node that no enabled extension writes is written **transparently**: its children as if it were not
 there; a leaf's literal as text (a block one as a paragraph). Nothing is dropped silently.
 

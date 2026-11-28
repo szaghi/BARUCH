@@ -15,7 +15,8 @@ module baruch_extension
 !< - inlines: `inline_triggers` and `inline_start` (an inline construct opened by a byte), `delimiter_chars`,
 !<   `delimiter_run` and `delimiter_match` (runs of a character taking part in the delimiter algorithm, as `~~` does);
 !< - post-processing: `post_process`, once the whole document is parsed;
-!< - output: `write_html`, `write_markdown` and `walk_event`.
+!< - output: `write_html`, `write_markdown` and `walk_event`; `interrupts_paragraph` tells the writer whether a block of
+!<   a kind can follow a paragraph with no blank line between them.
 !<
 !< Two bindings have no default: `name` (the name the options enable and disable it by) and `write_markdown` (every
 !< extension can be written back as Markdown: settled design 6). The hooks receive the extension as `intent(in)`: a
@@ -73,6 +74,7 @@ type, abstract :: markdown_extension
       ! output
       procedure,                           pass(self)           :: write_html       !< A node as HTML, or not mine.
       procedure(write_markdown_interface), pass(self), deferred :: write_markdown   !< A node as Markdown.
+      procedure,                           pass(self)           :: interrupts_paragraph !< Follows a paragraph.
       procedure,                           pass(self)           :: walk_event       !< A node's walk event.
 endtype markdown_extension
 
@@ -417,6 +419,21 @@ contains
    associate(unused => [doc%root(), node, merge(1_I4P, 0_I4P, entering), stat, merge(1_I4P, 0_I4P, allocated(errmsg))])
    endassociate
    endsubroutine write_html
+
+   function interrupts_paragraph(self, kind) result(interrupts)
+   !< Return true if a block of one of the extension's kinds, written on the line after an open paragraph (no blank
+   !< line between them), is read back as that block: it interrupts a paragraph, or takes the paragraph's last lines as
+   !< a GFM table takes its header row and leaves the paragraph the others. The writer then writes it there where a
+   !< blank line would change the tree (between two blocks of an item of a tight list, which a blank line makes loose).
+   !< Default: false (a blank line separates it from a paragraph before it, wherever one may stand).
+   class(markdown_extension), intent(in) :: self       !< Extension.
+   integer(I4P),              intent(in) :: kind       !< One of the extension's block kinds.
+   logical                               :: interrupts !< Result.
+
+   interrupts = .false.
+   associate(unused => kind)
+   endassociate
+   endfunction interrupts_paragraph
 
    subroutine walk_event(self, doc, node, entering, event, handled)
    !< Say which walk event (`EVENT_*` of `baruch_walk`) a node of the extension is reported as: entering it,
