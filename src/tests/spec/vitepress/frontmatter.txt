@@ -1,0 +1,145 @@
+Front matter (BARUCH's fixtures)
+VitePress 1.6.4, @mdit-vue/plugin-frontmatter 2.1 (gray-matter); MIT (the reference)
+The examples' Markdown from VitePress's guide "Frontmatter" and gray-matter's delimiter rules.
+
+# Front matter
+
+The expected HTML of every example is the output of VitePress's own renderer (scripts/spec/vitepress_reference.mjs):
+the page without its front matter.
+
+```````````````````````````````` example
+---
+title: Docs with VitePress
+editLink: true
+---
+
+# {{ $frontmatter.title }}
+
+Guide content
+.
+<h1>{{ $frontmatter.title }}</h1>
+<p>Guide content</p>
+````````````````````````````````
+
+```````````````````````````````` example
+---
+layout: home
+
+hero:
+  name: BARUCH
+  tagline: Markdown in Fortran
+---
+.
+````````````````````````````````
+
+```````````````````````````````` example
+---
+---
+text
+.
+<p>text</p>
+````````````````````````````````
+
+```````````````````````````````` example
+---
+title: never closed
+author: nobody
+.
+````````````````````````````````
+
+```````````````````````````````` example
+ ---
+title: a
+---
+.
+<hr />
+<h2>title: a</h2>
+````````````````````````````````
+
+```````````````````````````````` example
+text
+---
+a: b
+---
+.
+<h2>text</h2>
+<h2>a: b</h2>
+````````````````````````````````
+
+```````````````````````````````` example
+---yaml
+title: x
+---
+body
+.
+<p>body</p>
+````````````````````````````````
+
+```````````````````````````````` example
+----
+x: 1
+----
+body
+.
+<hr />
+<h2>x: 1</h2>
+<p>body</p>
+````````````````````````````````
+
+```````````````````````````````` example
+
+---
+a: b
+---
+.
+<hr />
+<h2>a: b</h2>
+````````````````````````````````
+
+```````````````````````````````` example
+---
+a: b
+---
+---
+c
+.
+<hr />
+<p>c</p>
+````````````````````````````````
+
+```````````````````````````````` example
+--- 
+a: b
+--- 
+body
+.
+<p>body</p>
+````````````````````````````````
+
+```````````````````````````````` example
+---
+list:
+  - one
+  - two
+---
+- one
+- two
+.
+<ul>
+<li>one</li>
+<li>two</li>
+</ul>
+````````````````````````````````
+
+```````````````````````````````` example
+---
+title: a
+---
+---
+
+After a thematic break.
+.
+<hr />
+<p>After a thematic break.</p>
+````````````````````````````````
+

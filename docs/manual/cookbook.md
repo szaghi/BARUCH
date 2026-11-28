@@ -210,13 +210,21 @@ endprogram ranks_report
 
 Reference: [Streaming writer](/reference/stream), [Conventions](/guide/conventions#mpi-and-openmp-agnostic).
 
-## Planned
+## Read the title from the front matter
 
-::: info Planned
-The other recipes arrive with the step of the plan ([szaghi/BARUCH#1](https://github.com/szaghi/BARUCH/issues/1)) that
-makes them possible.
-:::
+A VitePress page starts with its front matter (`guide-page.md`): read its title. BARUCH keeps the front matter raw
+and parses no YAML ([front matter](/reference/vitepress#front-matter)): the block is the page's first, its literal the
+lines between the `---` delimiters, and a client reads the keys it needs.
 
-| Recipe | Plan step |
-|---|---|
-| Read the title from the front matter | 6.3 |
+<<< @/examples/snippets/frontmatter_title-read.f90
+
+<<< @/examples/output/frontmatter_title.ansi{ansi}
+
+- Without `vp_frontmatter_extension` the page is CommonMark: the first `---` is a thematic break and the keys a setext
+  heading.
+- A value spread over several lines (a YAML block scalar, a list) is the client's to read: the literal holds every
+  line as written.
+
+Reference: [VitePress](/reference/vitepress#front-matter). The whole program:
+
+<<< @/examples/snippets/frontmatter_title.f90

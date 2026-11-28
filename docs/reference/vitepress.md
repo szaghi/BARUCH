@@ -13,7 +13,7 @@ call options%parse(doc)
 ```
 
 ::: info Status (plan phase 6)
-Written: custom containers (step 6.1), math (6.2). Each extension is measured on fixtures whose HTML is VitePress's own
+Written: custom containers (step 6.1), math (6.2), front matter (6.3). Each extension is measured on fixtures whose HTML is VitePress's own
 ([Conformance](/reference/conformance#vitepress)).
 :::
 
@@ -21,6 +21,7 @@ Written: custom containers (step 6.1), math (6.2). Each extension is measured on
 |---|---|---|---|
 | `vp_container_extension` | `container` | `NODE_VP_CONTAINER` (1200), `NODE_VP_CONTAINER_TITLE` (1201) | 6.1 |
 | `vp_math_extension` | `math` | `NODE_VP_MATH_INLINE` (1210), `NODE_VP_MATH_DISPLAY` (1211) | 6.2 |
+| `vp_frontmatter_extension` | `frontmatter` | `NODE_VP_FRONTMATTER` (1220) | 6.3 |
 
 The VitePress extensions number their kinds from 1200 to 1299; a client's own extensions can take any other number from
 `NODE_EXTENSION_FIRST` (1000) up ([Kinds](/reference/extensions#kinds)). Their HTML is VitePress's where BARUCH can
@@ -118,3 +119,32 @@ content, escaped, between MathJax's delimiters, `<span class="math inline">\(...
 inline content; a display block in the source's form (one line, its content starting on the opening line, or between
 lines of `$$`). A `$` in text is escaped (`\$`): it is the extension's trigger, and the writer escapes every
 extension's trigger in text, so text never reads back as math.
+
+## Front matter
+
+VitePress's front matter (guide "Frontmatter": @mdit-vue's plugin, which reads it with gray-matter), kept raw and
+handed to the caller: BARUCH parses no YAML.
+
+```markdown
+---
+title: Docs with VitePress
+editLink: true
+---
+```
+
+- A document whose **first line** starts with `---` (not `----`) opens it; the rest of that line is its language
+  (`---yaml`, usually nothing). Anywhere else, `---` is CommonMark's (a thematic break, a setext underline).
+- It takes the lines up to the first that starts with `---`, or every line when none does (gray-matter reads such a
+  document as front matter only).
+
+| Node | Kind | Fields |
+|---|---|---|
+| front matter | `NODE_VP_FRONTMATTER` (1220), block leaf, the document's first child | `STRING_LITERAL`: the lines between the delimiters, each ended by a line feed; `STRING_VP_FRONTMATTER_LANGUAGE` (string slot 2): what follows the opening `---`; `STRING_VP_FRONTMATTER_CLOSING` (string slot 3): what follows the closing `---` on its line |
+
+No **HTML**: VitePress renders the page without it. The walk reports a block. **Written back** byte for byte. With the
+extension enabled, what would open a front matter on the first line of a document written back is written otherwise:
+a first thematic break after a blank line, a first paragraph's text starting with `---` escaped. The one difference
+from gray-matter: text after the closing `---` on its line (`---text`) starts the page's Markdown for gray-matter;
+BARUCH keeps it in the block (string slot 3).
+
+Reading a key: [Cookbook](/manual/cookbook#read-the-title-from-the-front-matter).

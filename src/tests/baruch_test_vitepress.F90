@@ -12,6 +12,10 @@ program baruch_test_vitepress
 !<
 !< Math (step 6.2): the inline and display nodes and their literals, an empty `$$` left as text, a `$` of text escaped
 !< when written, a display block built by hand written on lines of its own; round trips with the containers.
+!<
+!< Front matter (step 6.3): the block, its literal and the text around its delimiters; no HTML; written byte for byte;
+!< only on the first line; a first thematic break and a first text starting with `---` written so that they do not
+!< read back as front matter.
 use baruch
 use penf, only : I4P
 implicit none
@@ -22,6 +26,7 @@ integer              :: failures       !< Failed checks.
 failures = 0
 call test_container
 call test_math
+call test_frontmatter
 if (failures > 0) then
    print '(A,I0,A)', 'baruch_test_vitepress: ', failures, ' failure(s)'
    error stop 1
@@ -148,6 +153,37 @@ contains
                         'math: in containers, unclosed', 'math')
    endsubroutine test_math
 
+   subroutine test_frontmatter()
+   !< Front matter: the tree, the HTML, the Markdown written, round trips.
+   type(markdown_document)   :: doc      !< Document.
+   type(markdown_options)    :: options  !< Options: front matter.
+   integer(I4P)              :: fm       !< The front matter.
+   character(:), allocatable :: markdown !< Written.
+   character(:), allocatable :: html     !< Rendered.
+
+   call options%register(vp_frontmatter_extension())
+   call check(options%is_enabled('frontmatter'), 'frontmatter: registered as "frontmatter"')
+   call doc%load('---yaml'//LF//'title: A'//LF//LF//'b: 1'//LF//'--- '//LF//'# A'//LF)
+   call options%parse(doc)
+   fm = doc%first_child(doc%root())
+   call check(doc%node_kind(fm) == NODE_VP_FRONTMATTER .and. doc%literal(fm) == 'title: A'//LF//LF//'b: 1'//LF, &
+              'frontmatter: the block and its lines')
+   call check(doc%string_slot(fm, STRING_VP_FRONTMATTER_LANGUAGE) == 'yaml' .and. &
+              doc%string_slot(fm, STRING_VP_FRONTMATTER_CLOSING) == ' ', 'frontmatter: around the delimiters')
+   call check(doc%node_kind(doc%next_sibling(fm)) == NODE_HEADING, 'frontmatter: then the page')
+   call options%render_html(doc, html)
+   call check(html == '<h1>A</h1>'//LF, 'frontmatter: no HTML "'//html//'"')
+   call options%write_markdown(doc, markdown, canonical=.true.)
+   call check(markdown(1:28) == '---yaml'//LF//'title: A'//LF//LF//'b: 1'//LF//'--- '//LF, &
+              'frontmatter: written byte for byte "'//markdown//'"')
+   call doc%load('# A'//LF//LF//'---'//LF//'a: b'//LF//'---'//LF)
+   call options%parse(doc)
+   call check(doc%node_kind(doc%last_child(doc%root())) == NODE_HEADING, 'frontmatter: not past the first line')
+   call check_roundtrip(LF//'---'//LF//'a: b'//LF//'---'//LF, 'frontmatter: a first thematic break', 'frontmatter')
+   call check_roundtrip(BS//'---a'//LF//'b'//LF, 'frontmatter: a first text with ---', 'frontmatter')
+   call check_roundtrip('---'//LF//'x: 1'//LF, 'frontmatter: never closed', 'frontmatter')
+   endsubroutine test_frontmatter
+
    subroutine register(options, names)
    !< Register the extensions named in a comma-separated list.
    type(markdown_options), intent(inout) :: options !< Options.
@@ -155,6 +191,7 @@ contains
 
    if (index(','//names//',', ',container,') > 0) call options%register(vp_container_extension())
    if (index(','//names//',', ',math,') > 0) call options%register(vp_math_extension())
+   if (index(','//names//',', ',frontmatter,') > 0) call options%register(vp_frontmatter_extension())
    endsubroutine register
 
    subroutine check_roundtrip(markdown, what, names)

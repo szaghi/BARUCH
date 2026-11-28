@@ -31,7 +31,7 @@ step by step, is [szaghi/BARUCH#1](https://github.com/szaghi/BARUCH/issues/1).
   for the reports a program writes while it runs, flushed after each block (plan step 4.1).
 - **Extensions** (in progress, [GFM](/reference/gfm), [VitePress](/reference/vitepress)): the GitHub Flavored
   Markdown group (tables, strikethrough, task lists, extended autolinks, alerts and footnotes written, plan phase 5),
-  then the VitePress syntax (custom containers and math written, plan phase 6), all built through one public extension
+  then the VitePress syntax (custom containers, math and front matter written, plan phase 6), all built through one public extension
   interface. With every extension off, BARUCH is a CommonMark processor.
 
 The first clients are FIGURE (BARUCH replaces md4c, its last C Markdown

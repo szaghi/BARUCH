@@ -83,6 +83,8 @@ do while (a <= command_argument_count())
          call options%register(vp_container_extension(), stat=stat, errmsg=errmsg)
       case('math')
          call options%register(vp_math_extension(), stat=stat, errmsg=errmsg)
+      case('frontmatter')
+         call options%register(vp_frontmatter_extension(), stat=stat, errmsg=errmsg)
       case default
          call usage('unknown extension "'//arg//'"')
       endselect

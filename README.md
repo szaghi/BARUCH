@@ -26,8 +26,8 @@ BARUCH reads Markdown into a document tree and writes a tree back to Markdown:
   tree, though not necessarily the same bytes.
 - **Streaming writer**: Markdown emitted block by block, for reports produced while a program runs, with no tree.
 - **Hookable**: GitHub's extensions (tables, strikethrough, task lists, autolinks, alerts, footnotes: written, each
-  conforming to its cmark-gfm tests alone and with the others) and VitePress syntax (custom containers, math: written;
-  front matter, anchors, attributes, snippet imports: planned) as opt-in extensions, all through one public interface;
+  conforming to its cmark-gfm tests alone and with the others) and VitePress syntax (custom containers, math, front
+  matter: written; anchors, attributes, snippet imports: planned) as opt-in extensions, all through one public interface;
   the CommonMark core does not change when they are off.
 
 Text is handled with [StringiFor](https://github.com/szaghi/StringiFor) and kinds come from
