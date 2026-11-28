@@ -13,8 +13,11 @@ call options%parse(doc)
 ```
 
 ::: info Status (plan phase 6)
-Written: custom containers (step 6.1), math (6.2), front matter (6.3), heading anchors (6.4), attributes (6.5), snippet imports and includes (6.6), `[[toc]]` (6.7), fence titles (6.8). Each extension is measured on fixtures whose HTML is VitePress's own
-([Conformance](/reference/conformance#vitepress)).
+Written: custom containers (step 6.1), math (6.2), front matter (6.3), heading anchors (6.4), attributes (6.5),
+snippet imports and includes (6.6), `[[toc]]` (6.7), fence titles (6.8). Each extension is measured on fixtures whose
+HTML is VitePress's own ([Conformance](/reference/conformance#vitepress)); together, with the GFM ones, they
+round-trip every page of the owner's documentation, 1134 pages (plan gate G6,
+[the docs corpus](/reference/conformance#the-docs-corpus-plan-gate-g6)).
 :::
 
 | Type | Name | Kinds | Plan step |

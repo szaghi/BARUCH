@@ -74,6 +74,7 @@ The procedures are type-bound methods of these types.
 
 ## Elsewhere
 
-- [Conformance](/reference/conformance): the CommonMark 0.31.2 suite, how to run it, the current counts.
+- [Conformance](/reference/conformance): the CommonMark 0.31.2 suite, the GFM, VitePress and md4c suites, how to run
+  them, the current counts, and the round trip of the owner's documentation (the docs corpus).
 - [API](/api/): every module, type and procedure, generated from the sources by formal.
 - [Conventions](/guide/conventions): errors, input, the MPI/OpenMP-agnostic contract.

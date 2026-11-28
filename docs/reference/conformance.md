@@ -431,6 +431,52 @@ the committed files, pinned by their SHA-256 in `fixtures.py` as every suite's s
 The same counts with gfortran (`tests-gnu-debug`), nvfortran (`tests-nvf`) and ifx (`tests-intel-debug`), and
 CommonMark stays 652/652 (each suite enables its extension, the `commonmark` suite none).
 
+### All the extensions together
+
+`--extensions vitepress` stands for the eight VitePress extensions, as `gfm` for the six GFM ones; a list may hold both:
+
+```bash
+bash scripts/spec.sh --extensions gfm,vitepress commonmark gfm-table ... vp-container ... vp-fence-title
+bash scripts/spec.sh --extensions gfm,vitepress --roundtrip [--canonical] ...the same suites
+```
+
+| Suites, every GFM and VitePress extension enabled | HTML | Round trip, recorded | Round trip, canonical |
+|---|---|---|---|
+| the seven GFM and eight VitePress suites | **244**/244, each suite 100% | **244**/244 | **244**/244 |
+| `commonmark` | 645/652 | **652**/652 | **652**/652 |
+
+The seven CommonMark examples that differ: the five that the extended autolinks make links (602, 606, 608, 611, 612,
+as with the GFM extensions alone), and 96 and 98 (Setext headings), documents whose first line is `---`, which the
+front matter reads, as VitePress does.
+
+### The docs corpus (plan gate G6)
+
+The pages the owner writes: every hand-written Markdown page under `~/fortran/*/docs` (the directories
+`node_modules`, `dist`, `api`, `third_party` and `.vitepress` left out), parsed with every GFM and VitePress extension
+enabled, written back, parsed again and compared (`markdown_document%equal`):
+
+```bash
+bash scripts/corpus.sh --exclude adam ~/fortran                       # recorded style
+bash scripts/corpus.sh --exclude adam --canonical ~/fortran           # canonical style
+bash scripts/corpus.sh --exclude adam --mode tests-nvf ~/fortran      # nvfortran; tests-intel-debug for ifx
+```
+
+`scripts/corpus.sh` builds the conformance driver (`--mode`, into `build/corpus/MODE/`), lists the pages repository
+by repository (`--exclude NAME` leaves a repository out before anything under it is read), runs the driver's round
+trip over them (`build/corpus/out/`), and prints the differing pages with their first difference, the errors, the
+crashes (a driver that dies is run again page by page, so that each crash names its page) and the pages written
+back byte for byte. Its exit status is 0 when every page round-trips.
+
+| Corpus, 2026-11-28 | Pages | Round trip, recorded | Round trip, canonical | Crashes | Byte-identical, recorded | Byte-identical, canonical |
+|---|---|---|---|---|---|---|
+| `~/fortran`, 26 repositories (ADAM excluded: under test) | 1134 | **1134**/1134 | **1134**/1134 | 0 | 823/1134 (72.6%) | 531/1134 (46.8%) |
+
+The same counts with gfortran (`tests-gnu-debug`), nvfortran (`tests-nvf`) and ifx (`tests-intel-debug`). The grill
+counted 1233 pages, ADAM's included. The corpus found one defect, fixed before the gate: inline math with escaped
+pipes in a GFM table cell was written back with the pipes unescaped. A page not written back byte for byte differs in
+source syntax the tree does not keep (the writer's choices: blank lines, escapes, list markers' padding, table
+padding the parser completed), never in meaning.
+
 ## md4c underline
 
 The [underline](/reference/extensions#the-md4c-underline) of md4c's dialect is measured on md4c's own test file,

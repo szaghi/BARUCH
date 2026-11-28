@@ -43,7 +43,10 @@ and random trees, `bash scripts/fuzz.sh`), the streaming writer (`markdown_write
 while a program runs, flushed after each block), and the GFM extensions: tables, strikethrough, task lists, extended autolinks, GitHub alerts and footnotes
 (`gfm_*_extension`: the GFM spec's examples 8/8, 2/2, 2/2, 11/11, alerts 27/27, cmark-gfm's footnote tests 5/5,
 `bash scripts/spec.sh gfm-table gfm-strikethrough gfm-tasklist gfm-autolink gfm-alert gfm-footnote
-gfm-footnote-regression`). The plan is [#1](https://github.com/szaghi/BARUCH/issues/1).
+gfm-footnote-regression`), and the VitePress extensions: custom containers, math, front matter, heading anchors,
+attributes, snippet imports and includes, `[[toc]]`, fence titles (`vp_*_extension`, measured on fixtures whose HTML
+is VitePress's own; together with the GFM ones they round-trip the owner's 1134 documentation pages,
+`bash scripts/corpus.sh --exclude adam ~/fortran`). The plan is [#1](https://github.com/szaghi/BARUCH/issues/1).
 
 ## Quick start
 

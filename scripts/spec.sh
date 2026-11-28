@@ -27,8 +27,9 @@
 #                    "SUITE: P/T round trip (recorded|canonical) (E exact)" and "SUITE: byte-identical ...".
 #   --canonical      with --roundtrip: the writer ignores the recorded style (the canonical style).
 #   --extensions L   run every suite with the extensions of the comma-separated list L instead of its own (`gfm`: the
-#                    six GFM extensions, table,strikethrough,tasklist,autolink,alert,footnote): plan gate G5, the
-#                    extensions together.
+#                    six GFM extensions, table,strikethrough,tasklist,autolink,alert,footnote; `vitepress`: the eight
+#                    VitePress ones, container,math,frontmatter,anchor,attrs,import,toc,fence_title): plan gates G5 and
+#                    G6, the extensions together.
 #   -h, --help       this text.
 #
 # For each suite the driver (src/tests/spec/baruch_spec_driver.F90) gets one `--extension NAME` per extension of
@@ -116,9 +117,12 @@ for name in "${suites[@]}"; do
   done > "$work/list-$subdir.tsv"
   extension_opts=()
   list=${suite_ext[$name]}
-  if [[ -n "$override" ]]; then
-    list=$override
-    [[ "$list" == gfm ]] && list=table,strikethrough,tasklist,autolink,alert,footnote
+  if [[ -n "$override" ]]; then # the families' names stand for their extensions
+    list=,$override,
+    list=${list//,gfm,/,table,strikethrough,tasklist,autolink,alert,footnote,}
+    list=${list//,vitepress,/,container,math,frontmatter,anchor,attrs,import,toc,fence_title,}
+    list=${list#,}
+    list=${list%,}
   fi
   if [[ "$list" != - ]]; then
     IFS=, read -r -a exts <<< "$list"
