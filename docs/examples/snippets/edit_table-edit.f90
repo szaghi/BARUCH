@@ -2,7 +2,7 @@ call options%register(gfm_table_extension())
 call doc%load_file('results.md')
 call options%parse(doc)
 table = doc%first_child(doc%root())
-do while (doc%node_kind(table) /= NODE_GFM_TABLE)
+do while (table /= 0 .and. doc%node_kind(table) /= NODE_GFM_TABLE)
    table = doc%next_sibling(table)
 enddo
 row = doc%first_child(table) ! the row of "SOR (1.9)"
