@@ -64,4 +64,5 @@ In the order of the sidebar: the document first, then what reads it, what writes
 | [GFM](/reference/gfm) | tables, strikethrough, task lists, extended autolinks, alerts, footnotes |
 | [VitePress](/reference/vitepress) | containers, math, front matter, anchors, attributes, imports, `[[toc]]`, fence titles |
 | [Conformance](/reference/conformance) | the CommonMark, GFM, VitePress and md4c suites, the round trip, the docs corpus, pathological inputs, fuzzing |
+| [Performance](/reference/performance) | parse, render and write throughput against cmark, how it is measured, the baselines |
 | [API](/api/) | every module, type and procedure, generated from the sources by formal |

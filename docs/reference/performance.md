@@ -1,0 +1,90 @@
+# Performance
+
+How fast BARUCH parses, renders and writes, measured against [cmark](https://github.com/commonmark/cmark), the
+CommonMark reference implementation in C, on the same inputs and the same machine. There is no target: the numbers
+are a baseline, so that a later change can be compared with them (`--compare`). cmark is a local measuring aid, never
+a dependency and never run in CI.
+
+## Running the benchmark
+
+```bash
+# gfortran, nvfortran and ifx (each on PATH), and cmark
+bash scripts/bench.sh --cmark PATH
+# one compiler, no cmark unless it is on PATH
+bash scripts/bench.sh --mode tests-gnu
+# add a docs corpus, a repository left out
+bash scripts/bench.sh --docs ~/fortran --exclude NAME
+# store scripts/bench/baselines/DATE.tsv and DATE.md
+bash scripts/bench.sh --save
+# the results over a baseline
+bash scripts/bench.sh --compare scripts/bench/baselines/2026-11-28.tsv
+```
+
+`bench.sh --help` prints every option. The script builds the driver,
+[`src/tests/bench/baruch_bench.F90`](https://github.com/szaghi/BARUCH/blob/main/src/tests/bench/baruch_bench.F90),
+with each compiler's release test mode (`tests-gnu`, `tests-nvf`, `tests-intel`) into `build/bench/MODE/`. A baseline
+is never overwritten: a second one the same day is `DATE-2`. `DATE.tsv` holds the numbers; `DATE.md`, included below,
+is its tables (`bench.sh --table DATE.tsv`), where gfortran, nvfortran and ifx name the compiler BARUCH was built with.
+
+## What is measured
+
+| Measure | BARUCH | cmark |
+|---|---|---|
+| Parse | `markdown_document%load` of the bytes in memory, then `markdown_options%parse`: bytes to tree | no command |
+| Render | `render_html` of the parsed tree into a `character` | no command |
+| Write | `write_markdown` of the parsed tree into a `character` (recorded style) | no command |
+| Parse + render | the sum of the two | `cmark --unsafe FILE` |
+| Parse + write | the sum of the two | `cmark --to commonmark FILE` |
+
+- **Time.** Wall clock, best of 5 (`--repeat`). BARUCH's is taken inside the driver (`system_clock`, 64-bit counts),
+  the file already in memory. cmark's is the wall clock of its process minus that of cmark on an empty file (the
+  start of the process); its file read stays in, a few milliseconds per 10 MB from the page cache.
+- **Rate.** The input's bytes over the time, in MB/s with MB = 10⁶ bytes, for every column (the rendering and the
+  writing too are rated by the input they stand for, as cmark's own benchmark does).
+- **HTML = cmark.** Whether BARUCH's HTML is cmark's byte for byte: `yes`; `U+FFFD` when it is once each ill-formed
+  UTF-8 sequence of cmark's output is replaced as BARUCH replaces it on input ([Input](/reference/input)), cmark
+  passing such bytes through; `no` otherwise.
+
+## The corpora
+
+| Corpus | What | Size |
+|---|---|---|
+| `spec` | the CommonMark 0.31.2 specification, `spec.txt`, pinned by its SHA-256 (`src/tests/spec/commonmark-0.31.2/`) | 0.2 MB |
+| `generated` | a synthetic document, [`scripts/bench/generate.py`](https://github.com/szaghi/BARUCH/blob/main/scripts/bench/generate.py), seed 20261128: headings, paragraphs with every inline construct, nested lists and quotes, code, HTML blocks, reference definitions | 10 MB |
+| `docs` | with `--docs ROOT`: every hand-written page under `ROOT/*/docs` (as [`scripts/corpus.sh`](/reference/conformance#the-docs-corpus) lists them) concatenated into one document | a few MB |
+| `docs+ext` | the same document with the GFM and VitePress extensions enabled but `[[toc]]` | |
+
+The `docs+ext` row leaves `[[toc]]` out because in a concatenation each marker lists the headings of every page, an
+output no real page produces. Each corpus is parsed as one document; the baseline records its size and the first
+16 hex digits of its SHA-256, so two baselines are comparable when those agree (the docs corpus changes with the
+repositories it is made from).
+
+## The baseline
+
+<!--@include: ../../scripts/bench/baselines/2026-11-28.md-->
+
+## Reading the numbers
+
+What the 2026-11-28 baseline says, on a 13th-generation Intel Core i9 shared with other work (a second run fell
+within 5% on the 6 and 10 MB corpora, within 18% on the 0.2 MB specification, timed in milliseconds):
+
+- **cmark is faster.** On parse + render it runs 2.6 to 3.2 times faster than BARUCH built with gfortran, 3.5 to 4.0
+  times with ifx, 4.2 to 5.3 times with nvfortran; on parse + write 3.0 to 3.3, 4.1 to 4.4 and 5.9 to 6.5 times. A
+  C library tuned for over a decade against a Fortran one written for conformance first: the gap is the starting
+  point of the baseline, not a limit.
+- **The parse dominates the reading.** Rendering the tree runs at 80 to 180 MB/s, about three to four times the
+  parse (CommonMark alone).
+- **The writer is the slowest stage:** 12 to 47 MB/s (CommonMark alone). It escapes each text against the rules of every construct it
+  could be read back as, and keeps the recorded style ([Tree writer](/reference/writer)).
+- **gfortran builds the fastest BARUCH** on every stage and corpus; ifx comes next on the parse, the writing and
+  the combined rates, while nvfortran renders the generated document faster than ifx.
+- **The extensions cost** 2.1 to 2.3 times the parse and 3.3 to 5.1 times the rendering on the docs corpus,
+  depending on the compiler: their hooks are called at every line, every inline trigger and every node rendered
+  ([Extensions](/reference/extensions#the-hooks)).
+- **The HTML is cmark's.** On the specification and the generated document the bytes are equal; on the docs corpus
+  they are equal but for one page written in windows-1252, whose bytes cmark passes through and BARUCH replaces with
+  U+FFFD.
+
+The benchmark found one defect on its first run: `[[toc]]` built its HTML by concatenation, so its time grew as the
+square of the headings (2.9 s for the docs corpus with the toc extension, 0.06 s without it). It now writes into a
+buffer that doubles when full, linear in the headings, with the same bytes.

@@ -44,6 +44,7 @@ const docs = [
     { text: 'GFM',          link: '/reference/gfm' },
     { text: 'VitePress',    link: '/reference/vitepress' },
     { text: 'Conformance',  link: '/reference/conformance' },
+    { text: 'Performance',  link: '/reference/performance' },
     { text: 'API',          link: '/api/' },
   ] },
   { text: 'Project', items: [

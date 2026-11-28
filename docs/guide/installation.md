@@ -52,11 +52,12 @@ refreshed by `fobis fetch --update`.
 
 | Tool | Needed for |
 |---|---|
-| Python 3 | the conformance scripts (`scripts/spec.sh`, `scripts/corpus.sh`), the documentation's figures (`scripts/docs_infographics.py`, `scripts/docs_figures.py`, `scripts/ansi2svg.py`) |
+| Python 3 | the conformance scripts (`scripts/spec.sh`, `scripts/corpus.sh`), the benchmark (`scripts/bench.sh`), the documentation's figures (`scripts/docs_infographics.py`, `scripts/docs_figures.py`, `scripts/ansi2svg.py`) |
 | [Node.js](https://nodejs.org) and [formal](https://github.com/szaghi/formal) | building this documentation (`fobis rule --ex makedoc`: the API pages, then VitePress) |
 | pkg-config | compiling against an install of the installer |
+| [cmark](https://github.com/commonmark/cmark) | the benchmark's comparison ([Performance](/reference/performance)); built locally, never linked |
 
-No C compiler, no C library: BARUCH has no binding to anything.
+No C compiler, no C library: BARUCH has no binding to anything (cmark, above, is only a yardstick, run as a program).
 
 ## One-line installer
 

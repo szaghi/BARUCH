@@ -1,0 +1,27 @@
+# 2026-11-28
+# cpu: 13th Gen Intel(R) Core(TM) i9-13900KF
+# tests-gnu: GNU Fortran (GCC) 16.2.0
+# tests-nvf: nvfortran 26.9-0 64-bit target on x86-64 Linux -tp alderlake 
+# tests-intel: ifx (IFX) 2026.2.0 20261001
+# cmark: cmark 0.31.2 - CommonMark converter
+# spec: 205025 bytes, sha256 257c41ad946f7a14
+# generated: 10009780 bytes, sha256 903bb3011adc2f5f
+# docs: 6305912 bytes, sha256 18ba6b74f7e89135
+# docs: 1135 pages
+# repeat: best of 5; MB/s, MB = 10^6 bytes of input
+tool	corpus	bytes	parse	render	write	parse+render	parse+write	= cmark
+BARUCH tests-gnu	spec	205025	59.8	182.5	47.1	45.0	26.3	yes
+BARUCH tests-gnu	generated	10009780	35.4	127.1	25.2	27.7	14.7	yes
+BARUCH tests-gnu	docs	6305912	41.6	123.2	35.8	31.1	19.2	U+FFFD
+BARUCH tests-gnu	docs+ext	6305912	17.9	36.8	17.8	12.0	8.9	-
+BARUCH tests-nvf	spec	205025	34.8	137.6	20.7	27.8	13.0	yes
+BARUCH tests-nvf	generated	10009780	21.9	85.8	11.6	17.4	7.6	yes
+BARUCH tests-nvf	docs	6305912	23.7	100.3	17.3	19.2	10.0	U+FFFD
+BARUCH tests-nvf	docs+ext	6305912	11.1	19.6	8.5	7.1	4.8	-
+BARUCH tests-intel	spec	205025	45.4	155.4	29.7	35.2	18.0	yes
+BARUCH tests-intel	generated	10009780	27.9	79.5	18.9	20.7	11.3	yes
+BARUCH tests-intel	docs	6305912	32.9	105.9	25.3	25.1	14.3	U+FFFD
+BARUCH tests-intel	docs+ext	6305912	15.1	24.7	12.1	9.4	6.7	-
+cmark	spec	205025	-	-	-	131.5	78.0	-
+cmark	generated	10009780	-	-	-	72.9	49.2	-
+cmark	docs	6305912	-	-	-	100.9	58.9	-
