@@ -106,7 +106,8 @@ contains
       if (stat /= BARUCH_OK) return
       if (b > 0_I4P) then
          call doc%set_literal(text, s(1:b))
-         if (doc%span_first(text) > 0_I4P) call doc%set_span(text, doc%span_first(text), doc%span_first(text) + b - 1_I4P)
+         if (doc%span_first(text) > 0_I4P) &
+            call doc%set_span(text, doc%span_first(text), doc%span_first(text) + b - 1_I4P)
       else
          call doc%unlink(text, stat=stat, errmsg=errmsg)
          if (stat /= BARUCH_OK) return
@@ -242,7 +243,7 @@ contains
    integer                                :: i         !< Position.
    character                              :: c         !< Byte.
 
-   allocate(character(max(1, len(s))) :: names(len(s)), values(len(s)))
+   allocate(character(len(s) + 10) :: names(len(s)), values(len(s))) ! a key may be longer than the braces (`class`)
    n = 0_I4P
    key = ''
    value = ''

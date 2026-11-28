@@ -327,6 +327,12 @@ SUITES: dict[str, Suite] = {
         "4e939c94b9d5d8517d6803f11eb89fc78c76f89d32697336f62caff87271521e",
         "Heading anchors (BARUCH's fixtures, HTML by VitePress 1.6.4)",
     ),
+    "vp-attrs": vp_suite(
+        "vp-attrs",
+        ("attrs",),
+        "774e97bcabde99d1f775e9c24ed1e2445ad0fae5122626f8610048f7fbdc6c17",
+        "Attributes (BARUCH's fixtures, HTML by VitePress 1.6.4)",
+    ),
 }
 
 

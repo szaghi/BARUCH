@@ -19,6 +19,9 @@ program baruch_test_vitepress
 !<
 !< Heading anchors (step 6.4): the anchor node and the heading's `id` attribute, the text before it trimmed; the HTML;
 !< braces with more than an id left as text; an escaped brace written escaped; round trips.
+!<
+!< Attributes (step 6.5): the attributes node and the attributes of the element, block or item (classes joined); the
+!< HTML of an image with its alt text plain; with the anchors (the anchor first); escaped braces; round trips.
 use baruch
 use penf, only : I4P
 implicit none
@@ -31,6 +34,7 @@ call test_container
 call test_math
 call test_frontmatter
 call test_anchor
+call test_attrs
 if (failures > 0) then
    print '(A,I0,A)', 'baruch_test_vitepress: ', failures, ' failure(s)'
    error stop 1
@@ -216,6 +220,47 @@ contains
                         'container,anchor')
    endsubroutine test_anchor
 
+   subroutine test_attrs()
+   !< Attributes: the tree, the HTML, round trips.
+   type(markdown_document)   :: doc      !< Document.
+   type(markdown_options)    :: options  !< Options: attributes.
+   type(markdown_options)    :: both     !< Options: anchors, then attributes.
+   integer(I4P)              :: para     !< A paragraph.
+   integer(I4P)              :: img      !< An image.
+   integer(I4P)              :: item     !< A list item.
+   character(:), allocatable :: html     !< Rendered.
+
+   call options%register(vp_attrs_extension())
+   call check(options%is_enabled('attrs'), 'attrs: registered as "attrs"')
+   call doc%load('![A *b*](/f.svg "t"){.figure .wide width=300} after {#p}'//LF//LF//'- item {.li}'//LF)
+   call options%parse(doc)
+   para = doc%first_child(doc%root())
+   img = doc%first_child(para)
+   call check(doc%node_kind(img) == NODE_IMAGE .and. doc%attribute(img, 'class') == 'figure wide' .and. &
+              doc%attribute(img, 'width') == '300', 'attrs: the image''s attributes')
+   call check(doc%node_kind(doc%next_sibling(img)) == NODE_VP_ATTRS, 'attrs: the node after the image')
+   call check(doc%attribute(para, 'id') == 'p' .and. doc%node_kind(doc%last_child(para)) == NODE_VP_ATTRS, &
+              'attrs: the paragraph''s')
+   item = doc%first_child(doc%next_sibling(para))
+   call check(doc%attribute(item, 'class') == 'li' .and. doc%attributes_number(doc%first_child(item)) == 0, &
+              'attrs: the item''s, not its paragraph''s')
+   call options%render_html(doc, html)
+   call check(index(html, '<p id="p"><img src="/f.svg" alt="A b" title="t" class="figure wide" width="300" />'// &
+                    ' after</p>') == 1 .and. index(html, '<li class="li">item</li>') > 0, 'attrs: HTML "'//html//'"')
+   call both%register(vp_anchor_extension())
+   call both%register(vp_attrs_extension())
+   call doc%load('# A {#a}'//LF//'# B {#b .c}'//LF)
+   call both%parse(doc)
+   call check(doc%node_kind(doc%last_child(doc%first_child(doc%root()))) == NODE_VP_ANCHOR .and. &
+              doc%node_kind(doc%last_child(doc%last_child(doc%root()))) == NODE_VP_ATTRS, 'attrs: after the anchors')
+   call both%render_html(doc, html)
+   call check(html == '<h1 id="a">A</h1>'//LF//'<h1 id="b" class="c">B</h1>'//LF, 'attrs: with anchors "'//html//'"')
+   call check_roundtrip('*a*{.x}{#y} b'//BS//'{.c} `c` {.d}'//LF//LF//'x '//BS//'{.e}'//LF//LF//'- one {.o}'//LF// &
+                        '- two'//LF, 'attrs: forms', 'attrs')
+   call check_roundtrip('::: tip Box {.t}'//LF//'# H {#h .k}'//LF//'$m${.z}'//LF//':::'//LF, &
+                        'attrs: with the other extensions', 'container,math,anchor,attrs')
+   endsubroutine test_attrs
+
    subroutine register(options, names)
    !< Register the extensions named in a comma-separated list.
    type(markdown_options), intent(inout) :: options !< Options.
@@ -225,6 +270,7 @@ contains
    if (index(','//names//',', ',math,') > 0) call options%register(vp_math_extension())
    if (index(','//names//',', ',frontmatter,') > 0) call options%register(vp_frontmatter_extension())
    if (index(','//names//',', ',anchor,') > 0) call options%register(vp_anchor_extension())
+   if (index(','//names//',', ',attrs,') > 0) call options%register(vp_attrs_extension())
    endsubroutine register
 
    subroutine check_roundtrip(markdown, what, names)

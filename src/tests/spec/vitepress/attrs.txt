@@ -1,0 +1,298 @@
+Attributes (BARUCH's fixtures)
+VitePress 1.6.4 (markdown-it-attrs 4.3); MIT (the reference)
+The examples' Markdown from markdown-it-attrs's README and the owner's pages (figures, leads), plus the rules' edges.
+
+# Attributes
+
+The expected HTML of every example is the output of VitePress's own renderer (scripts/spec/vitepress_reference.mjs).
+
+```````````````````````````````` example
+![The cross product](/figures/cross.svg){.figure}
+.
+<p><img src="/figures/cross.svg" alt="The cross product" class="figure" /></p>
+````````````````````````````````
+
+```````````````````````````````` example
+A lead paragraph {.lead}
+.
+<p class="lead">A lead paragraph</p>
+````````````````````````````````
+
+```````````````````````````````` example
+para{.lead}
+.
+<p class="lead">para</p>
+````````````````````````````````
+
+```````````````````````````````` example
+*em*{.x} rest
+.
+<p><em class="x">em</em> rest</p>
+````````````````````````````````
+
+```````````````````````````````` example
+**strong**{#s} and `code`{.c}
+.
+<p><strong id="s">strong</strong> and <code class="c">code</code></p>
+````````````````````````````````
+
+```````````````````````````````` example
+[link](#u){target=_blank}
+.
+<p><a href="#u" target="_blank">link</a></p>
+````````````````````````````````
+
+```````````````````````````````` example
+text {key=value data-x="a b"}
+.
+<p key="value" data-x="a b">text</p>
+````````````````````````````````
+
+```````````````````````````````` example
+![a](/x.svg) {.figure}
+.
+<p class="figure"><img src="/x.svg" alt="a" /></p>
+````````````````````````````````
+
+```````````````````````````````` example
+a
+b {.c}
+.
+<p class="c">a
+b</p>
+````````````````````````````````
+
+```````````````````````````````` example
+text {.a} more
+.
+<p>text {.a} more</p>
+````````````````````````````````
+
+```````````````````````````````` example
+{.only}
+.
+<p class="only"></p>
+````````````````````````````````
+
+```````````````````````````````` example
+text {.a .b #i k=v}
+.
+<p class="a b" id="i" k="v">text</p>
+````````````````````````````````
+
+```````````````````````````````` example
+text { .spaced }
+.
+<p class="spaced">text</p>
+````````````````````````````````
+
+```````````````````````````````` example
+text {}
+.
+<p>text {}</p>
+````````````````````````````````
+
+```````````````````````````````` example
+text {.a}
+
+next
+.
+<p class="a">text</p>
+<p>next</p>
+````````````````````````````````
+
+```````````````````````````````` example
+- item {.li}
+.
+<ul>
+<li class="li">item</li>
+</ul>
+````````````````````````````````
+
+```````````````````````````````` example
+- a
+
+- item {.li}
+.
+<ul>
+<li>
+<p>a</p>
+</li>
+<li class="li">
+<p>item</p>
+</li>
+</ul>
+````````````````````````````````
+
+```````````````````````````````` example
+- a
+  - nested {.n}
+.
+<ul>
+<li>a
+<ul>
+<li class="n">nested</li>
+</ul>
+</li>
+</ul>
+````````````````````````````````
+
+```````````````````````````````` example
+a ![i](/y.png){.f} b
+.
+<p>a <img src="/y.png" alt="i" class="f" /> b</p>
+````````````````````````````````
+
+```````````````````````````````` example
+\{.esc} text {.x}
+.
+<p class="x">{.esc} text</p>
+````````````````````````````````
+
+```````````````````````````````` example
+text {.a
+.
+<p>text {.a</p>
+````````````````````````````````
+
+```````````````````````````````` example
+`code` {.c}
+.
+<p class="c"><code>code</code></p>
+````````````````````````````````
+
+```````````````````````````````` example
+text {#}
+.
+<p>text {#}</p>
+````````````````````````````````
+
+```````````````````````````````` example
+text {.}
+.
+<p>text {.}</p>
+````````````````````````````````
+
+```````````````````````````````` example
+text {=x}
+.
+<p>text</p>
+````````````````````````````````
+
+```````````````````````````````` example
+text {.a}{.b}
+.
+<p class="b">text {.a}</p>
+````````````````````````````````
+
+```````````````````````````````` example
+text {k="v" .c}
+.
+<p k="v" class="c">text</p>
+````````````````````````````````
+
+```````````````````````````````` example
+text {k=""}
+.
+<p k="">text</p>
+````````````````````````````````
+
+```````````````````````````````` example
+text {.a-b_c}
+.
+<p class="a-b_c">text</p>
+````````````````````````````````
+
+```````````````````````````````` example
+text **b** {.c}
+.
+<p class="c">text <strong>b</strong></p>
+````````````````````````````````
+
+```````````````````````````````` example
+[a](#u) {.c}
+.
+<p class="c"><a href="#u">a</a></p>
+````````````````````````````````
+
+```````````````````````````````` example
+# H {.c}
+.
+<h1 class="c">H</h1>
+````````````````````````````````
+
+```````````````````````````````` example
+> quote {.q}
+.
+<blockquote>
+<p class="q">quote</p>
+</blockquote>
+````````````````````````````````
+
+```````````````````````````````` example
+![a](/x.svg){.figure width="300"}
+.
+<p><img src="/x.svg" alt="a" class="figure" width="300" /></p>
+````````````````````````````````
+
+```````````````````````````````` example
+[![a](/i.svg)](#u){.c}
+.
+<p><a href="#u" class="c"><img src="/i.svg" alt="a" /></a></p>
+````````````````````````````````
+
+```````````````````````````````` example
+**a**{.b}{.c}
+.
+<p><strong class="b c">a</strong></p>
+````````````````````````````````
+
+```````````````````````````````` example
+text {.c}  
+.
+<p class="c">text</p>
+````````````````````````````````
+
+```````````````````````````````` example
+text {#a .b c=d e="f g" .h}
+.
+<p id="a" class="b h" c="d" e="f g">text</p>
+````````````````````````````````
+
+```````````````````````````````` example
+1. one {.o}
+.
+<ol>
+<li class="o">one</li>
+</ol>
+````````````````````````````````
+
+```````````````````````````````` example
+- *em*{.e}
+.
+<ul>
+<li><em class="e">em</em></li>
+</ul>
+````````````````````````````````
+
+```````````````````````````````` example
+*a {.c}*
+.
+<p><em>a {.c}</em></p>
+````````````````````````````````
+
+```````````````````````````````` example
+text\
+{.c}
+.
+<p class="c">text<br />
+</p>
+````````````````````````````````
+
+```````````````````````````````` example
+Setext {.s}
+---
+.
+<h2 class="s">Setext</h2>
+````````````````````````````````
+

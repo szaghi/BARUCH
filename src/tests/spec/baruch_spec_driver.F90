@@ -87,6 +87,8 @@ do while (a <= command_argument_count())
          call options%register(vp_frontmatter_extension(), stat=stat, errmsg=errmsg)
       case('anchor')
          call options%register(vp_anchor_extension(), stat=stat, errmsg=errmsg)
+      case('attrs')
+         call options%register(vp_attrs_extension(), stat=stat, errmsg=errmsg)
       case default
          call usage('unknown extension "'//arg//'"')
       endselect

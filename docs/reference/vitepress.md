@@ -13,7 +13,7 @@ call options%parse(doc)
 ```
 
 ::: info Status (plan phase 6)
-Written: custom containers (step 6.1), math (6.2), front matter (6.3), heading anchors (6.4). Each extension is measured on fixtures whose HTML is VitePress's own
+Written: custom containers (step 6.1), math (6.2), front matter (6.3), heading anchors (6.4), attributes (6.5). Each extension is measured on fixtures whose HTML is VitePress's own
 ([Conformance](/reference/conformance#vitepress)).
 :::
 
@@ -23,6 +23,7 @@ Written: custom containers (step 6.1), math (6.2), front matter (6.3), heading a
 | `vp_math_extension` | `math` | `NODE_VP_MATH_INLINE` (1210), `NODE_VP_MATH_DISPLAY` (1211) | 6.2 |
 | `vp_frontmatter_extension` | `frontmatter` | `NODE_VP_FRONTMATTER` (1220) | 6.3 |
 | `vp_anchor_extension` | `anchor` | `NODE_VP_ANCHOR` (1230) | 6.4 |
+| `vp_attrs_extension` | `attrs` | `NODE_VP_ATTRS` (1240) | 6.5 |
 
 The VitePress extensions number their kinds from 1200 to 1299; a client's own extensions can take any other number from
 `NODE_EXTENSION_FIRST` (1000) up ([Kinds](/reference/extensions#kinds)). Their HTML is VitePress's where BARUCH can
@@ -163,7 +164,7 @@ VitePress's custom anchors (guide "Markdown Extensions", Header Anchors; markdow
 - A heading, ATX or setext, whose text **ends** with `{#id}` gets that id: `#` and the id inside braces, spaces
   allowed around them (`{ #id }`), with or without a space before the braces (`Title{#id}`). Written so in the source:
   `\{#id}` is text. Braces anywhere else in the heading (`{#a} more`), or empty (`{#}`), are text; braces holding
-  more than an id are attributes (step 6.5). Of `{#a}{#b}`, the last braces count.
+  more than an id are [attributes](#attributes). Of `{#a}{#b}`, the last braces count.
 - BARUCH computes no automatic ids (VitePress slugifies every heading): a heading without braces has no id.
 
 | Node | Kind | Fields |
@@ -177,3 +178,39 @@ as an anchor (the source escaped its brace) is written with the brace escaped.
 
 One difference from markdown-it-attrs: a heading that is the first block of a list item (`- # Title {#id}`) gives its
 id to the list item there; BARUCH gives it to the heading, as VitePress's guide describes custom anchors.
+
+## Attributes
+
+markdown-it-attrs 4.3, always on in VitePress 1.6.4, as the owner's pages use it:
+
+```markdown
+![The cross product](/figures/cross.svg){.figure}
+
+A lead paragraph {.lead}
+
+*word*{.x} and [a link](#u){target=_blank}
+```
+
+- **Braces** hold `.class`, `#id`, `key=value` or `key="a value"`, separated by spaces (markdown-it-attrs's reader:
+  a key's disallowed bytes skipped, `..name` a `css-module`). They need a byte inside, two for `.x` and `#x`, and no
+  brace inside (`{}`, `{.}`, `{#}` are text), and must be written so in the source: `\{.x}` is text.
+- Braces **directly after** an emphasis, a strong emphasis, a code span, a link or an image give it their
+  attributes; several braces in a row all apply.
+- Braces **ending** a paragraph or a heading (with or without a space before them; of several, the last) give them to
+  it, or to the list item whose first block it is (as markdown-it-attrs does: `- item {.li}` is
+  `<li class="li">`). Braces elsewhere are text (`text {.a} more`).
+
+| Node | Kind | Fields |
+|---|---|---|
+| attributes | `NODE_VP_ATTRS` (1240), inline leaf: after the element, or the block's last child | `STRING_LITERAL`: the braces as written; integer slot 1: the spaces before them in the source |
+
+The element, block or item gets the **named attributes** (`doc%attribute(node, 'class')`; `class` values joined by
+spaces, another name set again replaced). **HTML**: that node's opening tag with its named attributes (an image's
+`<img>` written whole, its alt text plain); the attributes node writes nothing. The walk reports a span. **Written
+back** as the source wrote it; a text that would read as attributes (its source escaped the brace) is written with the
+brace escaped. With the [heading anchors](#heading-anchors) registered first, a heading's lone `{#id}` is theirs and
+these take the other braces; alone, these take `{#id}` too.
+
+Not covered (the owner's pages do not use them): attributes in table cells, after a fence's info string, on a line of
+their own after a block, and markdown-it-attrs's other quirks. An image's alt text with a code span keeps the code
+(cmark's plain text; markdown-it drops it).
