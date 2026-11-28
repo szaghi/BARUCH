@@ -128,13 +128,15 @@ contains
    integer(I4P)                             :: level    !< A heading's level.
    integer(I4P)                             :: open2    !< A level 2 item is open.
    logical                                  :: sub      !< Its nested list is open.
+   integer(I4P)                             :: used     !< Bytes of `html` written (it grows by doubling).
 
    html = ''
    handled = doc%node_kind(node) == NODE_VP_TOC
    associate(unused => [stat, merge(1_I4P, 0_I4P, allocated(errmsg))])
    endassociate
    if (.not. (handled .and. entering)) return
-   html = '<nav class="table-of-contents"><ul>'
+   used = 0_I4P
+   call put(html, used, '<nav class="table-of-contents"><ul>')
    open2 = 0_I4P
    sub = .false.
    n = doc%root()
@@ -144,24 +146,25 @@ contains
       if (doc%node_kind(n) /= NODE_HEADING) cycle
       level = doc%heading_level(n)
       if (level == 2_I4P) then
-         if (sub) html = html//'</ul>'
-         if (open2 /= 0_I4P) html = html//'</li>'
+         if (sub) call put(html, used, '</ul>')
+         if (open2 /= 0_I4P) call put(html, used, '</li>')
          sub = .false.
          open2 = n
-         html = html//'<li>'//link(doc, n)
+         call put(html, used, '<li>'//link(doc, n))
       elseif (level == 3_I4P) then
          if (open2 /= 0_I4P) then
-            if (.not. sub) html = html//'<ul>'
+            if (.not. sub) call put(html, used, '<ul>')
             sub = .true.
-            html = html//'<li>'//link(doc, n)//'</li>'
+            call put(html, used, '<li>'//link(doc, n)//'</li>')
          else
-            html = html//'<li>'//link(doc, n)//'</li>'
+            call put(html, used, '<li>'//link(doc, n)//'</li>')
          endif
       endif
    enddo
-   if (sub) html = html//'</ul>'
-   if (open2 /= 0_I4P) html = html//'</li>'
-   html = html//'</ul></nav>'//LF
+   if (sub) call put(html, used, '</ul>')
+   if (open2 /= 0_I4P) call put(html, used, '</li>')
+   call put(html, used, '</ul></nav>'//LF)
+   html = html(1:used)
    endsubroutine toc_write_html
 
    subroutine toc_write_markdown(self, doc, node, entering, markdown, handled, stat, errmsg)
@@ -201,6 +204,25 @@ contains
    endsubroutine toc_write_markdown
 
    ! private
+   subroutine put(buf, used, bytes)
+   !< Append bytes to `buf(1:used)`, the buffer doubled when full: a table of contents is as long as the document's
+   !< headings, and a concatenation per item would copy it once per heading.
+   character(:), allocatable, intent(inout) :: buf   !< Buffer, `buf(1:used)` written.
+   integer(I4P),              intent(inout) :: used  !< Bytes written.
+   character(*),              intent(in)    :: bytes !< Bytes.
+   character(:), allocatable                :: grown !< Grown buffer.
+   integer(I4P)                             :: need  !< Bytes needed.
+
+   need = used + len(bytes, kind=I4P)
+   if (need > len(buf, kind=I4P)) then
+      allocate(character(max(need, 2_I4P * len(buf, kind=I4P))) :: grown)
+      grown(1:used) = buf(1:used)
+      buf = grown ! not move_alloc: nvfortran 26.9 loses a deferred length through it (szaghi/BARUCH#2 B1)
+   endif
+   buf(used+1:need) = bytes
+   used = need
+   endsubroutine put
+
    function next_node(doc, n) result(next)
    !< The node after `n` in document order (preorder), 0 at the end.
    type(markdown_document), intent(in) :: doc  !< Document.
