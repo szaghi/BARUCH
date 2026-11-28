@@ -21,6 +21,11 @@ A file that cannot be read is a status, not a stop:
 
 <<< @/examples/output/read_encoding.ansi{ansi}
 
+<figure class="baruch-figure">
+  <img class="baruch-day" src="../examples/images/read_encoding-bytes.svg" alt="A line of the windows-1252 file byte by byte: declared, each byte becomes its character in UTF-8; undeclared, the non-UTF-8 bytes become U+FFFD">
+  <img class="baruch-night" src="../examples/images/read_encoding-bytes-dark.svg" alt="A line of the windows-1252 file byte by byte: declared, each byte becomes its character in UTF-8; undeclared, the non-UTF-8 bytes become U+FFFD">
+</figure>
+
 - A UTF-16 or UTF-32 file with a byte order mark needs no `encoding=`: the mark says it. A UTF-8 byte order mark is
   removed.
 - The line endings are kept as they are (a CRLF file stays CRLF); `line(i)`, `line_first(i)` and `line_last(i)` give
@@ -42,6 +47,11 @@ link or an image is a span, so its text is a second walk over its subtree (`top=
 <<< @/examples/snippets/list_links-text.f90
 
 <<< @/examples/output/list_links.ansi{ansi}
+
+<figure class="baruch-figure">
+  <img class="baruch-day" src="../examples/images/list_links-refs.svg" alt="page.md with its reference links joined to their definitions, the undefined ones crossed out">
+  <img class="baruch-night" src="../examples/images/list_links-refs-dark.svg" alt="page.md with its reference links joined to their definitions, the undefined ones crossed out">
+</figure>
 
 - The four forms are one kind: `[the paper][paper]` is `full`, `[latest release][]` `collapsed`, `[FAQ]` `shortcut`,
   the others `inline` or `autolink` (`SLOT_LINK_FORM`). The destination and the title come from the definition, which
@@ -66,6 +76,11 @@ back as it was, so the diff is the one line.
 
 <<< @/examples/output/edit_heading.ansi{ansi}
 
+<figure class="baruch-figure">
+  <img class="baruch-day" src="../examples/images/edit_heading-diff.svg" alt="guide.md written back after the heading edit: the one changed line">
+  <img class="baruch-night" src="../examples/images/edit_heading-diff-dark.svg" alt="guide.md written back after the heading edit: the one changed line">
+</figure>
+
 - The heading's text is the literal of its text node; a heading holding emphasis or code has more inline nodes (walk
   them, [Walk](/reference/walk)).
 - The setext underline stays as long as it was: any length underlines a heading. A text needing escapes gets them, and
@@ -86,6 +101,11 @@ the diff is the edited row and nothing else.
 <<< @/examples/snippets/edit_table-edit.f90
 
 <<< @/examples/output/edit_table.ansi{ansi}
+
+<figure class="baruch-figure">
+  <img class="baruch-day" src="../examples/images/edit_table-diff.svg" alt="results.md written back after the cell edit: the one changed row, its padding kept">
+  <img class="baruch-night" src="../examples/images/edit_table-diff-dark.svg" alt="results.md written back after the cell edit: the one changed row, its padding kept">
+</figure>
 
 - The cell's text is the literal of its text node: a cell holding emphasis, code or a link has more inline nodes.
 - The padding is the source's, not recomputed: a longer text pushes its row's pipes to the right (still a table), and
@@ -111,6 +131,11 @@ first, inside the cell.
 
 <<< @/examples/output/read_table.ansi{ansi}
 
+<figure class="baruch-figure">
+  <img class="baruch-day" src="../examples/images/read_table-arrays.svg" alt="The table of runs.md read into a character, an integer and a real array">
+  <img class="baruch-night" src="../examples/images/read_table-arrays-dark.svg" alt="The table of runs.md read into a character, an integer and a real array">
+</figure>
+
 - `SLOT_GFM_CELL_ALIGN` of each cell gives its column's alignment, `SLOT_GFM_ROW_HEADER` tells the header row.
 - Every row has as many cells as the header: a short row's last cells are empty (no child), a long row's extra cells
   are dropped by the parser.
@@ -134,6 +159,12 @@ program would:
 
 <<< @/examples/output/residual_table-file.ansi{ansi}
 
+<figure class="baruch-figure">
+  <img class="baruch-day" src="../examples/images/residual_table-stream.svg" alt="An animation of residuals.md as the program writes it, a row a step, the program reading the file after step 3">
+  <img class="baruch-night" src="../examples/images/residual_table-stream-dark.svg" alt="An animation of residuals.md as the program writes it, a row a step, the program reading the file after step 3">
+  <figcaption>The file on disk while the run goes (animated).</figcaption>
+</figure>
+
 - `widths` pads the cells so the columns line up in the file; without it the cells are written as they are (the table
   means the same).
 - A row is a `character` array variable, filled from the numbers of the step. Passing a constructor of function
@@ -152,6 +183,11 @@ Reference: [Streaming writer](/reference/stream). The whole program:
 Each rank of an MPI program writes its own report, and rank 0 a summary: BARUCH knows nothing of MPI (no MPI linked,
 no module state, units from `newunit=`), so a writer per rank is all it takes. The code is shown, not run (the
 examples have no MPI).
+
+<figure class="baruch-figure">
+  <img class="baruch-day" src="../examples/images/ranks_reports.svg" alt="Four ranks, each with its own writer and file; rank 0 also writes the summary">
+  <img class="baruch-night" src="../examples/images/ranks_reports-dark.svg" alt="Four ranks, each with its own writer and file; rank 0 also writes the summary">
+</figure>
 
 ```fortran
 program ranks_report
@@ -219,6 +255,11 @@ lines between the `---` delimiters, and a client reads the keys it needs.
 <<< @/examples/snippets/frontmatter_title-read.f90
 
 <<< @/examples/output/frontmatter_title.ansi{ansi}
+
+<figure class="baruch-figure">
+  <img class="baruch-day" src="../examples/images/frontmatter_title-page.svg" alt="guide-page.md: the front matter block and the heading, and what the recipe reads from each">
+  <img class="baruch-night" src="../examples/images/frontmatter_title-page-dark.svg" alt="guide-page.md: the front matter block and the heading, and what the recipe reads from each">
+</figure>
 
 - Without `vp_frontmatter_extension` the page is CommonMark: the first `---` is a thematic break and the keys a setext
   heading.

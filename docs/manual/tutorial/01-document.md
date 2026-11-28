@@ -54,6 +54,12 @@ stops a program.
 - `compact` is the one operation that renumbers: tombstones and dead strings go, the live nodes keep their order, and
   `map(old)` gives each old handle its new number.
 
+<figure class="baruch-figure">
+  <img class="baruch-day" src="../../examples/images/t01_document-edit.svg" alt="The tree of the chapter as built and after its edits: the item one unlinked, the item zero prepended">
+  <img class="baruch-night" src="../../examples/images/t01_document-edit-dark.svg" alt="The tree of the chapter as built and after its edits: the item one unlinked, the item zero prepended">
+  <figcaption>The two trees the program prints, compared: what the edits removed and added.</figcaption>
+</figure>
+
 ## Running it
 
 <<< @/examples/output/t01_document.ansi{ansi}

@@ -27,8 +27,14 @@ lists, code...: [chapter 3](./03-read)), so an extension can take syntax away fr
 <<< @/examples/snippets/t02_extension-type.f90
 
 Each binding overrides one **hook**. Every hook has a default meaning "not mine", so an extension writes only the ones
-its syntax needs: here nine of them, out of seventeen (the last two are for `%name%`, [below](#inline-syntax)). Two have no default: `name`, which the options find it by, and
+its syntax needs: here nine of them, out of nineteen (the last two are for `%name%`, [below](#inline-syntax)). Two have no default: `name`, which the options find it by, and
 `write_markdown`, because whatever an extension reads it must be able to write back.
+
+<figure class="baruch-figure">
+  <img class="baruch-day" src="../../examples/images/t02_extension-hooks.svg" alt="The hooks of markdown_extension by stage, the ones the percent and mark extensions override marked">
+  <img class="baruch-night" src="../../examples/images/t02_extension-hooks-dark.svg" alt="The hooks of markdown_extension by stage, the ones the percent and mark extensions override marked">
+  <figcaption>The hooks of <code>markdown_extension</code>, read from its source; the chapter's two extensions override the marked ones.</figcaption>
+</figure>
 
 ## Its name and its kind
 
@@ -92,6 +98,12 @@ the tree is reset to its root, the enabled extensions register their kinds, the 
 Disabling an extension keeps it registered; its syntax is then ordinary text:
 
 <<< @/examples/snippets/t02_extension-disable.f90
+
+<figure class="baruch-figure">
+  <img class="baruch-day" src="../../examples/images/t02_extension-disable.svg" alt="The document parsed with the percent extension enabled and disabled: the percent_block becomes part of the paragraph above">
+  <img class="baruch-night" src="../../examples/images/t02_extension-disable-dark.svg" alt="The document parsed with the percent extension enabled and disabled: the percent_block becomes part of the paragraph above">
+  <figcaption>The two trees the program prints, compared.</figcaption>
+</figure>
 
 ## The contract
 

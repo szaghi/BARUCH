@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="886" height="482" viewBox="0 0 886 482" role="img" aria-label="page.md with its reference links joined to the definitions that resolve them, the label matched whatever its case; the references with no definition stay text">
+<title>page.md with its reference links joined to the definitions that resolve them, the label matched whatever its case; the references with no definition stay text</title>
+<rect width="886" height="482" rx="14" fill="#eef4ec"/>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#46594b"/></marker></defs>
+<rect x="24" y="24" width="837.798" height="410" rx="10" fill="#f5f9f4" stroke="#d3e0cf" stroke-width="1.2"/>
+<text x="40" y="48" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" text-anchor="start" xml:space="preserve" font-weight="600" fill="#46594b">page.md: reference links and their definitions</text>
+<text x="44" y="74" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="11" text-anchor="start" xml:space="preserve" font-weight="400" fill="#14231a"># Release notes</text>
+<text x="44" y="98" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="11" text-anchor="start" xml:space="preserve" font-weight="400" fill="#14231a"></text>
+<text x="44" y="122" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="11" text-anchor="start" xml:space="preserve" font-weight="400" fill="#14231a">The solver is described in [the paper][paper] and on [the *project* site](https://example.org/solver "Home").</text>
+<text x="44" y="146" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="11" text-anchor="start" xml:space="preserve" font-weight="400" fill="#14231a">Download the [latest release][] or read the [FAQ].</text>
+<text x="44" y="170" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="11" text-anchor="start" xml:space="preserve" font-weight="400" fill="#14231a"></text>
+<text x="44" y="194" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="11" text-anchor="start" xml:space="preserve" font-weight="400" fill="#14231a">![Convergence of the residuals](img/residual.png "Residuals")</text>
+<text x="44" y="218" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="11" text-anchor="start" xml:space="preserve" font-weight="400" fill="#14231a"></text>
+<text x="44" y="242" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="11" text-anchor="start" xml:space="preserve" font-weight="400" fill="#14231a">Questions: &lt;help@example.org&gt;, or &lt;https://example.org/forum&gt;.</text>
+<text x="44" y="266" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="11" text-anchor="start" xml:space="preserve" font-weight="400" fill="#14231a"></text>
+<text x="44" y="290" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="11" text-anchor="start" xml:space="preserve" font-weight="400" fill="#14231a">A [link with an undefined label][nowhere] stays text, and so does [this].</text>
+<text x="44" y="314" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="11" text-anchor="start" xml:space="preserve" font-weight="400" fill="#14231a">[![build status](https://img.example/ci.svg)](https://ci.example/solver)</text>
+<text x="44" y="338" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="11" text-anchor="start" xml:space="preserve" font-weight="400" fill="#14231a"></text>
+<rect x="40" y="350" width="345.722" height="17" rx="4" fill="#d3e0cf" stroke="#1f8a3b" stroke-width="1.2"/>
+<text x="44" y="362" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="11" text-anchor="start" xml:space="preserve" font-weight="400" fill="#14231a">[paper]: https://doi.org/10.0000/solver "The paper"</text>
+<rect x="40" y="374" width="358.966" height="17" rx="4" fill="#d3e0cf" stroke="#1f8a3b" stroke-width="1.2"/>
+<text x="44" y="386" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="11" text-anchor="start" xml:space="preserve" font-weight="400" fill="#14231a">[Latest Release]: https://example.org/releases/latest</text>
+<rect x="40" y="398" width="272.88" height="17" rx="4" fill="#d3e0cf" stroke="#1f8a3b" stroke-width="1.2"/>
+<text x="44" y="410" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="11" text-anchor="start" xml:space="preserve" font-weight="400" fill="#14231a">[faq]: &lt;https://example.org/faq (draft)&gt;</text>
+<rect x="220.794" y="110" width="123.196" height="17" rx="4" fill="none" stroke="#187030" stroke-width="1.4"/>
+<path d="M335.99,127 V131 H789.798 V358.15 H389.722" fill="none" stroke="#187030" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="128.086" y="134" width="123.196" height="17" rx="4" fill="none" stroke="#187030" stroke-width="1.4"/>
+<path d="M243.282,151 V155 H805.798 V382.15 H402.966" fill="none" stroke="#187030" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="333.368" y="134" width="37.11" height="17" rx="4" fill="none" stroke="#187030" stroke-width="1.4"/>
+<path d="M362.478,151 V155 H821.798 V406.15 H316.88" fill="none" stroke="#187030" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="55.244" y="278" width="262.258" height="17" rx="4" fill="none" stroke="#46594b" stroke-width="1.2" stroke-dasharray="3 3"/>
+<line x1="57.244" y1="286.15" x2="315.502" y2="286.15" stroke="#46594b" stroke-width="1.1"/>
+<rect x="479.052" y="278" width="43.732" height="17" rx="4" fill="none" stroke="#46594b" stroke-width="1.2" stroke-dasharray="3 3"/>
+<line x1="481.052" y1="286.15" x2="520.784" y2="286.15" stroke="#46594b" stroke-width="1.1"/>
+<rect x="24" y="446" width="34" height="16" rx="4" fill="none" stroke="#187030" stroke-width="1.4"/>
+<text x="68" y="459" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" text-anchor="start" xml:space="preserve" font-weight="400" fill="#46594b">a reference resolved (full, collapsed, shortcut)</text>
+<rect x="404" y="446" width="34" height="16" rx="4" fill="#d3e0cf" stroke="#1f8a3b" stroke-width="1.2"/>
+<text x="448" y="459" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" text-anchor="start" xml:space="preserve" font-weight="400" fill="#46594b">a definition</text>
+<rect x="564" y="446" width="34" height="16" rx="4" fill="none" stroke="#46594b" stroke-width="1.2" stroke-dasharray="3 3"/>
+<text x="608" y="459" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" text-anchor="start" xml:space="preserve" font-weight="400" fill="#46594b">no definition: text</text>
+</svg>

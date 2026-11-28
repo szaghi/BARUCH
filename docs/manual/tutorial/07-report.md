@@ -52,6 +52,12 @@ the file; a container left open would be reported in `stat` (the file is complet
 
 ## Running it
 
+<figure class="baruch-figure">
+  <img class="baruch-day" src="../../examples/images/t07_report-stream.svg" alt="An animation of run-report.md as the program writes it, block by block, the table row by row">
+  <img class="baruch-night" src="../../examples/images/t07_report-stream-dark.svg" alt="An animation of run-report.md as the program writes it, block by block, the table row by row">
+  <figcaption>The report on disk while the program runs (animated): each block appears when the call that completes it returns.</figcaption>
+</figure>
+
 <<< @/examples/output/t07_report.ansi{ansi}
 
 The report:

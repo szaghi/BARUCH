@@ -27,7 +27,10 @@ fobis fetch && fobis build --mode static-gnu
 gfortran -Ilib/gnu/static/mod hello.f90 lib/gnu/static/libbaruch.a -o hello
 ```
 
-<<< @/examples/output/hello.ansi{ansi}
+<figure class="baruch-figure">
+  <img class="baruch-day" src="../examples/images/hello-session.svg" alt="A terminal session: the program hello typed and run, its HTML printed" style="width: auto; max-width: 100%">
+  <img class="baruch-night" src="../examples/images/hello-session-dark.svg" alt="A terminal session: the program hello typed and run, its HTML printed" style="width: auto; max-width: 100%">
+</figure>
 
 The program and its output come from `docs/examples/src/hello.f90`, built and run by `scripts/docs_examples.sh`: the
 examples of these pages are never pasted by hand. The README's quick start is the same program, copied into it by the
@@ -46,6 +49,14 @@ fobis rule --ex makecoverage-analysis   # what CI runs: coverage into docs/publi
 ## Documentation
 
 ```bash
-bash scripts/docs_examples.sh   # rebuild and rerun the examples: docs/examples/snippets and docs/examples/output
-fobis rule --ex makedoc         # the API pages (formal) and the site (VitePress) into docs/.vitepress/dist
+bash scripts/docs_examples.sh             # rebuild and rerun the examples: snippets, outputs, images
+python3 -I scripts/docs_infographics.py   # the infographics of the home page and of About
+fobis rule --ex makedoc                   # the API pages (formal) and the site (VitePress) into docs/.vitepress/dist
 ```
+
+An example program in `docs/examples/src` declares what the pages show of it with marker comments: `!run ID COMMAND`
+(a run, its output in `docs/examples/output/ID.ansi`), `!region NAME` ... `!endregion NAME` (a part of the program,
+`docs/examples/snippets/PROGRAM-NAME.f90`), `!image ID` (a run as the image of a terminal) and `!cast NAME ID ...` (runs
+as one animated terminal session, `docs/examples/images/NAME.svg`). The figures of the tutorial and the cookbook are
+drawn from the runs by `scripts/docs_figures.py`, which the same script calls; every image comes as `NAME.svg` for the
+light theme and `NAME-dark.svg` for the dark one, in the palette of `docs/brand/tokens.json`.

@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="665" viewBox="0 0 840 665" role="img" aria-label="guide.md written back in its recorded style after one heading's text changed: the diff is the one line">
+<title>guide.md written back in its recorded style after one heading's text changed: the diff is the one line</title>
+<rect width="840" height="665" rx="14" fill="#060c07"/>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#7fbf78"/></marker></defs>
+<rect x="24" y="24" width="792" height="569.2" rx="10" fill="#0c140d" stroke="#18281a" stroke-width="1.2"/>
+<text x="40" y="48" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" text-anchor="start" xml:space="preserve" font-weight="600" fill="#7fbf78">guide.md written back after the edit: the whole diff</text>
+<text x="54" y="71.8" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12" text-anchor="start" xml:space="preserve" font-weight="400" fill="#b8f5b0">Solver guide</text>
+<text x="54" y="88.84" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12" text-anchor="start" xml:space="preserve" font-weight="400" fill="#b8f5b0">============</text>
+<text x="54" y="105.88" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12" text-anchor="start" xml:space="preserve" font-weight="400" fill="#b8f5b0"></text>
+<text x="54" y="122.92" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12" text-anchor="start" xml:space="preserve" font-weight="400" fill="#b8f5b0">The solver reads `solver.ini` and writes a report: see the [manual][] and</text>
+<text x="54" y="139.96" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12" text-anchor="start" xml:space="preserve" font-weight="400" fill="#b8f5b0">the [issue tracker](https://github.com/szaghi/BARUCH/issues "Issues").</text>
+<text x="54" y="157" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12" text-anchor="start" xml:space="preserve" font-weight="400" fill="#b8f5b0"></text>
+<rect x="30" y="160.84" width="780" height="17.04" rx="4" fill="#060c07"/>
+<text x="37" y="174.04" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12" text-anchor="start" xml:space="preserve" font-weight="700" fill="#7fbf78">−</text>
+<text x="54" y="174.04" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12" text-anchor="start" xml:space="preserve" font-weight="400" fill="#7fbf78">Running</text>
+<line x1="54" y1="169.84" x2="104.568" y2="169.84" stroke="#7fbf78" stroke-width="1.1"/>
+<rect x="30" y="177.88" width="780" height="17.04" rx="4" fill="#18281a"/>
+<text x="37" y="191.08" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12" text-anchor="start" xml:space="preserve" font-weight="700" fill="#6dff92">+</text>
+<text x="54" y="191.08" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12" text-anchor="start" xml:space="preserve" font-weight="600" fill="#6dff92">Running the solver</text>
+<text x="54" y="208.12" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12" text-anchor="start" xml:space="preserve" font-weight="400" fill="#b8f5b0">-------</text>
+<text x="54" y="225.16" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12" text-anchor="start" xml:space="preserve" font-weight="400" fill="#b8f5b0"></text>
+<text x="54" y="242.2" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12" text-anchor="start" xml:space="preserve" font-weight="400" fill="#b8f5b0">+ build it:   `fobis build --mode static-gnu`</text>
+<text x="54" y="259.24" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12" text-anchor="start" xml:space="preserve" font-weight="400" fill="#b8f5b0">+ run it with __two__ ranks</text>
+<text x="54" y="276.28" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12" text-anchor="start" xml:space="preserve" font-weight="400" fill="#b8f5b0">+ read the report</text>
+<text x="54" y="293.32" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12" text-anchor="start" xml:space="preserve" font-weight="400" fill="#b8f5b0"></text>
+<text x="54" y="310.36" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12" text-anchor="start" xml:space="preserve" font-weight="400" fill="#b8f5b0">1)  Prepare the mesh.</text>
+<text x="54" y="327.4" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12" text-anchor="start" xml:space="preserve" font-weight="400" fill="#b8f5b0">2)  Start the run.</text>
+<text x="54" y="344.44" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12" text-anchor="start" xml:space="preserve" font-weight="400" fill="#b8f5b0"></text>
+<text x="54" y="361.48" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12" text-anchor="start" xml:space="preserve" font-weight="400" fill="#b8f5b0">~~~ bash</text>
+<text x="54" y="378.52" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12" text-anchor="start" xml:space="preserve" font-weight="400" fill="#b8f5b0">mpirun -np 2 ./solver solver.ini</text>
+<text x="54" y="395.56" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12" text-anchor="start" xml:space="preserve" font-weight="400" fill="#b8f5b0">~~~</text>
+<text x="54" y="412.6" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12" text-anchor="start" xml:space="preserve" font-weight="400" fill="#b8f5b0"></text>
+<text x="54" y="429.64" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12" text-anchor="start" xml:space="preserve" font-weight="400" fill="#b8f5b0">___</text>
+<text x="54" y="446.68" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12" text-anchor="start" xml:space="preserve" font-weight="400" fill="#b8f5b0"></text>
+<text x="54" y="463.72" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12" text-anchor="start" xml:space="preserve" font-weight="400" fill="#b8f5b0">Results</text>
+<text x="54" y="480.76" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12" text-anchor="start" xml:space="preserve" font-weight="400" fill="#b8f5b0">-------</text>
+<text x="54" y="497.8" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12" text-anchor="start" xml:space="preserve" font-weight="400" fill="#b8f5b0"></text>
+<text x="54" y="514.84" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12" text-anchor="start" xml:space="preserve" font-weight="400" fill="#b8f5b0">The residual drops below 1e-8 after *about* 400 steps.</text>
+<text x="54" y="531.88" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12" text-anchor="start" xml:space="preserve" font-weight="400" fill="#b8f5b0"></text>
+<text x="54" y="548.92" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12" text-anchor="start" xml:space="preserve" font-weight="400" fill="#b8f5b0"></text>
+<text x="54" y="565.96" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12" text-anchor="start" xml:space="preserve" font-weight="400" fill="#b8f5b0">[manual]: https://example.org/manual</text>
+<text x="24" y="619.2" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" text-anchor="start" xml:space="preserve"><tspan fill="#7fbf78" font-weight="700">−</tspan><tspan fill="#7fbf78" font-weight="400"> the line in the page     </tspan><tspan fill="#6dff92" font-weight="700">+</tspan><tspan fill="#7fbf78" font-weight="400"> the line written back     </tspan></text>
+<text x="24" y="641.2" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" text-anchor="start" xml:space="preserve" font-weight="400" fill="#7fbf78">Every other line comes back as the author wrote it: setext headings, + bullets, 1) with two spaces, the ~~~ fence, ___.</text>
+</svg>

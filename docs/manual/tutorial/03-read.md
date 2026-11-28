@@ -34,6 +34,12 @@ The tree is printed as in chapter 1, by following its links, with what each kind
 
 <<< @/examples/output/t03_read.ansi{ansi}
 
+<figure class="baruch-figure">
+  <img class="baruch-day" src="../../examples/images/t03_read-blocks.svg" alt="The block structure of report.md as nested boxes: containers holding blocks, leaf blocks holding inline content">
+  <img class="baruch-night" src="../../examples/images/t03_read-blocks-dark.svg" alt="The block structure of report.md as nested boxes: containers holding blocks, leaf blocks holding inline content">
+  <figcaption>The same tree as nested blocks: the containers (dashed) hold blocks, the leaves hold the inline content.</figcaption>
+</figure>
+
 What the tree shows:
 
 - `# Field report #` is a level-1 ATX heading with one closing `#`, which is not part of its text; `Results` over

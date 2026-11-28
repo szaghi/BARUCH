@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="318" viewBox="0 0 840 318" role="img" aria-label="guide-page.md: the front matter, one raw block whose literal is the lines between the --- delimiters, the title read from it; the first heading, a block of its own">
+<title>guide-page.md: the front matter, one raw block whose literal is the lines between the --- delimiters, the title read from it; the first heading, a block of its own</title>
+<rect width="840" height="318" rx="14" fill="#060c07"/>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#7fbf78"/></marker></defs>
+<rect x="24" y="24" width="481.4" height="217.75" rx="10" fill="#0c140d" stroke="#18281a" stroke-width="1.2"/>
+<text x="40" y="48" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" text-anchor="start" xml:space="preserve" font-weight="600" fill="#7fbf78">guide-page.md</text>
+<rect x="30" y="58.125" width="469.4" height="17.75" rx="4" fill="#18281a"/>
+<text x="37" y="71.875" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12.5" text-anchor="start" xml:space="preserve" font-weight="700" fill="#6dff92">›</text>
+<text x="54" y="71.875" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12.5" text-anchor="start" xml:space="preserve" font-weight="400" fill="#b8f5b0">---</text>
+<rect x="30" y="75.875" width="469.4" height="17.75" rx="4" fill="#18281a"/>
+<text x="37" y="89.625" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12.5" text-anchor="start" xml:space="preserve" font-weight="700" fill="#6dff92">›</text>
+<text x="54" y="89.625" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12.5" text-anchor="start" xml:space="preserve" font-weight="400" fill="#b8f5b0">title: Getting started</text>
+<rect x="30" y="93.625" width="469.4" height="17.75" rx="4" fill="#18281a"/>
+<text x="37" y="107.375" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12.5" text-anchor="start" xml:space="preserve" font-weight="700" fill="#6dff92">›</text>
+<text x="54" y="107.375" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12.5" text-anchor="start" xml:space="preserve" font-weight="400" fill="#b8f5b0">description: Install BARUCH and parse a first document</text>
+<rect x="30" y="111.375" width="469.4" height="17.75" rx="4" fill="#18281a"/>
+<text x="37" y="125.125" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12.5" text-anchor="start" xml:space="preserve" font-weight="700" fill="#6dff92">›</text>
+<text x="54" y="125.125" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12.5" text-anchor="start" xml:space="preserve" font-weight="400" fill="#b8f5b0">outline: deep</text>
+<rect x="30" y="129.125" width="469.4" height="17.75" rx="4" fill="#18281a"/>
+<text x="37" y="142.875" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12.5" text-anchor="start" xml:space="preserve" font-weight="700" fill="#6dff92">›</text>
+<text x="54" y="142.875" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12.5" text-anchor="start" xml:space="preserve" font-weight="400" fill="#b8f5b0">---</text>
+<text x="54" y="160.625" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12.5" text-anchor="start" xml:space="preserve" font-weight="400" fill="#b8f5b0"></text>
+<rect x="30" y="164.625" width="469.4" height="17.75" rx="4" fill="#18281a"/>
+<text x="37" y="178.375" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12.5" text-anchor="start" xml:space="preserve" font-weight="700" fill="#6dff92">›</text>
+<text x="54" y="178.375" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12.5" text-anchor="start" xml:space="preserve" font-weight="400" fill="#b8f5b0"># Getting started</text>
+<text x="54" y="196.125" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12.5" text-anchor="start" xml:space="preserve" font-weight="400" fill="#b8f5b0"></text>
+<text x="54" y="213.875" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12.5" text-anchor="start" xml:space="preserve" font-weight="400" fill="#b8f5b0">Fetch the dependencies, build the library, parse a page.</text>
+<rect x="575.4" y="44" width="240.6" height="92" rx="10" fill="#0c140d" stroke="#6dff92" stroke-width="1.3"/>
+<text x="589.4" y="68" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="13" text-anchor="start" xml:space="preserve"><tspan fill="#7fbf78" font-weight="400">title:</tspan><tspan fill="#6dff92" font-weight="700">   Getting started</tspan></text>
+<text x="589.4" y="90" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" text-anchor="start" xml:space="preserve" font-weight="400" fill="#7fbf78">vp_frontmatter_extension: the</text>
+<text x="589.4" y="107" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" text-anchor="start" xml:space="preserve" font-weight="400" fill="#7fbf78">block's literal, the key the client</text>
+<text x="589.4" y="124" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" text-anchor="start" xml:space="preserve" font-weight="400" fill="#7fbf78">reads</text>
+<path d="M509.4,84 C545.4,84 535.4,90 570.4,90" fill="none" stroke="#7fbf78" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="575.4" y="154" width="240.6" height="92" rx="10" fill="#0c140d" stroke="#18281a" stroke-width="1.3"/>
+<text x="589.4" y="178" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="13" text-anchor="start" xml:space="preserve"><tspan fill="#7fbf78" font-weight="400">heading:</tspan><tspan fill="#6dff92" font-weight="700"> Getting started</tspan></text>
+<text x="589.4" y="200" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" text-anchor="start" xml:space="preserve" font-weight="400" fill="#7fbf78">the first heading: its text node's</text>
+<text x="589.4" y="217" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" text-anchor="start" xml:space="preserve" font-weight="400" fill="#7fbf78">literal</text>
+<path d="M509.4,172.75 C545.4,172.75 535.4,200 570.4,200" fill="none" stroke="#7fbf78" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="24" y="294" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" text-anchor="start" xml:space="preserve" font-weight="400" fill="#7fbf78">BARUCH parses no YAML: the block keeps its lines as written, and the client reads the keys it needs.</text>
+</svg>

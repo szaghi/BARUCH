@@ -39,6 +39,12 @@ the walk is over).
   `#` included.
 - No recursion: the walk follows the tree's links, and a 10^5-deep nesting walks like a flat list.
 
+<figure class="baruch-figure">
+  <img class="baruch-day" src="../../examples/images/t04_render-walk.svg" alt="An animation of the walk over report.md: each event highlights its node on the tree, the counts grow to 20, 20 and 14">
+  <img class="baruch-night" src="../../examples/images/t04_render-walk-dark.svg" alt="An animation of the walk over report.md: each event highlights its node on the tree, the counts grow to 20, 20 and 14">
+  <figcaption>The walk over <code>report.md</code>, event by event (animated): it ends on the counts the program prints.</figcaption>
+</figure>
+
 ## Running it
 
 <<< @/examples/output/t04_render.ansi{ansi}

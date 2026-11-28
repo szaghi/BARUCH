@@ -1,4 +1,5 @@
 !run hello hello
+!cast hello-session hello
 program hello
 !< Quick start: a Markdown text read into a document and written back as HTML.
 use baruch

@@ -52,7 +52,7 @@ refreshed by `fobis fetch --update`.
 
 | Tool | Needed for |
 |---|---|
-| Python 3 | the conformance scripts (`scripts/spec.sh`, `scripts/corpus.sh`), the documentation's figures (`scripts/docs_infographics.py`) |
+| Python 3 | the conformance scripts (`scripts/spec.sh`, `scripts/corpus.sh`), the documentation's figures (`scripts/docs_infographics.py`, `scripts/docs_figures.py`, `scripts/ansi2svg.py`) |
 | [Node.js](https://nodejs.org) and [formal](https://github.com/szaghi/formal) | building this documentation (`fobis rule --ex makedoc`: the API pages, then VitePress) |
 | pkg-config | compiling against an install of the installer |
 

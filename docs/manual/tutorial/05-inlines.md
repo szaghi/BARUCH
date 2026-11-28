@@ -35,6 +35,12 @@ raw HTML, the `destination` (and `title`) of a link or an image, the character o
 
 <<< @/examples/output/t05_inlines.ansi{ansi}
 
+<figure class="baruch-figure">
+  <img class="baruch-day" src="../../examples/images/t05_inlines-spans.svg" alt="The inline nodes of two paragraphs, each a bracket under its bytes in the source">
+  <img class="baruch-night" src="../../examples/images/t05_inlines-spans-dark.svg" alt="The inline nodes of two paragraphs, each a bracket under its bytes in the source">
+  <figcaption>Two paragraphs of the run, each inline node a bracket under its bytes: the spans the program prints.</figcaption>
+</figure>
+
 What the tree shows:
 
 - **Text is merged.** Consecutive text is one node: `` Not code: `dt`, not a tag: 3 < 4 © `` is one text, though it

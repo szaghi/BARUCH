@@ -43,6 +43,12 @@ style (the `*` bullet, tight) and the canonical rest.
 
 <<< @/examples/output/t06_write.ansi{ansi}
 
+<figure class="baruch-figure">
+  <img class="baruch-day" src="../../examples/images/t06_write-styles.svg" alt="The edited document in the recorded and in the canonical style, the differing lines banded, the edited ones marked">
+  <img class="baruch-night" src="../../examples/images/t06_write-styles-dark.svg" alt="The edited document in the recorded and in the canonical style, the differing lines banded, the edited ones marked">
+  <figcaption>The two outputs of the run, line by line.</figcaption>
+</figure>
+
 What the output shows:
 
 - **Only the edits change.** In the recorded style the heading keeps its underline (`============`, as long as it
