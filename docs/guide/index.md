@@ -11,8 +11,8 @@ block parser, which records the source style and calls the extensions' block hoo
 the inline parser ([reference](/reference/inlines), [links](/reference/links)), the HTML renderer
 ([reference](/reference/html)) and the event walk ([reference](/reference/walk)), and the conformance harness that
 runs the 652 CommonMark examples, all passing ([reference](/reference/conformance)), and the tree writer, whose output
-reads back to the same tree on all 652 ([reference](/reference/writer)); the streaming writer is not written yet. This
-page
+reads back to the same tree on all 652 ([reference](/reference/writer)), and the streaming writer, which writes a
+report block by block while a program runs ([reference](/reference/stream)). This page
 states the design the code is being written to: everything below is **planned** unless it says otherwise. The plan,
 step by step, is [szaghi/BARUCH#1](https://github.com/szaghi/BARUCH/issues/1).
 :::
@@ -27,8 +27,8 @@ step by step, is [szaghi/BARUCH#1](https://github.com/szaghi/BARUCH/issues/1).
 - **Tree writer** (written, [Writer](/reference/writer)): the tree back to Markdown, in the style it was read in or in a
   canonical one. The round trip is semantic: re-reading what BARUCH writes gives the same tree, not necessarily the
   same bytes (652/652 in both styles at plan step 3.2).
-- **Streaming writer** (planned): Markdown written block by block, with no tree, for the reports a program writes
-  while it runs.
+- **Streaming writer** (written, [Streaming writer](/reference/stream)): Markdown written block by block, with no tree,
+  for the reports a program writes while it runs, flushed after each block (plan step 4.1).
 - **Extensions** (planned): the GitHub Flavored Markdown group, then the VitePress syntax, all built through one public
   extension interface. With every extension off, BARUCH is a CommonMark processor.
 

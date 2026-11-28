@@ -10,24 +10,27 @@ reads back to the same tree** ([Equality](/reference/equality)), not necessarily
 call options%write_markdown(doc, markdown)                    ! the recorded style
 call options%write_markdown(doc, markdown, canonical=.true.)  ! the canonical style
 call options%write_markdown_file(doc, 'out.md', stat=stat, errmsg=errmsg)
+call options%write_markdown(doc, markdown, crlf=.true.)       ! CRLF line endings
 ```
 
 ## The methods
 
 | Method | |
 |---|---|
-| `write_markdown(doc, markdown, canonical, stat, errmsg)` | into a `character(:), allocatable` or a StringiFor `string` |
-| `write_markdown(doc, unit, canonical, stat, errmsg)` | into a unit the caller opened for writing: one record per line (formatted), the bytes (unformatted stream) |
-| `write_markdown_file(doc, path, canonical, stat, errmsg)` | into a file, created or replaced, byte for byte |
+| `write_markdown(doc, markdown, canonical, crlf, stat, errmsg)` | into a `character(:), allocatable` or a StringiFor `string` |
+| `write_markdown(doc, unit, canonical, crlf, stat, errmsg)` | into a unit the caller opened for writing: one record per line (formatted), the bytes (unformatted stream) |
+| `write_markdown_file(doc, path, canonical, crlf, stat, errmsg)` | into a file, created or replaced, byte for byte |
 
 | Argument | | |
 |---|---|---|
 | `doc` | `in` | the document: parsed, built by hand, or edited |
 | `canonical` | `in`, optional | `.true.`: ignore the recorded style (default `.false.`) |
+| `crlf` | `in`, optional | `.true.`: CRLF line endings (default `.false.`: LF); a formatted unit's records then end with a carriage return |
 | `stat`, `errmsg` | `out`, optional | [Conventions](/guide/conventions); `BARUCH_ERR_IO` for a unit or a file that cannot take the text, an extension's own status when its `write_markdown` hook fails (the message names the extension; the output holds what was written before it) |
 
 The sinks are those of [`render_html`](/reference/html): a unit that is not open, open for reading only, or unformatted
-but not stream gives `BARUCH_ERR_IO`. Line endings are LF. An empty document (never initialised) writes nothing.
+but not stream gives `BARUCH_ERR_IO`. Line endings are LF, or CRLF with `crlf`. An empty document (never initialised)
+writes nothing. A report written while a program runs, with no tree, is the [streaming writer](/reference/stream)'s.
 
 ## The recorded style
 
@@ -150,10 +153,13 @@ written; if none does (a tree with no Markdown, or one past the bounded search: 
 pairs, no pairs past 32 emphases), the first choice is. A paragraph with no failing emphasis is written
 once; the search is for the rare ones, and found by the fuzzer ([Conformance](/reference/conformance#fuzzing)).
 
-`escape_markdown(text, line_start, first_line)` (module `baruch_writer`) is the text rule for a text whose neighbours
-are unknown, the most cautious reading of each rule: every run that could open or close emphasis, every backtick and
-every lone bracket escaped; with `line_start`, a line's start too. It returns the text escaped; written inside a
-paragraph, it reads back as that text, whatever is around it. The streaming writer (plan step 4.1) uses it.
+`escape_markdown(text, line_start, first_line, line_end)` (module `baruch_writer`) is the text rule for a text whose
+neighbours are unknown, the most cautious reading of each rule: every run that could open or close emphasis, every
+backtick and every lone bracket escaped; with `line_start`, a line's start too; with `line_end`, the text may end a
+line: its trailing white space as references, a final backslash escaped. It returns the text escaped; written inside a
+paragraph, it reads back as that text, whatever is around it (a pair of brackets is left alone: a definition elsewhere
+in the document could make it a link, which the [streaming writer](/reference/stream#text-and-raw-markdown), escaping
+every bracket, rules out).
 
 ## Blocks and containers
 

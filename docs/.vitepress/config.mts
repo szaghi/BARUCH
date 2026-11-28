@@ -23,6 +23,7 @@ const docs = [
     { text: '4. Render HTML',        link: '/manual/tutorial/04-render' },
     { text: '5. Inline content',     link: '/manual/tutorial/05-inlines' },
     { text: '6. Edit and write back', link: '/manual/tutorial/06-write' },
+    { text: '7. A run report',       link: '/manual/tutorial/07-report' },
   ] },
   { text: 'Cookbook', items: [
     { text: 'All recipes', link: '/manual/cookbook' },
@@ -39,6 +40,7 @@ const docs = [
     { text: 'Walk',         link: '/reference/walk' },
     { text: 'Equality',     link: '/reference/equality' },
     { text: 'Writer',       link: '/reference/writer' },
+    { text: 'Streaming writer', link: '/reference/stream' },
     { text: 'Conformance',  link: '/reference/conformance' },
     { text: 'API',          link: '/api/' },
   ] },

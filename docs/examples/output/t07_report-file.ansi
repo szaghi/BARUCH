@@ -1,0 +1,29 @@
+$ cat run-report.md
+# Run report: poisson-1d
+
+Solver **Jacobi** on `-u'' = 1`, u(0) = u(1) = 0.
+
+## Parameters
+
+- `n = 16`
+- `tolerance = 1.00E-03`
+- `max_iterations = 2000`
+
+## Residuals
+
+| iteration | residual |
+| --------- | -------- |
+| 100       | 1.13E-01 |
+| 200       | 2.04E-02 |
+| 300       | 3.66E-03 |
+| 376       | 9.92E-04 |
+
+> Converged after 376 iterations: residual 9.92E-04 < 1.00E-03.
+
+## Input
+
+```ini
+[solver]
+n = 16
+tolerance = 1.00E-03
+```

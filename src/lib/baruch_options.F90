@@ -18,7 +18,7 @@ module baruch_options
 !< StringiFor `string` or an open unit; `render_html_file` into a file) asks the enabled extensions' `write_html` hooks,
 !< and `walk` (`baruch_walk`: one event per call, the caller holding the state) their `walk_event` hooks;
 !< `write_markdown` (`baruch_writer`: the tree as Markdown, in the recorded or the canonical style, into the same sinks;
-!< `write_markdown_file` into a file) their `write_markdown` hooks. The line ending joins the options in a later step.
+!< `write_markdown_file` into a file) their `write_markdown` hooks, with LF line endings or, with `crlf`, CRLF.
 use penf,             only : I4P
 use stringifor,       only : string
 use baruch_document,  only : markdown_document
@@ -420,15 +420,16 @@ contains
    endif
    endsubroutine walk
 
-   subroutine write_markdown_character(self, doc, markdown, canonical, stat, errmsg)
+   subroutine write_markdown_character(self, doc, markdown, canonical, crlf, stat, errmsg)
    !< Write a document's tree as Markdown, with the enabled extensions (`baruch_writer`): in the style the parser
-   !< recorded (default) or, with `canonical = .true.`, in the canonical style. What it writes, `parse` reads back to the
-   !< same tree. A nonzero `stat` comes from an extension's `write_markdown` hook; `markdown` then holds what was written
-   !< before it.
+   !< recorded (default) or, with `canonical = .true.`, in the canonical style; line endings LF, or CRLF with
+   !< `crlf = .true.`. What it writes, `parse` reads back to the same tree. A nonzero `stat` comes from an extension's
+   !< `write_markdown` hook; `markdown` then holds what was written before it.
    class(markdown_options),   intent(in)            :: self      !< Options.
    type(markdown_document),   intent(in)            :: doc       !< Document.
    character(:), allocatable, intent(out)           :: markdown  !< Markdown.
    logical,                   intent(in),  optional :: canonical !< Ignore the recorded style (default false).
+   logical,                   intent(in),  optional :: crlf      !< CRLF line endings (default LF).
    integer(I4P),              intent(out), optional :: stat      !< Status.
    character(:), allocatable, intent(out), optional :: errmsg    !< Message.
    integer(I4P)                                     :: ierr      !< Status.
@@ -444,6 +445,9 @@ contains
    else
       call write_markdown_document(doc, empty, canon, markdown, ierr, msg)
    endif
+   if (present(crlf)) then
+      if (crlf) markdown = crlf_endings(markdown)
+   endif
    if (ierr /= BARUCH_OK) then
       call status_error(ierr, msg, stat, errmsg)
    else
@@ -451,35 +455,37 @@ contains
    endif
    endsubroutine write_markdown_character
 
-   subroutine write_markdown_string(self, doc, markdown, canonical, stat, errmsg)
+   subroutine write_markdown_string(self, doc, markdown, canonical, crlf, stat, errmsg)
    !< Write a document's tree as Markdown into a StringiFor `string`; as the `character` form.
    class(markdown_options),   intent(in)            :: self      !< Options.
    type(markdown_document),   intent(in)            :: doc       !< Document.
    type(string),              intent(out)           :: markdown  !< Markdown.
    logical,                   intent(in),  optional :: canonical !< Ignore the recorded style (default false).
+   logical,                   intent(in),  optional :: crlf      !< CRLF line endings (default LF).
    integer(I4P),              intent(out), optional :: stat      !< Status.
    character(:), allocatable, intent(out), optional :: errmsg    !< Message.
    character(:), allocatable                        :: text      !< Markdown.
 
-   call self%write_markdown_character(doc, text, canonical=canonical, stat=stat, errmsg=errmsg)
+   call self%write_markdown_character(doc, text, canonical=canonical, crlf=crlf, stat=stat, errmsg=errmsg)
    markdown = text
    endsubroutine write_markdown_string
 
-   subroutine write_markdown_unit(self, doc, unit, canonical, stat, errmsg)
+   subroutine write_markdown_unit(self, doc, unit, canonical, crlf, stat, errmsg)
    !< Write a document's tree as Markdown into a unit the caller opened for writing, as `render_html` does: a formatted
-   !< unit gets one record per line, an unformatted stream unit the bytes; a unit that cannot take them gives
-   !< `BARUCH_ERR_IO`.
+   !< unit gets one record per line (with `crlf`, each ended by a carriage return before the record's end), an
+   !< unformatted stream unit the bytes; a unit that cannot take them gives `BARUCH_ERR_IO`.
    class(markdown_options),   intent(in)            :: self      !< Options.
    type(markdown_document),   intent(in)            :: doc       !< Document.
    integer,                   intent(in)            :: unit      !< Unit, open for writing.
    logical,                   intent(in),  optional :: canonical !< Ignore the recorded style (default false).
+   logical,                   intent(in),  optional :: crlf      !< CRLF line endings (default LF).
    integer(I4P),              intent(out), optional :: stat      !< Status.
    character(:), allocatable, intent(out), optional :: errmsg    !< Message.
    character(:), allocatable                        :: text      !< Markdown.
    integer(I4P)                                     :: ierr      !< Status.
    character(:), allocatable                        :: msg       !< Message.
 
-   call self%write_markdown_character(doc, text, canonical=canonical, stat=ierr, errmsg=msg)
+   call self%write_markdown_character(doc, text, canonical=canonical, crlf=crlf, stat=ierr, errmsg=msg)
    if (ierr == BARUCH_OK) call write_unit(unit, text, 'markdown_options%write_markdown', ierr, msg)
    if (ierr /= BARUCH_OK) then
       call status_error(ierr, msg, stat, errmsg)
@@ -488,13 +494,14 @@ contains
    endif
    endsubroutine write_markdown_unit
 
-   subroutine write_markdown_file(self, doc, path, canonical, stat, errmsg)
+   subroutine write_markdown_file(self, doc, path, canonical, crlf, stat, errmsg)
    !< Write a document's tree as Markdown into a file, created or replaced, byte for byte (stream access). A file that
    !< cannot be opened or written gives `BARUCH_ERR_IO` with the processor's message.
    class(markdown_options),   intent(in)            :: self      !< Options.
    type(markdown_document),   intent(in)            :: doc       !< Document.
    character(*),              intent(in)            :: path      !< File.
    logical,                   intent(in),  optional :: canonical !< Ignore the recorded style (default false).
+   logical,                   intent(in),  optional :: crlf      !< CRLF line endings (default LF).
    integer(I4P),              intent(out), optional :: stat      !< Status.
    character(:), allocatable, intent(out), optional :: errmsg    !< Message.
    character(:), allocatable                        :: text      !< Markdown.
@@ -504,7 +511,7 @@ contains
    integer                                          :: u         !< Unit.
    integer                                          :: ios       !< I/O status.
 
-   call self%write_markdown_character(doc, text, canonical=canonical, stat=ierr, errmsg=msg)
+   call self%write_markdown_character(doc, text, canonical=canonical, crlf=crlf, stat=ierr, errmsg=msg)
    if (ierr == BARUCH_OK) then
       iomsg = ''
       open(newunit=u, file=path, access='stream', form='unformatted', action='write', status='replace', iostat=ios, &
@@ -619,6 +626,29 @@ contains
       msg = proc//': '//what
       endsubroutine fail
    endsubroutine write_unit
+
+   pure function crlf_endings(text) result(crlf)
+   !< Return a text with every line feed preceded by a carriage return.
+   character(*), intent(in)  :: text !< Text, LF line endings.
+   character(:), allocatable :: crlf !< Text, CRLF line endings.
+   integer                   :: n    !< Line feeds.
+   integer                   :: i, k !< Positions.
+
+   n = 0
+   do i=1, len(text)
+      if (text(i:i) == achar(10)) n = n + 1
+   enddo
+   allocate(character(len(text) + n) :: crlf)
+   k = 0
+   do i=1, len(text)
+      if (text(i:i) == achar(10)) then
+         k = k + 1
+         crlf(k:k) = achar(13)
+      endif
+      k = k + 1
+      crlf(k:k) = text(i:i)
+   enddo
+   endfunction crlf_endings
 
    pure function istr(i) result(s)
    !< Return an integer as text.

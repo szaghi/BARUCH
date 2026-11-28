@@ -11,7 +11,8 @@ module baruch
 !< content of its paragraphs and headings (`baruch_inlines`), `markdown_options%render_html` writes a tree as HTML
 !< (`baruch_html`), `markdown_options%walk` reads it as events (`baruch_walk`), `markdown_document%equal` compares two
 !< trees by meaning (submodule `baruch_equal`), `markdown_options%write_markdown` writes a tree back as Markdown
-!< (`baruch_writer`); the streaming writer is added behind this module in a later step.
+!< (`baruch_writer`); `markdown_writer` writes Markdown block by block while a program runs, flushed after each block
+!< (`baruch_stream`).
 !<
 !< Kinds come from PENF and text from StringiFor, used here so that the library archive holds them; neither is
 !< re-exported, a client uses them directly.
@@ -21,6 +22,7 @@ use baruch_document,    only : markdown_document
 use baruch_extension,   only : markdown_extension, BLOCK_UNMATCHED, BLOCK_MATCHED, BLOCK_FINISHED, &
                                CONTENT_NONE, CONTENT_BLOCKS, CONTENT_LINES
 use baruch_options,     only : markdown_options
+use baruch_stream,      only : markdown_writer
 use baruch_kinds_nodes, only : NODE_NONE,                                                                          &
                                NODE_DOCUMENT, NODE_BLOCK_QUOTE, NODE_LIST, NODE_ITEM, NODE_CODE_BLOCK,             &
                                NODE_HTML_BLOCK, NODE_PARAGRAPH, NODE_HEADING, NODE_THEMATIC_BREAK,                 &
@@ -50,6 +52,8 @@ private
 public :: markdown_document
 ! the options
 public :: markdown_options
+! the streaming writer
+public :: markdown_writer
 ! the extension interface
 public :: markdown_extension
 public :: BLOCK_UNMATCHED, BLOCK_MATCHED, BLOCK_FINISHED

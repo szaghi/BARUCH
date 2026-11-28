@@ -82,6 +82,34 @@ Reference: [Writer](/reference/writer). The whole program:
 
 <<< @/examples/snippets/edit_heading.f90
 
+## Report a residual table while the run goes
+
+A table of residuals written row by row while a run goes, readable at any moment: by a previewer, by `tail -f`, by a
+program that plots it. Each `table_row` writes its row and flushes the file before it returns, so the file in the
+middle of the run is a document of the rows written so far. Here the program reads it itself after step 3, as another
+program would:
+
+<<< @/examples/snippets/residual_table-table.f90
+
+<<< @/examples/snippets/residual_table-peek.f90
+
+<<< @/examples/output/residual_table.ansi{ansi}
+
+<<< @/examples/output/residual_table-file.ansi{ansi}
+
+- `widths` pads the cells so the columns line up in the file; without it the cells are written as they are (the table
+  means the same).
+- A row is a `character` array variable, filled from the numbers of the step. Passing a constructor of function
+  results directly (`[character(9) :: f(x), g(y)]`) is truncated by gfortran 16.2, a compiler defect
+  ([Tables](/reference/stream#tables)).
+- A run killed by the scheduler leaves the rows written until then; the last line is a whole row.
+- The table is a GFM table: CommonMark alone reads it as a paragraph, the GFM extension (plan step 5.1), GitHub and
+  VitePress as a table.
+
+Reference: [Streaming writer](/reference/stream). The whole program:
+
+<<< @/examples/snippets/residual_table.f90
+
 ## Planned
 
 ::: info Planned
@@ -92,7 +120,6 @@ makes them possible.
 | Recipe | Plan step |
 |---|---|
 | Change a table cell with a small diff (tables: GFM) | 5.1 |
-| Report a residual table while the run goes | 4.1 |
 | One report per MPI rank (code shown, not run: no MPI in the examples) | 4.2 |
 | Read a table into arrays | 5.1 |
 | Read the title from the front matter | 6.3 |

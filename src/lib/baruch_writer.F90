@@ -264,17 +264,21 @@ contains
    endif
    endsubroutine source_end
 
-   function escape_markdown(text, line_start, first_line) result(escaped)
+   function escape_markdown(text, line_start, first_line, line_end) result(escaped)
    !< Return a text escaped so that, written inside a paragraph, it reads back as that text, whatever is written
    !< around it: as the writer escapes a text node, its neighbours unknown (the most cautious reading of each rule). With
    !< `line_start` (default false) the text starts a line, the first of a paragraph with `first_line` (default true):
-   !< what would open a block there is escaped too. For the streaming writer and for clients composing Markdown.
+   !< what would open a block there is escaped too. With `line_end` (default false) the text may end a line: its
+   !< trailing white space is written as references (the parser strips it, or two spaces make a hard break) and a final
+   !< backslash is escaped (a hard break). For the streaming writer and for clients composing Markdown.
    character(*), intent(in)           :: text       !< Text.
    logical,      intent(in), optional :: line_start !< The text starts a line.
    logical,      intent(in), optional :: first_line !< That line is a paragraph's first.
+   logical,      intent(in), optional :: line_end   !< The text may end a line.
    character(:), allocatable          :: escaped    !< Escaped text.
    type(md_writer)                    :: w          !< A writer with nothing defined.
    type(inline_state)                 :: s          !< Inline state.
+   integer(I4P)                       :: next       !< What follows the text.
 
    allocate(character(max(64, 2 * len(text))) :: s%buf%chars)
    w%ext_chars = ''
@@ -289,7 +293,11 @@ contains
    allocate(s%lone(1), s%emph(3, 1))
    s%emphs = 1_I4P
    s%emph(:, 1) = [0_I4P, 0_I4P, 0_I4P]
-   call escape_text(w, s, text, NEXT_OTHER, 'a', .false.)
+   next = NEXT_OTHER
+   if (present(line_end)) then
+      if (line_end) next = NEXT_LINE
+   endif
+   call escape_text(w, s, text, next, 'a', .false.)
    escaped = s%buf%chars(1:s%buf%used)
    endfunction escape_markdown
 

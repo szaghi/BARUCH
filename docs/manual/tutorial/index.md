@@ -17,4 +17,4 @@ makes it possible; the ones not linked below are not written yet.
 | [4. Render HTML](./04-render) | an HTML fragment and a standalone page; the walk's events | 1.6 |
 | [5. Inline content](./05-inlines) | code spans, autolinks, raw HTML, references, line breaks, emphasis, links and images in the tree | 2.3, 2.4 |
 | [6. Edit and write back](./06-write) | change a parsed document and write it, in its own style or canonical | 3.2 |
-| A run report | a solver-like loop writing its report while it runs, with the streaming writer | 4.1 (final at G4) |
+| [7. A run report](./07-report) | a solver-like loop writing its report while it runs, with the streaming writer | 4.1 |
