@@ -11,7 +11,8 @@ program baruch_test_vitepress
 !< of two code groups numbered in document order; round trips of nesting, lists, quotes, code groups.
 !<
 !< Math (step 6.2): the inline and display nodes and their literals, an empty `$$` left as text, a `$` of text escaped
-!< when written, a display block built by hand written on lines of its own; round trips with the containers.
+!< when written, a display block built by hand written on lines of its own; round trips with the containers, and in a
+!< table cell (its pipes escaped).
 !<
 !< Front matter (step 6.3): the block, its literal and the text around its delimiters; no HTML; written byte for byte;
 !< only on the first line; a first thematic break and a first text starting with `---` written so that they do not
@@ -175,6 +176,8 @@ contains
                         '$b$ and $c$5.'//LF, 'math: with containers', 'container,math')
    call check_roundtrip('- $$'//LF//'  x'//LF//LF//'> $$z$$'//LF//'para'//LF//'$$'//LF//'q'//LF, &
                         'math: in containers, unclosed', 'math')
+   call check_roundtrip('| a | b |'//LF//'| - | - |'//LF//'| x | $'//BS//'|y'//BS//'|$ z |'//LF, &
+                        'math: pipes in a table cell', 'table,math')
    endsubroutine test_math
 
    subroutine test_frontmatter()
@@ -398,6 +401,7 @@ contains
    type(markdown_options), intent(inout) :: options !< Options.
    character(*),           intent(in)    :: names   !< Names.
 
+   if (index(','//names//',', ',table,') > 0) call options%register(gfm_table_extension())
    if (index(','//names//',', ',container,') > 0) call options%register(vp_container_extension())
    if (index(','//names//',', ',math,') > 0) call options%register(vp_math_extension())
    if (index(','//names//',', ',frontmatter,') > 0) call options%register(vp_frontmatter_extension())

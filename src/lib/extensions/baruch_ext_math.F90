@@ -21,7 +21,8 @@ module baruch_ext_math
 !< `div` of classes `math display` around `\[...\]`, ready for MathJax or KaTeX on the page. The walk reports a span and
 !< a block. Written back: `$` around the inline content; a display block on one line (`$$x$$`) when its content is one
 !< line, else `$$`, the content, `$$` (after the last line, or on a line of its own when the content ends with a line
-!< feed). A `$` in text is escaped by the writer (it is the extension's trigger), so text never reads back as math.
+!< feed). A `$` in text is escaped by the writer (it is the extension's trigger), so text never reads back as math. In a
+!< GFM table cell the inline content's pipes are written escaped (`\|`): the table reads them back as pipes.
 use penf,               only : I4P
 use baruch_document,    only : markdown_document
 use baruch_extension,   only : markdown_extension, CONTENT_LINES, CONTENT_NONE, BLOCK_MATCHED, BLOCK_UNMATCHED
@@ -338,7 +339,10 @@ contains
    select case(doc%node_kind(node))
    case(NODE_VP_MATH_INLINE)
       handled = .true.
-      if (entering) markdown = '$'//doc%literal(node)//'$'
+      if (entering) then
+         markdown = '$'//doc%literal(node)//'$'
+         if (in_table_cell(doc, node)) markdown = escape_pipes(markdown) ! the table reads `\|` as `|`
+      endif
    case(NODE_VP_MATH_DISPLAY)
       handled = .true.
       if (.not. entering) return
@@ -359,6 +363,42 @@ contains
    endsubroutine math_write_markdown
 
    ! private
+   function in_table_cell(doc, node) result(inside)
+   !< True if an inline node is inside a GFM table cell (a kind registered as `table_cell`), where a pipe ends the
+   !< cell unless escaped.
+   type(markdown_document), intent(in) :: doc    !< Document.
+   integer(I4P),            intent(in) :: node   !< Node.
+   logical                             :: inside !< Result.
+   integer(I4P)                        :: up     !< Ancestor.
+
+   inside = .false.
+   up = doc%parent(node)
+   do while (up /= 0_I4P)
+      if (doc%kind_name(doc%node_kind(up)) == 'table_cell') then
+         inside = .true.
+         return
+      endif
+      if (.not. doc%kind_is_inline(doc%node_kind(up))) return
+      up = doc%parent(up)
+   enddo
+   endfunction in_table_cell
+
+   pure function escape_pipes(s) result(e)
+   !< Every pipe escaped, `\|`.
+   character(*), intent(in)  :: s !< Text.
+   character(:), allocatable :: e !< Result.
+   integer                   :: k !< Position.
+
+   e = ''
+   do k=1, len(s)
+      if (s(k:k) == '|') then
+         e = e//BSLASH//'|'
+      else
+         e = e//s(k:k)
+      endif
+   enddo
+   endfunction escape_pipes
+
    subroutine source_form(doc, node, single, inline_first)
    !< How the source wrote a display block (through its span): on one line (`$$x$$`; also for a block built by hand,
    !< no span), or with its content starting on the opening line (`$$ x` ...).
