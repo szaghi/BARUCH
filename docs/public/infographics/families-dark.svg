@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="524" viewBox="0 0 1180 524" role="img" aria-label="The CommonMark core and the extension families written through BARUCH's one extension interface: GitHub Flavored Markdown (6), VitePress (8), the md4c underline (1) and a client's own">
+<title>The CommonMark core and the extension families written through BARUCH's one extension interface: GitHub Flavored Markdown (6), VitePress (8), the md4c underline (1) and a client's own</title>
+<rect width="1180" height="524" rx="14" fill="#060c07"/>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#7fbf78"/></marker></defs>
+<rect x="24" y="24" width="250" height="446" rx="10" fill="#0c140d" stroke="#18281a" stroke-width="1.2"/>
+<text x="44" y="58" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="17" text-anchor="start" xml:space="preserve" font-weight="600" fill="#b8f5b0">CommonMark 0.31.2</text>
+<text x="44" y="80" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" text-anchor="start" xml:space="preserve" font-weight="400" fill="#7fbf78">the core, always on</text>
+<rect x="44" y="105" width="8" height="8" rx="2" fill="#b8f5b0"/>
+<text x="62" y="113" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.5" text-anchor="start" xml:space="preserve" font-weight="400" fill="#b8f5b0">blocks, then inlines</text>
+<rect x="44" y="135" width="8" height="8" rx="2" fill="#b8f5b0"/>
+<text x="62" y="143" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.5" text-anchor="start" xml:space="preserve" font-weight="400" fill="#b8f5b0">the document tree</text>
+<rect x="44" y="165" width="8" height="8" rx="2" fill="#b8f5b0"/>
+<text x="62" y="173" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.5" text-anchor="start" xml:space="preserve" font-weight="400" fill="#b8f5b0">HTML</text>
+<rect x="44" y="195" width="8" height="8" rx="2" fill="#b8f5b0"/>
+<text x="62" y="203" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.5" text-anchor="start" xml:space="preserve" font-weight="400" fill="#b8f5b0">Markdown, written back</text>
+<rect x="44" y="225" width="8" height="8" rx="2" fill="#b8f5b0"/>
+<text x="62" y="233" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.5" text-anchor="start" xml:space="preserve" font-weight="400" fill="#b8f5b0">walk events</text>
+<rect x="44" y="255" width="8" height="8" rx="2" fill="#b8f5b0"/>
+<text x="62" y="263" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.5" text-anchor="start" xml:space="preserve" font-weight="400" fill="#b8f5b0">streaming writer</text>
+<text x="44" y="448" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" text-anchor="start" xml:space="preserve" font-weight="600" fill="#6dff92">652/652 spec examples</text>
+<rect x="322" y="24" width="108" height="446" rx="10" fill="#060c07" stroke="#39ff6a" stroke-width="1.6"/>
+<text transform="translate(384,247) rotate(-90)" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="15" font-weight="600" text-anchor="middle" fill="#b8f5b0">markdown_extension</text>
+<text transform="translate(406,247) rotate(-90)" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" text-anchor="middle" fill="#7fbf78">one abstract type, a hook per stage</text>
+<line x1="274" y1="247" x2="318" y2="247" stroke="#7fbf78" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="470" y="24" width="686" height="98" rx="10" fill="#0c140d" stroke="#18281a" stroke-width="1.2"/>
+<text x="488" y="51" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" text-anchor="start" xml:space="preserve"><tspan fill="#b8f5b0" font-weight="600">GitHub Flavored Markdown</tspan><tspan fill="#6dff92" font-weight="600">  6</tspan></text>
+<text x="1138" y="51" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12" text-anchor="end" xml:space="preserve" font-weight="400" fill="#7fbf78">gfm_*_extension</text>
+<rect x="488" y="68" width="67.13" height="30" rx="15" fill="#060c07" stroke="#6dff92" stroke-width="1.2"/>
+<text x="521.565" y="87.68" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="13" text-anchor="middle" xml:space="preserve" font-weight="400" fill="#6dff92">table</text>
+<rect x="565.13" y="68" width="129.738" height="30" rx="15" fill="#060c07" stroke="#6dff92" stroke-width="1.2"/>
+<text x="629.999" y="87.68" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="13" text-anchor="middle" xml:space="preserve" font-weight="400" fill="#6dff92">strikethrough</text>
+<rect x="704.868" y="68" width="90.608" height="30" rx="15" fill="#060c07" stroke="#6dff92" stroke-width="1.2"/>
+<text x="750.172" y="87.68" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="13" text-anchor="middle" xml:space="preserve" font-weight="400" fill="#6dff92">tasklist</text>
+<rect x="805.476" y="68" width="90.608" height="30" rx="15" fill="#060c07" stroke="#6dff92" stroke-width="1.2"/>
+<text x="850.78" y="87.68" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="13" text-anchor="middle" xml:space="preserve" font-weight="400" fill="#6dff92">autolink</text>
+<rect x="906.084" y="68" width="67.13" height="30" rx="15" fill="#060c07" stroke="#6dff92" stroke-width="1.2"/>
+<text x="939.649" y="87.68" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="13" text-anchor="middle" xml:space="preserve" font-weight="400" fill="#6dff92">alert</text>
+<rect x="983.214" y="68" width="90.608" height="30" rx="15" fill="#060c07" stroke="#6dff92" stroke-width="1.2"/>
+<text x="1028.52" y="87.68" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="13" text-anchor="middle" xml:space="preserve" font-weight="400" fill="#6dff92">footnote</text>
+<line x1="434" y1="73" x2="464" y2="73" stroke="#7fbf78" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="470" y="138" width="686" height="138" rx="10" fill="#0c140d" stroke="#18281a" stroke-width="1.2"/>
+<text x="488" y="165" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" text-anchor="start" xml:space="preserve"><tspan fill="#b8f5b0" font-weight="600">VitePress</tspan><tspan fill="#6dff92" font-weight="600">  8</tspan></text>
+<text x="1138" y="165" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12" text-anchor="end" xml:space="preserve" font-weight="400" fill="#7fbf78">vp_*_extension</text>
+<rect x="488" y="182" width="98.434" height="30" rx="15" fill="#060c07" stroke="#6dff92" stroke-width="1.2"/>
+<text x="537.217" y="201.68" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="13" text-anchor="middle" xml:space="preserve" font-weight="400" fill="#6dff92">container</text>
+<rect x="596.434" y="182" width="59.304" height="30" rx="15" fill="#060c07" stroke="#6dff92" stroke-width="1.2"/>
+<text x="626.086" y="201.68" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="13" text-anchor="middle" xml:space="preserve" font-weight="400" fill="#6dff92">math</text>
+<rect x="665.738" y="182" width="114.086" height="30" rx="15" fill="#060c07" stroke="#6dff92" stroke-width="1.2"/>
+<text x="722.781" y="201.68" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="13" text-anchor="middle" xml:space="preserve" font-weight="400" fill="#6dff92">frontmatter</text>
+<rect x="789.824" y="182" width="74.956" height="30" rx="15" fill="#060c07" stroke="#6dff92" stroke-width="1.2"/>
+<text x="827.302" y="201.68" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="13" text-anchor="middle" xml:space="preserve" font-weight="400" fill="#6dff92">anchor</text>
+<rect x="874.78" y="182" width="67.13" height="30" rx="15" fill="#060c07" stroke="#6dff92" stroke-width="1.2"/>
+<text x="908.345" y="201.68" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="13" text-anchor="middle" xml:space="preserve" font-weight="400" fill="#6dff92">attrs</text>
+<rect x="951.91" y="182" width="74.956" height="30" rx="15" fill="#060c07" stroke="#6dff92" stroke-width="1.2"/>
+<text x="989.388" y="201.68" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="13" text-anchor="middle" xml:space="preserve" font-weight="400" fill="#6dff92">import</text>
+<rect x="1036.87" y="182" width="51.478" height="30" rx="15" fill="#060c07" stroke="#6dff92" stroke-width="1.2"/>
+<text x="1062.61" y="201.68" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="13" text-anchor="middle" xml:space="preserve" font-weight="400" fill="#6dff92">toc</text>
+<rect x="488" y="222" width="114.086" height="30" rx="15" fill="#060c07" stroke="#6dff92" stroke-width="1.2"/>
+<text x="545.043" y="241.68" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="13" text-anchor="middle" xml:space="preserve" font-weight="400" fill="#6dff92">fence_title</text>
+<line x1="434" y1="207" x2="464" y2="207" stroke="#7fbf78" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="470" y="292" width="686" height="98" rx="10" fill="#0c140d" stroke="#18281a" stroke-width="1.2"/>
+<text x="488" y="319" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" text-anchor="start" xml:space="preserve"><tspan fill="#b8f5b0" font-weight="600">md4c dialect</tspan><tspan fill="#6dff92" font-weight="600">  1</tspan></text>
+<text x="1138" y="319" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="12" text-anchor="end" xml:space="preserve" font-weight="400" fill="#7fbf78">md4c_underline_extension</text>
+<rect x="488" y="336" width="98.434" height="30" rx="15" fill="#060c07" stroke="#6dff92" stroke-width="1.2"/>
+<text x="537.217" y="355.68" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="13" text-anchor="middle" xml:space="preserve" font-weight="400" fill="#6dff92">underline</text>
+<line x1="434" y1="341" x2="464" y2="341" stroke="#7fbf78" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="470" y="406" width="686" height="64" rx="10" fill="none" stroke="#4f8a4a" stroke-width="1.2" stroke-dasharray="6 5"/>
+<text x="488" y="433" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" text-anchor="start" xml:space="preserve" font-weight="600" fill="#b8f5b0">Your own</text>
+<text x="488" y="454" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" text-anchor="start" xml:space="preserve" font-weight="400" fill="#7fbf78">a client extends markdown_extension and registers it: the same hooks as the families above</text>
+<line x1="434" y1="438" x2="464" y2="438" stroke="#7fbf78" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+<text x="24" y="506" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" text-anchor="start" xml:space="preserve" font-weight="400" fill="#7fbf78">Registered in the options, enabled per parse: with none registered, BARUCH is a CommonMark processor, and the core does not change when they are off.</text>
+</svg>

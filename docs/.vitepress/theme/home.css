@@ -1,0 +1,118 @@
+/* .vitepress/theme/home.css — BARUCH · layout (not identity): the home page's pills and sections, and the infographics.
+   Colours are the identity's tokens through the VitePress variables of custom.css only: no new colour here. Flat: no
+   shadow, gradient or glow. */
+
+/* ---------- The pills: right under the headline ----------
+   HomePills.vue renders in the hero's home-hero-info-after slot; the hero's column becomes a flex column so the pills
+   sit between the headline (name and text) and the tagline, before the actions. Centred where VitePress centres the
+   hero (a narrow screen), left-aligned from 960 px. */
+.VPHero .main { display: flex; flex-direction: column; }
+.VPHero .main > .heading { order: 1; }
+.VPHero .main > .baruch-pills { order: 2; }
+.VPHero .main > .tagline { order: 3; }
+.VPHero .main > .actions { order: 4; }
+
+.baruch-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 20px 0 4px;
+}
+@media (min-width: 960px) {
+  .VPHero.has-image .baruch-pills { justify-content: flex-start; }
+}
+.baruch-pill {
+  display: inline-block;
+  padding: 3px 14px;
+  border: 1px solid var(--vp-button-alt-border);
+  border-radius: 999px;
+  background: var(--vp-button-alt-bg);
+  color: var(--vp-button-alt-text);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 24px;
+  text-decoration: none;
+  transition: background-color 0.2s, border-color 0.2s;
+}
+.baruch-pill:hover {
+  background: var(--vp-button-alt-hover-bg);
+  color: var(--vp-button-alt-hover-text);
+}
+.baruch-pill.brand {
+  border-color: var(--vp-button-brand-border);
+  background: var(--vp-button-brand-bg);
+  color: var(--vp-button-brand-text);
+}
+.baruch-pill.brand:hover {
+  border-color: var(--vp-button-brand-hover-border);
+  background: var(--vp-button-brand-hover-bg);
+  color: var(--vp-button-brand-hover-text);
+}
+
+/* ---------- Infographics: the day and the night variant of a figure (scripts/docs_infographics.py) ----------
+   <img class="baruch-day"> and <img class="baruch-night">, side by side in the page: one shows. Both are in the
+   server-rendered page, so hydration never mismatches. The figures carry their own ground: no card behind them. */
+.baruch-night { display: none; }
+.dark .baruch-day { display: none; }
+.dark .baruch-night { display: block; }
+.vp-doc .baruch-figure { margin: 20px 0 24px; }
+.vp-doc .baruch-figure img { width: 100%; height: auto; border-radius: 14px; }
+.vp-doc .baruch-figure figcaption {
+  margin-top: 8px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--vp-c-text-2);
+  text-align: center;
+}
+
+/* ---------- Home sections below the features (SETH's and foresight's layout) ----------
+   Centred headings and leads, code and tables at a reading width; the authors are VitePress' VPTeamMembers cards. */
+.baruch-home {
+  max-width: 1152px;
+  margin: 0 auto;
+  padding: 2rem 24px 1rem;
+}
+.baruch-home h2 {
+  border-top: 0;
+  margin-top: 2.5rem;
+  text-align: center;
+}
+.baruch-home .baruch-lead {
+  text-align: center;
+  color: var(--vp-c-text-2);
+  max-width: 760px;
+  margin: 0.5rem auto 1.5rem;
+}
+.baruch-home div[class*='language-'],
+.baruch-home .vp-code-group {
+  max-width: 860px;
+  margin-left: auto;
+  margin-right: auto;
+}
+.baruch-home table {
+  display: table;
+  margin: 0 auto;
+}
+.baruch-gallery {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  margin: 8px 0 16px;
+}
+@media (min-width: 768px) {
+  .baruch-gallery.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.vp-doc .baruch-gallery .baruch-figure { margin: 0; }
+.VPHome .VPTeamMembers {
+  max-width: 1152px;
+  margin: 0 auto 1rem;
+  padding: 0 24px;
+}
+
+/* ---------- Hero sizes (SELAH's): the expanded acronym is long; at VitePress' default size it outweighs the name,
+   the identity's display face ---------- */
+@media (min-width: 640px) {
+  .VPHero .text { font-size: 36px; line-height: 44px; }
+  .VPHero .tagline { font-size: 19px; line-height: 30px; }
+}
