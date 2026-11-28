@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="586" viewBox="0 0 840 586" role="img" aria-label="How BARUCH works: Markdown text loaded as sanitised UTF-8, parsed (blocks, then inlines, with the extensions' hooks) into the document tree, which is written as HTML, as Markdown or walked as events; the streaming writer writes Markdown block by block with no tree">
+<title>How BARUCH works: Markdown text loaded as sanitised UTF-8, parsed (blocks, then inlines, with the extensions' hooks) into the document tree, which is written as HTML, as Markdown or walked as events; the streaming writer writes Markdown block by block with no tree</title>
+<rect width="840" height="586" rx="14" fill="#060c07"/>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#7fbf78"/></marker></defs>
+<text x="24" y="34" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" text-anchor="start" xml:space="preserve" font-weight="600" fill="#7fbf78">READ</text>
+<rect x="24" y="72" width="240" height="80" rx="10" fill="#0c140d" stroke="#18281a" stroke-width="1.2"/>
+<text x="144" y="108" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="14.5" text-anchor="middle" xml:space="preserve" font-weight="600" fill="#b8f5b0">Markdown</text>
+<text x="144" y="127" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" text-anchor="middle" xml:space="preserve" font-weight="400" fill="#7fbf78">a text or a file</text>
+<rect x="300" y="72" width="240" height="80" rx="10" fill="#0c140d" stroke="#18281a" stroke-width="1.2"/>
+<text x="420" y="108" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="14.5" text-anchor="middle" xml:space="preserve" font-weight="600" fill="#b8f5b0">load, load_file</text>
+<text x="420" y="127" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" text-anchor="middle" xml:space="preserve" font-weight="400" fill="#7fbf78">sanitised UTF-8</text>
+<rect x="576" y="48" width="240" height="128" rx="10" fill="#0c140d" stroke="#18281a" stroke-width="1.2"/>
+<text x="592" y="72" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="14.5" text-anchor="start" xml:space="preserve" font-weight="600" fill="#b8f5b0">parse</text>
+<text x="800" y="72" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" text-anchor="end" xml:space="preserve" font-weight="400" fill="#6dff92">hooks at every stage</text>
+<rect x="590" y="88" width="212" height="36" rx="8" fill="#060c07" stroke="#18281a" stroke-width="1.2"/>
+<text x="604" y="111" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.5" text-anchor="start" xml:space="preserve"><tspan fill="#b8f5b0" font-weight="600">blocks</tspan><tspan fill="#7fbf78" font-weight="400">   line by line</tspan></text>
+<rect x="590" y="132" width="212" height="36" rx="8" fill="#060c07" stroke="#18281a" stroke-width="1.2"/>
+<text x="604" y="155" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13.5" text-anchor="start" xml:space="preserve"><tspan fill="#b8f5b0" font-weight="600">inlines</tspan><tspan fill="#7fbf78" font-weight="400">   each block's text</tspan></text>
+<line x1="696" y1="125" x2="696" y2="131" stroke="#7fbf78" stroke-width="1.2" marker-end="url(#arrow)"/>
+<line x1="268" y1="112" x2="295" y2="112" stroke="#7fbf78" stroke-width="1.5" marker-end="url(#arrow)"/>
+<line x1="544" y1="112" x2="571" y2="112" stroke="#7fbf78" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="24" y="214" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" text-anchor="start" xml:space="preserve" font-weight="600" fill="#7fbf78">THE TREE</text>
+<text x="300" y="214" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" text-anchor="start" xml:space="preserve" font-weight="600" fill="#7fbf78">THREE WAYS OUT</text>
+<rect x="24" y="226" width="240" height="210" rx="10" fill="#0c140d" stroke="#39ff6a" stroke-width="1.6"/>
+<text x="144" y="301" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="14.5" text-anchor="middle" xml:space="preserve" font-weight="600" fill="#b8f5b0">markdown_document</text>
+<text x="144" y="331" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" text-anchor="middle" xml:space="preserve" font-weight="400" fill="#7fbf78">a flat tree of nodes</text>
+<text x="144" y="351" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" text-anchor="middle" xml:space="preserve" font-weight="400" fill="#7fbf78">integer handles</text>
+<text x="144" y="371" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" text-anchor="middle" xml:space="preserve" font-weight="400" fill="#7fbf78">source spans and styles</text>
+<path d="M696,179 V192 H224 V222" fill="none" stroke="#7fbf78" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="300" y="226" width="516" height="62" rx="10" fill="#0c140d" stroke="#18281a" stroke-width="1.2"/>
+<text x="318" y="252" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="14.5" text-anchor="start" xml:space="preserve" font-weight="600" fill="#b8f5b0">render_html</text>
+<text x="318" y="272" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" text-anchor="start" xml:space="preserve" font-weight="400" fill="#7fbf78">HTML: a fragment or a page</text>
+<path d="M267,331 C282,331 282,257 295,257" fill="none" stroke="#7fbf78" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="300" y="300" width="516" height="62" rx="10" fill="#0c140d" stroke="#18281a" stroke-width="1.2"/>
+<text x="318" y="326" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="14.5" text-anchor="start" xml:space="preserve" font-weight="600" fill="#b8f5b0">write_markdown</text>
+<text x="318" y="346" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" text-anchor="start" xml:space="preserve" font-weight="400" fill="#7fbf78">Markdown: recorded or canonical style</text>
+<path d="M267,331 C282,331 282,331 295,331" fill="none" stroke="#7fbf78" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="300" y="374" width="516" height="62" rx="10" fill="#0c140d" stroke="#18281a" stroke-width="1.2"/>
+<text x="318" y="400" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="14.5" text-anchor="start" xml:space="preserve" font-weight="600" fill="#b8f5b0">walk</text>
+<text x="318" y="420" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" text-anchor="start" xml:space="preserve" font-weight="400" fill="#7fbf78">events: enter and leave a block or a span, text</text>
+<path d="M267,331 C282,331 282,405 295,405" fill="none" stroke="#7fbf78" stroke-width="1.5" marker-end="url(#arrow)"/>
+<line x1="24" y1="456" x2="816" y2="456" stroke="#18281a" stroke-width="1"/>
+<text x="24" y="478" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" text-anchor="start" xml:space="preserve" font-weight="600" fill="#7fbf78">WRITE AS YOU GO: NO TREE</text>
+<rect x="24" y="492" width="240" height="70" rx="10" fill="#0c140d" stroke="#18281a" stroke-width="1.2"/>
+<text x="144" y="523" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="14.5" text-anchor="middle" xml:space="preserve" font-weight="600" fill="#b8f5b0">your program</text>
+<text x="144" y="542" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" text-anchor="middle" xml:space="preserve" font-weight="400" fill="#7fbf78">while it runs</text>
+<rect x="300" y="492" width="240" height="70" rx="10" fill="#0c140d" stroke="#18281a" stroke-width="1.2"/>
+<text x="420" y="523" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="14.5" text-anchor="middle" xml:space="preserve" font-weight="600" fill="#b8f5b0">markdown_writer</text>
+<text x="420" y="542" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" text-anchor="middle" xml:space="preserve" font-weight="400" fill="#7fbf78">a call a block</text>
+<rect x="576" y="492" width="240" height="70" rx="10" fill="#0c140d" stroke="#18281a" stroke-width="1.2"/>
+<text x="696" y="523" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="14.5" text-anchor="middle" xml:space="preserve" font-weight="600" fill="#b8f5b0">Markdown</text>
+<text x="696" y="542" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" text-anchor="middle" xml:space="preserve" font-weight="400" fill="#7fbf78">flushed after each block</text>
+<line x1="268" y1="527" x2="295" y2="527" stroke="#7fbf78" stroke-width="1.5" marker-end="url(#arrow)"/>
+<line x1="544" y1="527" x2="571" y2="527" stroke="#7fbf78" stroke-width="1.5" marker-end="url(#arrow)"/>
+</svg>

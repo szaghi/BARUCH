@@ -103,7 +103,10 @@
 @media (min-width: 768px) {
   .baruch-gallery.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-.vp-doc .baruch-gallery .baruch-figure { margin: 0; }
+.vp-doc .baruch-gallery .baruch-figure { margin: 0 auto; }
+/* the infographics are drawn about 840 px wide: at that size on the home page, the taste figure (.wide) at full width */
+.vp-doc .baruch-home .baruch-figure { max-width: 860px; margin-left: auto; margin-right: auto; }
+.vp-doc .baruch-home .baruch-figure.wide { max-width: none; }
 .VPHome .VPTeamMembers {
   max-width: 1152px;
   margin: 0 auto 1rem;

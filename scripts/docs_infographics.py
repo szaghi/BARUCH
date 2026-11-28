@@ -114,7 +114,8 @@ def panel(svg: Svg, x: float, y: float, w: float, h: float, title: str) -> None:
 def labelled_arrow(svg: Svg, x1: float, y1: float, x2: float, y2: float, label: str) -> None:
     """An arrow with a monospace label above its middle."""
     svg.line(x1, y1, x2, y2, arrow=True)
-    svg.text((x1 + x2) / 2, min(y1, y2) - 8, label, size=12, color='link', mono=True, anchor='middle')
+    if label:
+        svg.text((x1 + x2) / 2, min(y1, y2) - 8, label, size=12, color='link', mono=True, anchor='middle')
 
 
 # ---- the taste figure: Markdown in -> tree -> HTML / Markdown out ---------------------------------------------------
@@ -209,6 +210,8 @@ def taste(colors: dict[str, str]) -> str:
 
 
 # ---- the extension families ---------------------------------------------------------------------------------------
+# The figures below are drawn about 840 px wide, so that a page's text column (about 690 px) shows their text at 11 px
+# or more; the taste figure is the gallery's, drawn wide for the home page.
 
 FAMILIES = [
     ('GitHub Flavored Markdown', 'gfm_*_extension',
@@ -219,79 +222,83 @@ FAMILIES = [
 ]
 
 
+def chip_rows(names: list[str], room: float, size: float, gap: float) -> list[list[str]]:
+    """Names as chips, in rows that fit a width."""
+    lines: list[list[str]] = []
+    current: list[str] = []
+    used = 0.0
+    for n in names:
+        w = mono_width(len(n), size) + 26
+        if current and used + w > room:
+            lines.append(current)
+            current, used = [], 0.0
+        current.append(n)
+        used += w + gap
+    lines.append(current)
+    return lines
+
+
 def families(colors: dict[str, str]) -> str:
     """The CommonMark core, the one extension interface, and the families written through it."""
-    width_all, margin = 1180, 24
-    chip_h, chip_gap, chip_fs = 30, 10, 13
-    card_x = 470
+    width_all, margin = 840, 24
+    chip_h, chip_gap, chip_fs = 28, 8, 13
+    core_w, bar_w, link_gap = 212, 52, 24
+    card_x = margin + core_w + link_gap + bar_w + link_gap
     card_w = width_all - margin - card_x
-    rows: list[list[list[str]]] = []
-    for _, _, names in FAMILIES:  # chips in rows that fit the card
-        lines, current, used = [], [], 0.0
-        for n in names:
-            w = mono_width(len(n), chip_fs) + 28
-            if current and used + w > card_w - 32:
-                lines.append(current)
-                current, used = [], 0.0
-            current.append(n)
-            used += w + chip_gap
-        lines.append(current)
-        rows.append(lines)
-    card_hs = [58 + len(r) * (chip_h + chip_gap) for r in rows]
-    own_h = 64
-    total = sum(card_hs) + own_h + 16 * len(card_hs)
-    height_all = round(margin + total + margin + 30)
+    rows = [chip_rows(names, card_w - 32, chip_fs, chip_gap) for _, _, names in FAMILIES]
+    card_hs = [64 + len(r) * (chip_h + chip_gap) for r in rows]
+    own_h = 84
+    total = sum(card_hs) + own_h + 14 * len(card_hs)
+    height_all = round(margin + total + 22 + 44 + margin)
     svg = Svg(width_all, height_all, colors,
               'The CommonMark core and the extension families written through BARUCH\'s one extension interface: '
               'GitHub Flavored Markdown (6), VitePress (8), the md4c underline (1) and a client\'s own')
     # the core
-    core_h = total
-    svg.rect(margin, margin, 250, core_h, 'raised', 'line')
-    svg.text(margin + 20, margin + 34, 'CommonMark 0.31.2', size=17, weight=600)
-    svg.text(margin + 20, margin + 56, 'the core, always on', size=13, color='muted')
+    svg.rect(margin, margin, core_w, total, 'raised', 'line')
+    svg.text(margin + 18, margin + 32, 'CommonMark 0.31.2', size=16, weight=600)
+    svg.text(margin + 18, margin + 53, 'the core, always on', size=13, color='muted')
     items = ['blocks, then inlines', 'the document tree', 'HTML', 'Markdown, written back', 'walk events',
              'streaming writer']
     for k, item in enumerate(items):
-        y = margin + 96 + k * 30
-        svg.rect(margin + 20, y - 15, 8, 8, 'ink', rx=2)
-        svg.text(margin + 38, y - 7, item, size=13.5)
-    svg.text(margin + 20, margin + core_h - 22, '652/652 spec examples', size=13, color='link', weight=600)
+        y = margin + 92 + k * 30
+        svg.rect(margin + 18, y - 9, 8, 8, 'ink', rx=2)
+        svg.text(margin + 34, y, item, size=13.5)
+    svg.text(margin + 18, margin + total - 20, '652/652 spec examples', size=13, color='link', weight=600)
     # the interface: a bar between the core and the families
-    bar_x = margin + 250 + 48
-    svg.rect(bar_x, margin, 108, core_h, 'ground', 'acc', rx=10, width=1.6)
+    bar_x = margin + core_w + link_gap
+    svg.rect(bar_x, margin, bar_w, total, 'ground', 'acc', rx=10, width=1.6)
     svg.parts.append(
-        f'<text transform="translate({bar_x + 62:g},{margin + core_h / 2:g}) rotate(-90)" font-family="{attr(MONO)}" '
-        f'font-size="15" font-weight="600" text-anchor="middle" fill="{colors["ink"]}">markdown_extension</text>')
-    svg.parts.append(
-        f'<text transform="translate({bar_x + 84:g},{margin + core_h / 2:g}) rotate(-90)" font-family="{attr(SANS)}" '
-        f'font-size="12" text-anchor="middle" fill="{colors["muted"]}">one abstract type, a hook per stage</text>')
-    svg.line(margin + 250, margin + core_h / 2, bar_x - 4, margin + core_h / 2, arrow=True)
+        f'<text transform="translate({bar_x + bar_w / 2 + 5:g},{margin + total / 2:g}) rotate(-90)" '
+        f'font-family="{attr(MONO)}" font-size="15" font-weight="600" text-anchor="middle" '
+        f'fill="{colors["ink"]}">markdown_extension</text>')
+    svg.line(margin + core_w + 3, margin + total / 2, bar_x - 4, margin + total / 2, arrow=True)
     # the families
     y = margin
     for (title, types, names), lines, h in zip(FAMILIES, rows, card_hs):
         svg.rect(card_x, y, card_w, h, 'raised', 'line')
-        svg.text(card_x + 18, y + 27, '', size=15, spans=[(title, 'ink', 600), (f'  {len(names)}', 'link', 600)])
-        svg.text(card_x + card_w - 18, y + 27, types, size=12, color='muted', mono=True, anchor='end')
-        cy = y + 44
+        svg.text(card_x + 16, y + 26, '', size=15, spans=[(title, 'ink', 600), (f'  {len(names)}', 'link', 700)])
+        svg.text(card_x + 16, y + 46, types, size=12, color='muted', mono=True)
+        cy = y + 58
         for row in lines:
-            cx = card_x + 18
+            cx = card_x + 16
             for n in row:
-                w = mono_width(len(n), chip_fs) + 28
+                w = mono_width(len(n), chip_fs) + 26
                 svg.rect(cx, cy, w, chip_h, 'ground', 'link', rx=chip_h / 2)
                 svg.text(cx + w / 2, cy + chip_h / 2 + chip_fs * 0.36, n, size=chip_fs, mono=True, color='link',
                          anchor='middle')
                 cx += w + chip_gap
             cy += chip_h + chip_gap
-        svg.line(bar_x + 108 + 4, y + h / 2, card_x - 6, y + h / 2, arrow=True)
-        y += h + 16
+        svg.line(bar_x + bar_w + 3, y + h / 2, card_x - 5, y + h / 2, arrow=True)
+        y += h + 14
     svg.rect(card_x, y, card_w, own_h, 'none', 'mesh', dash='6 5')
-    svg.text(card_x + 18, y + 27, 'Your own', size=15, weight=600)
-    svg.text(card_x + 18, y + 48, 'a client extends markdown_extension and registers it: the same hooks as the '
-             'families above', size=13, color='muted')
-    svg.line(bar_x + 108 + 4, y + own_h / 2, card_x - 6, y + own_h / 2, arrow=True, dash='5 4')
-    y += own_h + 16
-    svg.text(margin, y + 20, 'Registered in the options, enabled per parse: with none registered, BARUCH is a '
-             'CommonMark processor, and the core does not change when they are off.', size=13, color='muted')
+    svg.text(card_x + 16, y + 28, 'Your own', size=15, weight=600)
+    svg.text(card_x + 16, y + 50, 'a type extending markdown_extension, registered', size=13, color='muted')
+    svg.text(card_x + 16, y + 69, 'in the options: the same hooks as the families', size=13, color='muted')
+    svg.line(bar_x + bar_w + 3, y + own_h / 2, card_x - 5, y + own_h / 2, arrow=True, dash='5 4')
+    y = margin + total + 30
+    svg.text(margin, y, 'Registered in the options, enabled per parse: with none registered, BARUCH is a CommonMark',
+             size=13, color='muted')
+    svg.text(margin, y + 20, 'processor, and the core does not change when they are off.', size=13, color='muted')
     return svg.render()
 
 
@@ -310,7 +317,7 @@ CONFORMANCE = [
 
 def conformance(colors: dict[str, str]) -> str:
     """The measured counts, one tile each."""
-    cols, tile_w, tile_h, gap, margin = 3, 360, 132, 18, 24
+    cols, tile_w, tile_h, gap, margin = 2, 387, 122, 18, 24
     rows = (len(CONFORMANCE) + cols - 1) // cols
     width_all = margin * 2 + cols * tile_w + (cols - 1) * gap
     height_all = margin * 2 + rows * tile_h + (rows - 1) * gap
@@ -322,13 +329,241 @@ def conformance(colors: dict[str, str]) -> str:
         y = margin + (k // cols) * (tile_h + gap)
         svg.rect(x, y, tile_w, tile_h, 'raised', 'line')
         big = passed if title == 'Compilers' else f'{passed}/{total}'
-        svg.text(x + 20, y + 50, big, size=32, weight=700, color='link')
-        svg.text(x + 20, y + 78, title, size=15, weight=600)
-        svg.text(x + 20, y + 99, detail, size=12.5, color='muted')
+        svg.text(x + 20, y + 46, big, size=30, weight=700, color='link')
+        svg.text(x + 20, y + 72, title, size=15, weight=600)
+        svg.text(x + 20, y + 92, detail, size=13, color='muted')
         # the bar: full, since every count is complete
-        svg.rect(x + 20, y + tile_h - 20, tile_w - 40, 6, 'line', rx=3)
-        fill = (tile_w - 40) * int(passed) / int(total)
-        svg.rect(x + 20, y + tile_h - 20, fill, 6, 'acc', rx=3)
+        svg.rect(x + 20, y + tile_h - 18, tile_w - 40, 6, 'line', rx=3)
+        svg.rect(x + 20, y + tile_h - 18, (tile_w - 40) * int(passed) / int(total), 6, 'acc', rx=3)
+    return svg.render()
+
+
+# ---- the pipeline: reader, tree, writers, streaming writer ----------------------------------------------------------
+
+def box(svg: Svg, x: float, y: float, w: float, h: float, title: str, sub: str = '', mono_title: bool = False,
+        stroke: str = 'line', fill: str = 'raised', dash: str | None = None, width: float = 1.2) -> None:
+    """A card with a title and an optional muted subtitle, both centred."""
+    svg.rect(x, y, w, h, fill, stroke, dash=dash, width=width)
+    ty = y + h / 2 + (-4 if sub else 5)
+    svg.text(x + w / 2, ty, title, size=14.5, weight=600, mono=mono_title, anchor='middle')
+    if sub:
+        svg.text(x + w / 2, ty + 19, sub, size=12.5, color='muted', anchor='middle')
+
+
+def section(svg: Svg, x: float, y: float, title: str) -> None:
+    """A small heading over a part of a figure."""
+    svg.text(x, y, title, size=12, color='muted', weight=600)
+
+
+def pipeline(colors: dict[str, str]) -> str:
+    """Text in, the parse, the tree in the middle, HTML, Markdown and events out; the streaming writer on its own lane."""
+    margin, gap, width_all = 24, 36, 840
+    w3 = (width_all - 2 * margin - 2 * gap) / 3
+    svg = Svg(width_all, 600, colors, '')  # the height is set below, once the rows are placed
+    # row 1: in, load, parse
+    section(svg, margin, margin + 10, 'READ')
+    y1 = margin + 24
+    h1 = 128
+    box(svg, margin, y1 + 24, w3, 80, 'Markdown', 'a text or a file')
+    box(svg, margin + w3 + gap, y1 + 24, w3, 80, 'load, load_file', 'sanitised UTF-8', mono_title=True)
+    xp = margin + 2 * (w3 + gap)
+    svg.rect(xp, y1, w3, h1, 'raised', 'line')
+    svg.text(xp + 16, y1 + 24, 'parse', size=14.5, weight=600, mono=True)
+    svg.text(xp + w3 - 16, y1 + 24, 'hooks at every stage', size=12, color='link', anchor='end')
+    for k, (title, sub) in enumerate([('blocks', 'line by line'), ('inlines', 'each block\'s text')]):
+        by = y1 + 40 + k * 44
+        svg.rect(xp + 14, by, w3 - 28, 36, 'ground', 'line', rx=8)
+        svg.text(xp + 28, by + 23, '', size=13.5, spans=[(title, 'ink', 600), (f'   {sub}', 'muted', 400)])
+    svg.line(xp + w3 / 2, y1 + 77, xp + w3 / 2, y1 + 83, arrow=True, width=1.2)
+    for k in range(2):
+        x = margin + (k + 1) * w3 + k * gap
+        svg.line(x + 4, y1 + 64, x + gap - 5, y1 + 64, arrow=True)
+    # row 2: the document, and the three ways out
+    y2 = y1 + h1 + 50
+    section(svg, margin, y2 - 12, 'THE TREE')
+    section(svg, margin + w3 + gap, y2 - 12, 'THREE WAYS OUT')
+    out_h, out_gap = 62, 12
+    col2 = 2 * w3 + gap
+    h2 = 3 * out_h + 2 * out_gap
+    svg.rect(margin, y2, w3, h2, 'raised', 'acc', width=1.6)
+    svg.text(margin + w3 / 2, y2 + h2 / 2 - 30, 'markdown_document', size=14.5, weight=600, mono=True, anchor='middle')
+    for k, line in enumerate(['a flat tree of nodes', 'integer handles', 'source spans and styles']):
+        svg.text(margin + w3 / 2, y2 + h2 / 2 + k * 20, line, size=12.5, color='muted', anchor='middle')
+    svg.path(f'M{xp + w3 / 2:g},{y1 + h1 + 3:g} V{y1 + h1 + 16:g} H{margin + w3 - 40:g} V{y2 - 4:g}', arrow=True)
+    xo = margin + w3 + gap
+    outputs = [('render_html', 'HTML: a fragment or a page'),
+               ('write_markdown', 'Markdown: recorded or canonical style'),
+               ('walk', 'events: enter and leave a block or a span, text')]
+    for k, (title, sub) in enumerate(outputs):
+        oy = y2 + k * (out_h + out_gap)
+        svg.rect(xo, oy, col2, out_h, 'raised', 'line')
+        svg.text(xo + 18, oy + 26, title, size=14.5, weight=600, mono=True)
+        svg.text(xo + 18, oy + 46, sub, size=12.5, color='muted')
+        svg.path(f'M{margin + w3 + 3:g},{y2 + h2 / 2:g} C{margin + w3 + gap / 2:g},{y2 + h2 / 2:g} '
+                 f'{xo - gap / 2:g},{oy + out_h / 2:g} {xo - 5:g},{oy + out_h / 2:g}', arrow=True)
+    # row 3: the streaming writer
+    y3 = y2 + h2 + 50
+    svg.line(margin, y3 - 30, width_all - margin, y3 - 30, color='line', width=1)
+    section(svg, margin, y3 - 8, 'WRITE AS YOU GO: NO TREE')
+    y3 += 6
+    box(svg, margin, y3, w3, 70, 'your program', 'while it runs')
+    box(svg, margin + w3 + gap, y3, w3, 70, 'markdown_writer', 'a call a block', mono_title=True)
+    box(svg, xp, y3, w3, 70, 'Markdown', 'flushed after each block')
+    for k in range(2):
+        x = margin + (k + 1) * w3 + k * gap
+        svg.line(x + 4, y3 + 35, x + gap - 5, y3 + 35, arrow=True)
+    height_all = round(y3 + 70 + margin)
+    label = ('How BARUCH works: Markdown text loaded as sanitised UTF-8, parsed (blocks, then inlines, with the '
+             'extensions\' hooks) into the document tree, which is written as HTML, as Markdown or walked as events; '
+             'the streaming writer writes Markdown block by block with no tree')
+    svg.parts[:4] = Svg(width_all, height_all, colors, label).parts[:4]  # the header, now that the height is known
+    return svg.render()
+
+
+# ---- the document tree: nodes as rows of flat arrays ----------------------------------------------------------------
+
+def tree_nodes() -> list[tuple[int, int, str, str]]:
+    """The taste tree as (handle, depth, kind, literal), in document order."""
+    nodes = []
+    for line in taste_sections()['tree']:
+        handle, rest = line.split(' ', 1)
+        depth = (len(rest) - len(rest.lstrip(' '))) // 2
+        kind, _, literal = rest.strip().partition(' ')
+        nodes.append((int(handle), depth, kind, literal))
+    return nodes
+
+
+def tree_links(nodes: list[tuple[int, int, str, str]]) -> dict[int, dict[str, int]]:
+    """Parent, first child and next sibling of every node, from the document order and the depths."""
+    links = {h: {'parent': 0, 'first': 0, 'next': 0} for h, _, _, _ in nodes}
+    stack: list[tuple[int, int]] = []        # (depth, handle) of the open ancestors
+    last_at: dict[int, int] = {}             # the last node seen at each depth, under the current parent
+    for h, depth, _, _ in nodes:
+        while stack and stack[-1][0] >= depth:
+            stack.pop()
+        if stack:
+            parent = stack[-1][1]
+            links[h]['parent'] = parent
+            if links[parent]['first'] == 0:
+                links[parent]['first'] = h
+        prev = last_at.get(depth)
+        if prev is not None and links[prev]['parent'] == links[h]['parent']:
+            links[prev]['next'] = h
+        last_at[depth] = h
+        for d in [d for d in last_at if d > depth]:
+            del last_at[d]
+        stack.append((depth, h))
+    return links
+
+
+def tree_model(colors: dict[str, str]) -> str:
+    """The first nodes of the taste document drawn as a tree and as the rows of the flat arrays that hold them."""
+    nodes = tree_nodes()
+    links = tree_links(nodes)
+    shown = [n for n in nodes if n[0] in (1, 2, 10, 3, 11, 16, 12, 13, 17, 14, 15)]
+    margin, rh, fs = 24, 30, 13
+    cols = [('handle', 70), ('kind', 106), ('parent', 70), ('first child', 98), ('next sibling', 104)]
+    table_w = sum(w for _, w in cols)
+    width_all = 840
+    left_w = width_all - 3 * margin - table_w
+    top = margin + 34
+    height_all = top + 26 + len(shown) * rh + 62
+    svg = Svg(width_all, height_all, colors,
+              'The document tree of the taste example: the heading and the paragraph drawn as a tree, and the same '
+              'nodes as rows of the flat arrays (kind, parent, first child, next sibling); a node is the integer '
+              'index of its row')
+    section(svg, margin, margin + 10, 'THE TREE')
+    tx = margin * 2 + left_w
+    section(svg, tx, margin + 10, 'THE FLAT ARRAYS: ONE ROW A NODE')
+    # the tree: one row a node, in document order, elbow connectors from each parent
+    pos: dict[int, tuple[float, float]] = {}
+    for k, (h, depth, kind, literal) in enumerate(shown):
+        x = margin + depth * 26
+        y = top + 26 + k * rh
+        label = f'{h}  {kind}' + (f' {literal}' if literal else '')
+        w = mono_width(len(label), fs) + 22
+        svg.rect(x, y + 2, w, 25, 'raised', 'acc' if kind == 'document' else 'line', rx=12.5)
+        svg.text(x + 11, y + 19, '', size=fs, mono=True, spans=[
+            (str(h), 'link', 700), ('  ', 'ink', 400), (kind, 'ink', 400),
+            ((' ' + literal) if literal else '', 'muted', 400)])
+        pos[h] = (x, y)
+        parent = links[h]['parent']
+        if parent in pos:
+            px, py = pos[parent]
+            svg.path(f'M{px + 12:g},{py + 27:g} V{y + 14.5:g} H{x - 2:g}', color='mesh', width=1.2)
+    # the arrays
+    x = tx
+    for title, w in cols:
+        svg.text(x + 8, top + 14, title, size=12.5, weight=600, color='muted')
+        x += w
+    svg.line(tx, top + 22, tx + table_w, top + 22, color='line', width=1)
+    rows = sorted(shown, key=lambda n: n[0])
+    for k, (h, _, kind, _) in enumerate(rows):
+        y = top + 26 + k * rh
+        if k % 2 == 0:
+            svg.rect(tx, y + 1, table_w, rh - 2, 'raised', rx=4)
+        x = tx
+        values = [str(h), kind, str(links[h]['parent']), str(links[h]['first']), str(links[h]['next'])]
+        for (title, w), value in zip(cols, values):
+            role = 'link' if title == 'handle' else ('muted' if value == '0' else 'ink')
+            svg.text(x + 8, y + 20, value, size=fs, mono=True, color=role, weight=700 if title == 'handle' else 400)
+            x += w
+    y = top + 26 + len(rows) * rh + 24
+    svg.text(margin, y, 'A handle is a row, in order of creation; the tree is in the links; 0 is no node. Spans, '
+             'styles,', size=13, color='muted')
+    svg.text(margin, y + 20, 'texts and each kind\'s own fields are further arrays of the same rows. The table (4) and '
+             'the list (5) follow.', size=13, color='muted')
+    return svg.render()
+
+
+# ---- the extension hooks, stage by stage ----------------------------------------------------------------------------
+
+HOOKS = [
+    ('Identity and kinds', 'before the parse', ['name', 'register_kinds']),
+    ('Blocks', 'line by line', ['block_start', 'block_start_after_core', 'block_continue', 'block_close']),
+    ('Content rules', 'what a block holds', ['block_content', 'can_contain', 'contains_inlines']),
+    ('Inlines', 'each block\'s text', ['inline_triggers', 'inline_start', 'delimiter_chars', 'delimiter_run',
+                                       'delimiter_match']),
+    ('Post-processing', 'the whole document', ['post_process']),
+    ('Output', 'render, write, walk', ['write_html', 'write_markdown', 'interrupts_paragraph', 'walk_event']),
+]
+DEFERRED = {'name', 'write_markdown'}
+
+
+def hooks(colors: dict[str, str]) -> str:
+    """The hooks of markdown_extension, grouped by the stage that calls them: two rows of three cards."""
+    margin, gap, chip_h, chip_fs, cols, width_all = 24, 16, 28, 13, 3, 840
+    col_w = (width_all - 2 * margin - (cols - 1) * gap) / cols
+    groups = [HOOKS[k:k + cols] for k in range(0, len(HOOKS), cols)]
+    card_hs = [62 + max(len(ns) for _, _, ns in g) * (chip_h + 8) + 6 for g in groups]
+    top = margin + 26
+    height_all = round(top + sum(card_hs) + gap * (len(groups) - 1) + 82)
+    svg = Svg(width_all, height_all, colors,
+              'The hooks of markdown_extension by stage: identity and kinds, blocks, content rules, inlines, '
+              'post-processing, output; name and write_markdown are deferred, every other hook has a "not mine" '
+              'default')
+    section(svg, margin, margin + 10, 'MARKDOWN_EXTENSION: THE HOOKS, BY THE STAGE THAT CALLS THEM')
+    y = top
+    for g, card_h in zip(groups, card_hs):
+        for k, (title, sub, names) in enumerate(g):
+            x = margin + k * (col_w + gap)
+            svg.rect(x, y, col_w, card_h, 'raised', 'line')
+            svg.text(x + 16, y + 26, title, size=15, weight=600)
+            svg.text(x + 16, y + 45, sub, size=12.5, color='muted')
+            for j, n in enumerate(names):
+                cy = y + 58 + j * (chip_h + 8)
+                deferred = n in DEFERRED
+                svg.rect(x + 14, cy, col_w - 28, chip_h, 'link' if deferred else 'ground', 'link', rx=chip_h / 2)
+                svg.text(x + col_w / 2, cy + chip_h / 2 + chip_fs * 0.36, n, size=chip_fs, mono=True,
+                         color='ground' if deferred else 'link', weight=700 if deferred else 400, anchor='middle')
+        y += card_h + gap
+    y += 14
+    svg.rect(margin, y - 12, 34, 16, 'link', 'link', rx=8)
+    svg.text(margin + 44, y + 1, 'deferred: every extension writes it (its name; its nodes written back as Markdown)',
+             size=13, color='muted')
+    svg.rect(margin, y + 14, 34, 16, 'ground', 'link', rx=8)
+    svg.text(margin + 44, y + 27, 'a default that answers "not mine": an extension overrides only what it needs',
+             size=13, color='muted')
     return svg.render()
 
 
@@ -336,6 +571,9 @@ FIGURES = {
     'taste': taste,
     'families': families,
     'conformance': conformance,
+    'pipeline': pipeline,
+    'tree-model': tree_model,
+    'hooks': hooks,
 }
 
 

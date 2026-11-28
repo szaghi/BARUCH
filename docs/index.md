@@ -120,7 +120,7 @@ const authors = [
 document tree, then written as HTML and back as Markdown, in the canonical style. The extension kinds are the GFM
 table's and task list's, registered in the options for this parse.</p>
 
-<figure class="baruch-figure">
+<figure class="baruch-figure wide">
   <img class="baruch-day" :src="withBase('/infographics/taste.svg')" alt="A Markdown text read into the document tree, written as HTML and back as canonical Markdown">
   <img class="baruch-night" :src="withBase('/infographics/taste-dark.svg')" alt="A Markdown text read into the document tree, written as HTML and back as canonical Markdown">
 </figure>
