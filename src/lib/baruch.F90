@@ -14,7 +14,8 @@ module baruch
 !< (`baruch_writer`); `markdown_writer` writes Markdown block by block while a program runs, flushed after each block
 !< (`baruch_stream`). The GFM extensions are types a client registers in its options (`gfm_table_extension`, module
 !< `baruch_ext_table`, with its kinds, slots and alignment values; `gfm_strikethrough_extension`, module
-!< `baruch_ext_strikethrough`), written through the extension interface only.
+!< `baruch_ext_strikethrough`; `gfm_tasklist_extension`, module `baruch_ext_tasklist`), written through the extension
+!< interface only.
 !<
 !< Kinds come from PENF and text from StringiFor, used here so that the library archive holds them; neither is
 !< re-exported, a client uses them directly.
@@ -29,6 +30,7 @@ use baruch_ext_table,   only : gfm_table_extension, NODE_GFM_TABLE, NODE_GFM_TAB
                                SLOT_GFM_TABLE_COLUMNS, SLOT_GFM_ROW_HEADER, SLOT_GFM_CELL_ALIGN,         &
                                GFM_ALIGN_NONE, GFM_ALIGN_LEFT, GFM_ALIGN_CENTER, GFM_ALIGN_RIGHT
 use baruch_ext_strikethrough, only : gfm_strikethrough_extension, NODE_GFM_STRIKETHROUGH
+use baruch_ext_tasklist, only : gfm_tasklist_extension, NODE_GFM_TASK_MARKER, SLOT_GFM_TASK_CHECKED
 use baruch_kinds_nodes, only : NODE_NONE,                                                                          &
                                NODE_DOCUMENT, NODE_BLOCK_QUOTE, NODE_LIST, NODE_ITEM, NODE_CODE_BLOCK,             &
                                NODE_HTML_BLOCK, NODE_PARAGRAPH, NODE_HEADING, NODE_THEMATIC_BREAK,                 &
@@ -65,8 +67,9 @@ public :: markdown_extension
 public :: BLOCK_UNMATCHED, BLOCK_MATCHED, BLOCK_FINISHED
 public :: CONTENT_NONE, CONTENT_BLOCKS, CONTENT_LINES
 ! the GFM extensions (plan phase 5)
-public :: gfm_table_extension, gfm_strikethrough_extension
-public :: NODE_GFM_TABLE, NODE_GFM_TABLE_ROW, NODE_GFM_TABLE_CELL, NODE_GFM_STRIKETHROUGH
+public :: gfm_table_extension, gfm_strikethrough_extension, gfm_tasklist_extension
+public :: NODE_GFM_TABLE, NODE_GFM_TABLE_ROW, NODE_GFM_TABLE_CELL, NODE_GFM_STRIKETHROUGH, NODE_GFM_TASK_MARKER
+public :: SLOT_GFM_TASK_CHECKED
 public :: SLOT_GFM_TABLE_COLUMNS, SLOT_GFM_ROW_HEADER, SLOT_GFM_CELL_ALIGN
 public :: GFM_ALIGN_NONE, GFM_ALIGN_LEFT, GFM_ALIGN_CENTER, GFM_ALIGN_RIGHT
 ! node kinds

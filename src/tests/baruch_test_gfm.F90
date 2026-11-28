@@ -15,6 +15,10 @@ program baruch_test_gfm
 !< Strikethrough (step 5.2): cmark-gfm's rule of 3 on `~` runs (`~a~~b~` strikes `a~~b`), runs of three are text,
 !< single and double tildes written back as the source wrote them, `~` in text escaped, inside a table; the one known
 !< difference from cmark-gfm (an opener of another length is refused, the search goes on: `~a ~~b~`).
+!<
+!< Task lists (step 5.3): the marker node first in the item's paragraph, checked or not; what is not a marker (no
+!< white space after it, escaped, not on the item's first line); a marker read as a defined shortcut link; the HTML
+!< of cmark-gfm; written back as the source wrote it, a non-task's text escaped; round trips.
 use baruch
 use penf, only : I4P
 implicit none
@@ -29,6 +33,7 @@ call test_table_core_wins
 call test_table_roundtrip
 call test_table_built
 call test_strikethrough
+call test_tasklist
 if (failures > 0) then
    print '(A,I0,A)', 'baruch_test_gfm: ', failures, ' failure(s)'
    error stop 1
@@ -180,6 +185,7 @@ contains
 
    if (index(','//names//',', ',table,') > 0) call options%register(gfm_table_extension())
    if (index(','//names//',', ',strikethrough,') > 0) call options%register(gfm_strikethrough_extension())
+   if (index(','//names//',', ',tasklist,') > 0) call options%register(gfm_tasklist_extension())
    endsubroutine register
 
    subroutine test_strikethrough()
@@ -206,6 +212,45 @@ contains
    call check_roundtrip('~a~~b~ ~~a~b~ x~~*y*~~z ~~[l](u)~~ ~~~ ~'//LF, 'strike: runs', 'strikethrough')
    call check_roundtrip('| ~a~ | b ~~c~~ |'//LF//'| - | - |'//LF, 'strike: in a table', 'table,strikethrough')
    endsubroutine test_strikethrough
+
+   subroutine test_tasklist()
+   !< Task lists: the tree, the HTML of cmark-gfm, what is not a task, the Markdown written, round trips.
+   type(markdown_document)   :: doc      !< Document.
+   type(markdown_options)    :: options  !< Options: task lists.
+   character(:), allocatable :: markdown !< Written.
+   integer(I4P)              :: item     !< An item.
+   integer(I4P)              :: first    !< Its paragraph's first inline.
+   integer                   :: i        !< Counter.
+
+   call options%register(gfm_tasklist_extension())
+   call doc%load('- [ ] a'//LF//'- [x] b'//LF//'- [X]  c'//LF//'- [x]d'//LF//'- '//BS//'[ ] e'//LF//'-'//LF// &
+                 '  [x] f'//LF)
+   call options%parse(doc)
+   item = doc%first_child(doc%first_child(doc%root()))
+   do i=1, 6
+      first = doc%first_child(doc%first_child(item))
+      if (i <= 3) then
+         call check(doc%node_kind(first) == NODE_GFM_TASK_MARKER, 'task: item '//achar(48 + i)//' is a task')
+         call check(doc%int_slot(first, SLOT_GFM_TASK_CHECKED) == merge(0, 1, i == 1), 'task: checked '//achar(48 + i))
+         call check(doc%literal(doc%next_sibling(first)) == achar(96 + i), 'task: the text after the marker')
+      else
+         call check(doc%node_kind(first) == NODE_TEXT, 'task: item '//achar(48 + i)//' is not a task')
+      endif
+      item = doc%next_sibling(item)
+   enddo
+   call options%write_markdown(doc, markdown)
+   call check(markdown == '- [ ] a'//LF//'- [x] b'//LF//'- [X]  c'//LF//'- [x]d'//LF//'- '//BS//'[ '//BS//'] e'//LF// &
+              '- '//BS//'[x'//BS//'] f'//LF, 'task: written "'//markdown//'"')
+   call check_html('- [ ] a'//LF//'- [x] b'//LF, '<ul>'//LF//'<li><input type="checkbox" disabled="" /> a</li>'//LF// &
+                   '<li><input type="checkbox" checked="" disabled="" /> b</li>'//LF//'</ul>'//LF, 'task: HTML', &
+                   'tasklist')
+   call check_html('[x]: /u'//LF//LF//'- [x] defined'//LF, '<ul>'//LF//                                      &
+                   '<li><input type="checkbox" checked="" disabled="" /> defined</li>'//LF//'</ul>'//LF,      &
+                   'task: a marker read as a defined link', 'tasklist')
+   call check_roundtrip('1. [x] one'//LF//'2. [ ] *two* `x`'//LF//LF//'   - [ ] nested'//LF//'- [ ]'//LF//        &
+                        '- '//BS//'[ ] no'//LF//'- [ ]'//char(9)//'tab'//LF, 'task: lists', 'tasklist')
+   call check_roundtrip('[x]: /u'//LF//LF//'- [x] defined'//LF//'- [x](/v) link'//LF, 'task: defined', 'tasklist')
+   endsubroutine test_tasklist
 
    subroutine check_html(markdown, html, what, names)
    !< Parse with the extensions named (default: the table) and compare the HTML.

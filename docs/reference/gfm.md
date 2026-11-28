@@ -13,8 +13,8 @@ call options%parse(doc)
 ```
 
 ::: info Status (plan phase 5)
-Tables (step 5.1) and strikethrough (5.2) are written. Task lists, extended autolinks, alerts and footnotes come with
-steps 5.3 to 5.6, each in its section below. Every extension is measured on the examples of the GFM spec 0.29-gfm that cmark-gfm
+Tables (step 5.1), strikethrough (5.2) and task lists (5.3) are written. Extended autolinks, alerts and footnotes come
+with steps 5.4 to 5.6, each in its section below. Every extension is measured on the examples of the GFM spec 0.29-gfm that cmark-gfm
 tags with it, run with that extension alone ([Conformance](/reference/conformance#gfm)).
 :::
 
@@ -22,6 +22,7 @@ tags with it, run with that extension alone ([Conformance](/reference/conformanc
 |---|---|---|---|
 | `gfm_table_extension` | `table` | `NODE_GFM_TABLE` (1100), `NODE_GFM_TABLE_ROW` (1101), `NODE_GFM_TABLE_CELL` (1102) | 5.1 |
 | `gfm_strikethrough_extension` | `strikethrough` | `NODE_GFM_STRIKETHROUGH` (1110) | 5.2 |
+| `gfm_tasklist_extension` | `tasklist` | `NODE_GFM_TASK_MARKER` (1120) | 5.3 |
 
 The GFM extensions number their kinds from 1100 to 1199; a client's own extensions can take any other number from
 `NODE_EXTENSION_FIRST` (1000) up ([Kinds](/reference/extensions#kinds)).
@@ -128,3 +129,47 @@ The extension interface lets `delimiter_match` refuse an opener (the search goes
 the search with both runs as text; the difference shows only when a refused opener has a matching one below it. The plan
 step 2.5 noted it on `~a~~b~`, which in fact agrees: cmark-gfm's rule of 3 refuses the `~~` there before the lengths
 are compared.
+
+## Task lists
+
+The GFM spec's "Task list items (extension)":
+
+```markdown
+- [x] read the mesh
+- [ ] run the solver
+  - [ ] on 4 ranks
+```
+
+- A list item whose first block is a paragraph starting, on the item's first line, with a **task list item marker**
+  (`[ ]`, `[x]` or `[X]`) and a space or a tab is a task, checked or not. `[x]` read as a link (a definition of `x` in
+  the document) is a marker all the same, as cmark-gfm takes it before the inline content.
+- The extension finds them in its [`post_process`](/reference/extensions#post-processing) hook, once the document is
+  parsed: the marker and the white space after it are cut from the paragraph's first text and replaced by a
+  `task_marker` node, the paragraph's first child; the item and the list are unchanged.
+
+| Constant | Value | |
+|---|---|---|
+| `NODE_GFM_TASK_MARKER` | 1120 | the kind, named `task_marker`: an inline leaf, the first child of the item's first paragraph |
+| `SLOT_GFM_TASK_CHECKED` | 1 | its integer slot: 1 checked (`[x]`, `[X]`), 0 unchecked |
+
+A program asks an item whether it is a task by its first paragraph's first child:
+
+```fortran
+p = doc%first_child(item)
+if (doc%node_kind(p) == NODE_PARAGRAPH) then
+   if (doc%node_kind(doc%first_child(p)) == NODE_GFM_TASK_MARKER) &
+      done = doc%int_slot(doc%first_child(p), SLOT_GFM_TASK_CHECKED) == 1
+endif
+```
+
+HTML: `<input type="checkbox" disabled="" /> `, with `checked=""` for a checked task, as cmark-gfm writes it. The walk
+reports a span. Written back as `[ ] ` or `[x] `, or as the source wrote it (`[X]`, the white space after the marker)
+when the marker's span says the same; a paragraph that is no task but whose first text starts with a marker (the
+source escaped it: `\[ ] e`, or a tree built by hand) has that text written escaped, so it does not read back as one.
+
+### Differences from cmark-gfm
+
+| Input | cmark-gfm | BARUCH |
+|---|---|---|
+| a task in a loose list | the checkbox before the item's `<p>` | the checkbox first in the `<p>` (as GitHub writes it) |
+| `> - [ ] x`: a task in a list inside a block quote (or another container) | not a task: cmark-gfm's scanner reads the marker from the start of the line, where the `>` stands | a task, as the GFM spec defines it and GitHub renders it |
