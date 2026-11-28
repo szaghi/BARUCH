@@ -523,8 +523,7 @@ shrunk input with its bytes escaped, the difference `equal` found, and the Markd
 
 ### The CI campaign
 
-With no argument (as `run_tests.sh` and `fpm test` run it) the test checks the regression inputs and the open cases
-(below), then 10^4
+With no argument (as `run_tests.sh` and `fpm test` run it) the test checks the regression inputs (below), then 10^4
 mutations and 10^4 trees with the seed 20261127, in a few seconds with every compiler and mode, so no mode is scaled
 down:
 
@@ -542,11 +541,11 @@ down:
 | 1183845045 | 10^5 | `tests-gnu` | 0 | 18 s |
 | 3049644105 | 10^5 | `tests-gnu` | 0 | 22 s |
 | 2887831255 | 10^6 | `tests-gnu` | 1: A, emphases four deep from runs of `*`, the outer closer joined by a text's `*` (fixed since) | 206 s |
-| 2673062487 | 10^5 | `tests-nvf` | 1: B, emphases four deep from runs of `*`, a writing the canonical style's search never reaches (below) | 42 s |
+| 2673062487 | 10^5 | `tests-nvf` | 1: B, emphases four deep from runs of `*`, a writing the canonical style's search never reached (fixed since) | 42 s |
 | 777 | 10^5 | `tests-gnu-debug` | 1: a definition then a setext heading starting with raw HTML (fixed since) | 35 s |
 
 Earlier campaigns found the bugs of the next section; each was fixed and its shrunk input added to the regression
-inputs, which the CI campaign checks first: 65 inputs, 49 sources and 16 trees built by hand. With the writer of step
+inputs, which the CI campaign checks first: 67 inputs, 51 sources and 16 trees built by hand. With the writer of step
 3.2, 58 of them fail, and so do 5322 of the 20000 inputs of the CI campaign.
 
 ### Bugs found and fixed
@@ -580,16 +579,10 @@ when the writer wrote it back wrong).
 | an item's marker followed by a tab (`-\tb`), a fenced code block first in an item (`-  ```), an indented HTML block after the list (`- o` then `  <div`) or first in an item | the content's column written differently: the next lines change items | the padding read in columns (tabs to multiples of 4) and kept before a fenced block; widened before an indented HTML block after the list; the marker alone on its line before one first in the item; a block after a list never indented into its last item |
 | a `<` at the end of a link's text or of an emphasis that ends the block | the text was taken for the block's last: the link's `](...)` or the closer after it can end a tag | not the last |
 | emphases four deep from runs of `*`, a text's `*` joining the outer closer (`**-**a*#**>**)*`, A of [#4](https://github.com/szaghi/BARUCH/issues/4)) | with the delimiters' runs merged, the text's run was still escaped as an opener because a closer follows in the text: the closer's run left at one, the rule of 3 does not pair it with its opener of two | a text's run joining a closer's run is part of it, not an opener: not escaped for a later closer |
+| emphases four deep from runs of `*`, written in the canonical style (`_************!*********\**_`, B of [#4](https://github.com/szaghi/BARUCH/issues/4)) | the writings that read back (4 of the 128 delimiter choices) are a change or two from all `*` or all `_`, three to five from the first choice; the search changed one or two emphases from the first choice only | single and paired changes around every base: the first choice, the recorded characters, all `*`, all `_` |
 
 ### What is left
 
-One input of the campaigns above, emphases nested four deep from long runs of `*` (a mutation repeating a token),
-about one mutant in 10^6 ([szaghi/BARUCH#4](https://github.com/szaghi/BARUCH/issues/4); its case A is fixed, above):
-
-| Case | Input (shrunk) | Fails | Cause |
-|---|---|---|---|
-| B | `_************!*********\**_` (27 bytes; 66 as found) | canonical style | writings that read back exist (4 of the 128 delimiter choices), but the bounded search, which changes one or two emphases from the first choice, never reaches them; the recorded style finds one, the source's own |
-
-The test checks it, whole and shrunk, as an open case (`test_open_cases`): each must still fail with the difference
-it was found failing with, and one that passes is reported, to move to the regression inputs. No random tree reaches
-it (emphases nest two deep there).
+Nothing the campaigns above found. Some trees built by hand have no Markdown, and for deep nests of emphases the
+writer's search of delimiter characters is bounded ([Writer](/reference/writer#trees-that-cannot-be-written)); a mutant
+is a parsed tree, whose source is one writing, but the search may still miss it. The fuzzer reports such an input.

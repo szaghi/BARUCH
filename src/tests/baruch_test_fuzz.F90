@@ -22,8 +22,7 @@ program baruch_test_fuzz
 !<
 !< A failing input is shrunk (bytes, or nodes and text, removed while the same check still fails), printed (bytes
 !< escaped, or the tree dumped with the Markdown written from it) and, with `--out`, saved. Inputs the fuzzers once
-!< found, fixed since, are checked first (`test_regressions`); those found and not fixed yet must still fail as they
-!< were found failing (`test_open_cases`).
+!< found, fixed since, are checked first (`test_regressions`).
 !<
 !< With no argument (as `scripts/run_tests.sh` and `fpm test` run it): 10^4 mutations and 10^4 trees with the seed
 !< 20261127. `scripts/fuzz.sh` runs longer campaigns:
@@ -108,7 +107,6 @@ digest = FNV_BASIS
 call read_arguments
 call build_tables
 call test_regressions
-call test_open_cases
 call fuzz_mutations
 call fuzz_trees
 print '(A,I0,A,I0,A,I0,A,I0,A,I0,A,Z8.8,A,I0,A)', 'fuzz: seed ', seed, ', mutations ', start, '-', &
@@ -202,7 +200,10 @@ contains
           '* 1. h'//LF//'  *'//US//'~~~&#10;'//US//'-  <?'//CR//'  -'//US//' -  <div>'//LF//'   -'//US//        &
           ' -     o'//LF//'  <r>'//US//'* * - - *'//US//BS//'[]('//BS//BS//')'//US//                            &
           '[F]::'//LF//'<n>'//LF//AP//LF//'-'//US//                                                                &
-          '**-**a*#**>**)*'//US//'#<&- #**-->**foo*#<&#**-->**fo**foo**)*'//LF//LF//LF
+          '**-**a*#**>**)*'//US//'#<&- #**-->**foo*#<&#**-->**fo**foo**)*'//LF//LF//LF//US//                       &
+          '_'//repeat('*', 12)//'!'//repeat('*', 9)//BS//'**_'//US//                                                &
+          by([192, 175, 192, 175, 192])//'<a>'//by([175])//'foo __'//repeat('*', 13)//'!!!!'//repeat('*', 7)//      &
+          '<a@b.c>****'//BS//'__'//by([228])//'***'//BS//'__'//by([228, 189])//'_'//by([189])//'_'//LF
    call pool_from(list, cases)
    do k=1, size(cases%first)
       code = check_source(item(cases, k), what)
@@ -210,43 +211,6 @@ contains
    enddo
    call test_regression_trees
    endsubroutine test_regressions
-
-   subroutine test_open_cases()
-   !< Inputs the fuzzers found failing, not fixed yet (szaghi/BARUCH#4): each must still fail the check it was found
-   !< failing, with the same difference. One that passes, or fails otherwise, is a failure of this test: fixed, it moves
-   !< to `test_regressions`.
-   !<
-   !< - B (seed 2673062487, mutation 59151; shrunk, and as found): emphases four deep from runs of `*`; the canonical
-   !<   style's search never reaches a writing that reads back.
-   !<
-   !< A (seed 2887831255, mutation 74730), fixed, is a regression input.
-   character(:), allocatable :: what  !< What failed.
-   character(:), allocatable :: list  !< The sources.
-   integer                   :: code  !< Check result.
-   integer                   :: k     !< Counter.
-   type(pool_t)              :: cases !< The sources.
-   type(pool_t)              :: whats !< The difference each fails with.
-   integer,      allocatable :: codes(:) !< The check each fails.
-
-   list = '_'//repeat('*', 12)//'!'//repeat('*', 9)//BS//'**_'//US//                                                &
-          by([192, 175, 192, 175, 192])//'<a>'//by([175])//'foo __'//repeat('*', 13)//'!!!!'//repeat('*', 7)//      &
-          '<a@b.c>****'//BS//'__'//by([228])//'***'//BS//'__'//by([228, 189])//'_'//by([189])//'_'//LF
-   call pool_from(list, cases)
-   codes = [F_CANONICAL, F_CANONICAL]
-   list = '/document/paragraph/emph/text: literal "**" vs "**_"'//US//                                                &
-          '/document/paragraph/emph/strong/strong: kind strong vs text'
-   call pool_from(list, whats)
-   do k=1, size(cases%first)
-      code = check_source(item(cases, k), what)
-      if (code /= codes(k) .or. what /= item(whats, k)) then
-         failures = failures + 1
-         print '(A)', 'FAIL open case '//str(k)//' ('//str(len(item(cases, k)))//' bytes): expected '//                &
-                      trim(F_NAMES(codes(k)))//': '//item(whats, k)//', got '//trim(F_NAMES(code))//': '//what
-         if (code == F_NONE) print '(A)', '  fixed: move it to test_regressions'
-      endif
-   enddo
-   print '(A,I0,A)', 'fuzz: ', size(cases%first), ' open case(s) (szaghi/BARUCH#4) checked'
-   endsubroutine test_open_cases
 
    subroutine test_regression_trees()
    !< Trees the tree fuzzer found failing (shrunk), fixed since: each must now be written so that it reads back.

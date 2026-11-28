@@ -143,9 +143,11 @@ its character left to join the delimiter's run (as a source like `**a*b***` has 
 not an opener, and a closer later in the text does not escape it: `**-**a*#**>**)*` is written as it stands, the outer
 closer `*` and the text's `*` one run of two, where `*\*)` would leave a closer of one, which the rule of 3 does not
 pair with its opener of two); every emphasis with its recorded character (not in the canonical style), all `*`, all `_`; one
-emphasis, then two, then all, then all but one with the other character. The first that reads back is written; if
-none does (a tree with no Markdown, or one past the bounded search: 64 single changes, 256 pairs), the first choice
-is. A paragraph with no failing emphasis is written
+emphasis, then two, with the other character, around each of these bases in turn: the first choice, the recorded
+characters, all `*`, all `_` (a tree whose only writings are a change or two from all `*` is found from there, though
+they are far from the first choice); then all, then all but one, from the first choice. The first that reads back is
+written; if none does (a tree with no Markdown, or one past the bounded search: per base 64 single changes and 256
+pairs, no pairs past 32 emphases), the first choice is. A paragraph with no failing emphasis is written
 once; the search is for the rare ones, and found by the fuzzer ([Conformance](/reference/conformance#fuzzing)).
 
 `escape_markdown(text, line_start, first_line)` (module `baruch_writer`) is the text rule for a text whose neighbours

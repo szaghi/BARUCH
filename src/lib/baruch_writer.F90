@@ -1252,9 +1252,10 @@ contains
    !< delimiters chosen (`prepass`), the content is written, and its delimiters are read back as the parser reads them
    !< (`emphasis_reads_back`); when they would pair otherwise, the texts' runs of `*` and `_` that can open or close
    !< are escaped, or a text's run touching a delimiter of its character left to join the delimiter's run; then every
-   !< emphasis takes its recorded delimiter (not in the canonical style), all `*`, all `_`; then one emphasis, two,
-   !< all, all but one take the other delimiter character, until they read back (some trees have no such choice: the
-   !< first is kept). The tries are bounded (`SINGLES_MAX`, `PAIRS_MAX`), each a pass over the block's content.
+   !< emphasis takes its recorded delimiter (not in the canonical style), all `*`, all `_`; then one emphasis, then
+   !< two, take the other delimiter character around each of these bases and the first choice; then all, all but one
+   !< from the first choice; until they read back (some trees have no such choice: the first is kept). The tries are
+   !< bounded (`SINGLES_MAX`, `PAIRS_MAX` per base), each a pass over the block's content.
    type(md_writer),           intent(inout) :: w        !< Writer.
    type(markdown_document),   intent(in)    :: doc      !< Document.
    type(extension_slot),      intent(in)    :: slots(:) !< Extensions.
@@ -1270,11 +1271,14 @@ contains
    type(inline_state)                       :: s        !< State.
    integer(I4P), allocatable                :: emphs(:) !< The block's emphases.
    integer(I4P), allocatable                :: first_marks(:) !< Their delimiters, first chosen.
+   integer(I4P), allocatable                :: recorded_marks(:) !< Their delimiters, as recorded.
    integer                                  :: c        !< Candidate.
    integer(I4P)                             :: node     !< Current node.
    integer(I4P)                             :: k        !< Emphases.
    integer(I4P)                             :: i, j     !< Counters.
-   integer(I4P)                             :: tries    !< Pairs tried.
+   integer(I4P), allocatable                :: bases(:,:) !< Choices the search changes one or two emphases of.
+   integer                                  :: nb       !< Bases.
+   integer                                  :: b        !< Base.
    logical                                  :: found    !< A choice reads back.
    logical                                  :: paranoid !< The texts' runs that can open or close escaped.
    logical                                  :: merged   !< A text's run joins a delimiter's run.
@@ -1319,31 +1323,27 @@ contains
          if (ierr /= BARUCH_OK) return
          if (found) exit
       enddo
-      if (.not. found) w%mark(emphs(1:k)) = first_marks
-      do i=1_I4P, min(k, SINGLES_MAX)
+      ! one emphasis, then two, the other character, around each base: the first choice, as recorded (not in the
+      ! canonical style), all `*`, all `_` (a base equal to an earlier one skipped)
+      allocate(bases(k, 4), recorded_marks(k))
+      nb = 0
+      if (.not. found) then
+         call add_base(first_marks)
+         if (.not. w%canonical) then
+            do i=1_I4P, k
+               recorded_marks(i) = merge(iachar('_', kind=I4P), iachar('*', kind=I4P), &
+                                         doc%int_slot(emphs(i), SLOT_EMPHASIS_CHAR) == iachar('_'))
+            enddo
+            call add_base(recorded_marks)
+         endif
+         call add_base(spread(iachar('*', kind=I4P), 1, k))
+         call add_base(spread(iachar('_', kind=I4P), 1, k))
+      endif
+      do b=1, nb
          if (found) exit
-         call flip(emphs(i))
-         call attempt
+         call around(bases(:, b))
          if (ierr /= BARUCH_OK) return
-         if (found) exit
-         call flip(emphs(i))
       enddo
-      tries = 0_I4P
-      if (k > SINGLES_MAX / 2_I4P) tries = PAIRS_MAX ! many emphases: no pairs (each try is a pass)
-      pairs: do i=1_I4P, k - 1_I4P
-         if (found) exit pairs
-         do j=i + 1_I4P, k
-            tries = tries + 1_I4P
-            if (tries > PAIRS_MAX) exit pairs
-            call flip(emphs(i))
-            call flip(emphs(j))
-            call attempt
-            if (ierr /= BARUCH_OK) return
-            if (found) exit pairs
-            call flip(emphs(i))
-            call flip(emphs(j))
-         enddo
-      enddo pairs
       if (.not. found) then ! every one the other character, then all but one
          w%mark(emphs(1:k)) = first_marks
          do i=0_I4P, min(k, SINGLES_MAX)
@@ -1377,6 +1377,48 @@ contains
    text = s%buf%chars(1:s%buf%used)
 
    contains
+      subroutine add_base(marks)
+      !< Add a base choice of the emphases' delimiters, unless an earlier base is the same.
+      integer(I4P), intent(in) :: marks(:) !< Delimiter of each emphasis, `iachar`.
+      integer                  :: e        !< Base.
+
+      do e=1, nb
+         if (all(bases(:, e) == marks)) return
+      enddo
+      nb = nb + 1
+      bases(:, nb) = marks
+      endsubroutine add_base
+
+      subroutine around(base)
+      !< From a base choice, give one emphasis, then two, the other delimiter character, until one reads back (`found`,
+      !< the delimiters left so): at most `SINGLES_MAX` singles and `PAIRS_MAX` pairs, no pairs for many emphases.
+      integer(I4P), intent(in) :: base(:) !< Delimiter of each emphasis, `iachar`.
+      integer(I4P)             :: e, f    !< Emphases.
+      integer(I4P)             :: pairs   !< Pairs tried.
+
+      w%mark(emphs(1:k)) = base
+      do e=1_I4P, min(k, SINGLES_MAX)
+         call flip(emphs(e))
+         call attempt
+         if (ierr /= BARUCH_OK .or. found) return
+         call flip(emphs(e))
+      enddo
+      if (k > SINGLES_MAX / 2_I4P) return ! many emphases: no pairs (each try is a pass)
+      pairs = 0_I4P
+      do e=1_I4P, k - 1_I4P
+         do f=e + 1_I4P, k
+            pairs = pairs + 1_I4P
+            if (pairs > PAIRS_MAX) return
+            call flip(emphs(e))
+            call flip(emphs(f))
+            call attempt
+            if (ierr /= BARUCH_OK .or. found) return
+            call flip(emphs(e))
+            call flip(emphs(f))
+         enddo
+      enddo
+      endsubroutine around
+
       subroutine flip(n)
       !< Give an emphasis the other delimiter character.
       integer(I4P), intent(in) :: n !< Emphasis.
