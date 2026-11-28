@@ -51,8 +51,10 @@ the registry, and `spec.sh` reads it: a new suite is an entry there and a fixtur
 | `gfm-tasklist` | GFM 0.29-gfm, the section "Task list items (extension)" (its examples are tagged `disabled` in that file) | 2 | `tasklist` | `src/tests/spec/gfm/tasklist/` |
 | `gfm-autolink` | GFM 0.29-gfm, examples tagged `autolink` | 11 | `autolink` | `src/tests/spec/gfm/autolink/` |
 | `gfm-alert` | GitHub alerts: BARUCH's own fixtures, from GitHub's documented syntax | 27 | `alert` | `src/tests/spec/gfm/alert/` |
+| `gfm-footnote` | cmark-gfm's `test/extensions.txt`, its three footnote sections | 3 | `footnote` | `src/tests/spec/gfm/footnote/` |
+| `gfm-footnote-regression` | cmark-gfm's `test/regression.txt`, the examples tagged `footnotes` alone | 2 | `footnote` | `src/tests/spec/gfm/footnote-regression/` |
 
-The GFM and VitePress steps add theirs, named by family and feature: `gfm-footnote`, `vp-container`, `vp-frontmatter`, `vp-anchor`, ... ([GFM](#gfm) below).
+The GFM and VitePress steps add theirs, named by family and feature: `vp-container`, `vp-frontmatter`, `vp-anchor`, ... ([GFM](#gfm) below).
 
 ## The pinned specification
 
@@ -343,6 +345,14 @@ fixtures are generated and checked as CommonMark's ([The fixtures](#the-fixtures
 | `gfm-tasklist` | 279-280 | **2**/2 (normalised: the spec writes `<input disabled="" type="checkbox">`) | **2**/2 | **2**/2 | 5.3 |
 | `gfm-autolink` | 621-631 | **11**/11 (11 exact) | **11**/11 | **11**/11 | 5.4 |
 | `gfm-alert` | 1-27 (`alerts.txt`) | **27**/27 (27 exact) | **27**/27 | **27**/27 | 5.5 |
+| `gfm-footnote` | 23-25 (`extensions.txt`) | **3**/3 (3 exact) | **3**/3 | **3**/3 | 5.6 |
+| `gfm-footnote-regression` | 20-21 (`regression.txt`) | **2**/2 (2 exact) | **2**/2 | **2**/2 | 5.6 |
+
+Footnotes are not in the GFM spec: their suites read cmark-gfm's footnote tests, pinned next to `spec.txt` with their
+SHA-256: `test/extensions.txt` (`a2a45e98be9fca95f564f927265a0f63beea6cae5369d1cf4bde44caa51b2a3a`; its examples carry no
+tag, the suite takes the three footnote sections) and `test/regression.txt`
+(`0920d7e8134d5e4ec3693f3f52d904b42de45e23a66c29f54fe714dc54213fd9`; each example is tagged with the extensions it runs
+with, the suite takes those tagged `footnotes` alone).
 
 GitHub's alerts have no formal spec: `src/tests/spec/gfm/alerts.txt` is BARUCH's own, written in the format of the
 spec files from GitHub's documented syntax (the five types, plain, with several blocks, with a block quote nested;

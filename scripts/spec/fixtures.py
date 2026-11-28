@@ -25,7 +25,9 @@ examples tagged by extension, kept in ``src/tests/spec/gfm/`` with cmark-gfm's `
 4.0, its header says so), read as cmark-gfm's ``spec_tests.py`` reads it: examples numbered in the order of the file,
 all of them counted, ``→`` a tab. A suite takes the examples tagged with its extension (``table``, ``strikethrough``,
 ``autolink``; the two task list examples are tagged ``disabled`` in that file, so the suite takes them by section),
-each run with that extension alone, as cmark-gfm runs them. GitHub's alerts have no formal spec: their suite reads
+each run with that extension alone, as cmark-gfm runs them. Footnotes are not in the spec: their suites read
+cmark-gfm's footnote tests, the footnote sections of ``test/extensions.txt`` and the examples of
+``test/regression.txt`` tagged ``footnotes`` alone, both pinned in ``src/tests/spec/gfm/`` too. GitHub's alerts have no formal spec: their suite reads
 BARUCH's own ``src/tests/spec/gfm/alerts.txt``, written in the same format from GitHub's documented syntax and pinned
 the same way.
 """
@@ -112,12 +114,21 @@ def read_commonmark_json(data: bytes) -> list[Example]:
 SPEC_FENCE = "`" * 32
 
 
-def read_spec_txt(data: bytes, tags: frozenset[str], section: str | None = None) -> list[Example]:
+def read_spec_txt(
+    data: bytes,
+    tags: frozenset[str],
+    section: str | None = None,
+    sections: frozenset[str] | None = None,
+    exact_tags: bool = False,
+) -> list[Example]:
     """Read the examples of a spec in the ``spec.txt`` format (cmark-gfm's ``test/spec_tests.py`` reading).
 
     Every example is numbered in the order of the file, whatever its tags; the ones kept are those with one of
     ``tags`` among their tags (the words after ``example`` on the opening fence) and, when ``section`` is given, in the
-    section of that name (the text of the last ``#`` heading before the example).
+    section of that name (the text of the last ``#`` heading before the example). With ``sections`` the examples of
+    those sections are kept whatever their tags (cmark-gfm's ``extensions.txt`` tags none); with ``exact_tags`` an
+    example is kept when its tags are exactly ``tags`` (``regression.txt`` tags each example with the extensions it
+    runs with).
 
     Parameters
     ----------
@@ -127,6 +138,10 @@ def read_spec_txt(data: bytes, tags: frozenset[str], section: str | None = None)
         The example tags kept.
     section : str or None
         The section kept, every section when None.
+    sections : frozenset[str] or None
+        Sections whose examples are kept whatever their tags.
+    exact_tags : bool
+        Keep an example only when its tags are exactly ``tags``.
 
     Returns
     -------
@@ -149,7 +164,13 @@ def read_spec_txt(data: bytes, tags: frozenset[str], section: str | None = None)
         elif stripped == SPEC_FENCE:
             state = 0
             number += 1
-            if tags.intersection(example_tags) and (section is None or heading == section):
+            if sections is not None:
+                kept = heading in sections
+            elif exact_tags:
+                kept = frozenset(example_tags) == tags
+            else:
+                kept = bool(tags.intersection(example_tags)) and (section is None or heading == section)
+            if kept:
                 examples.append(
                     Example(
                         number=number,
@@ -215,6 +236,38 @@ SUITES: dict[str, Suite] = {
     "gfm-strikethrough": gfm_suite("gfm-strikethrough", "strikethrough", "strikethrough"),
     "gfm-tasklist": gfm_suite("gfm-tasklist", "disabled", "tasklist", section="Task list items (extension)"),
     "gfm-autolink": gfm_suite("gfm-autolink", "autolink", "autolink"),
+    "gfm-footnote": Suite(
+        name="gfm-footnote",
+        title="cmark-gfm 0.29.0.gfm.14 test/extensions.txt, the footnote sections",
+        directory=GFM_DIR / "footnote",
+        source="extensions.txt",
+        url="https://raw.githubusercontent.com/github/cmark-gfm/0.29.0.gfm.14/test/extensions.txt",
+        sha256="a2a45e98be9fca95f564f927265a0f63beea6cae5369d1cf4bde44caa51b2a3a",
+        reader=functools.partial(
+            read_spec_txt,
+            tags=frozenset(),
+            sections=frozenset(
+                {
+                    "Footnotes",
+                    "When a footnote is used multiple times, we insert multiple backrefs.",
+                    "Footnote reference labels are href escaped",
+                }
+            ),
+        ),
+        extensions=("footnote",),
+        source_directory=GFM_DIR,
+    ),
+    "gfm-footnote-regression": Suite(
+        name="gfm-footnote-regression",
+        title="cmark-gfm 0.29.0.gfm.14 test/regression.txt, the examples run with footnotes alone",
+        directory=GFM_DIR / "footnote-regression",
+        source="regression.txt",
+        url="https://raw.githubusercontent.com/github/cmark-gfm/0.29.0.gfm.14/test/regression.txt",
+        sha256="0920d7e8134d5e4ec3693f3f52d904b42de45e23a66c29f54fe714dc54213fd9",
+        reader=functools.partial(read_spec_txt, tags=frozenset({"footnotes"}), exact_tags=True),
+        extensions=("footnote",),
+        source_directory=GFM_DIR,
+    ),
     "gfm-alert": Suite(
         name="gfm-alert",
         title="GitHub alerts (BARUCH's fixtures, from GitHub's documented syntax)",

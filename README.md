@@ -39,10 +39,10 @@ are written, with the conformance harness that runs the 652 CommonMark 0.31.2 ex
 (`bash scripts/spec.sh commonmark`: 652/652), and the tree writer, recorded or canonical style
 (`bash scripts/spec.sh --roundtrip commonmark`: 652/652 read back to the same tree), fuzzed (mutations of the examples
 and random trees, `bash scripts/fuzz.sh`), the streaming writer (`markdown_writer`: a report written block by block
-while a program runs, flushed after each block), and the GFM tables, strikethrough, task lists, extended autolinks and GitHub alerts (`gfm_table_extension`,
-`gfm_strikethrough_extension`, `gfm_tasklist_extension`, `gfm_autolink_extension`, `gfm_alert_extension`: the GFM
-spec's examples 8/8, 2/2, 2/2, 11/11, alerts 27/27, `bash scripts/spec.sh gfm-table gfm-strikethrough gfm-tasklist
-gfm-autolink gfm-alert`). The plan is [#1](https://github.com/szaghi/BARUCH/issues/1).
+while a program runs, flushed after each block), and the GFM extensions: tables, strikethrough, task lists, extended autolinks, GitHub alerts and footnotes
+(`gfm_*_extension`: the GFM spec's examples 8/8, 2/2, 2/2, 11/11, alerts 27/27, cmark-gfm's footnote tests 5/5,
+`bash scripts/spec.sh gfm-table gfm-strikethrough gfm-tasklist gfm-autolink gfm-alert gfm-footnote
+gfm-footnote-regression`). The plan is [#1](https://github.com/szaghi/BARUCH/issues/1).
 
 ## Quick start
 

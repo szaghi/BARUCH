@@ -27,6 +27,10 @@ program baruch_test_gfm
 !< Alerts (step 5.5): the alert block and its type in place of the block quote, its content moved; the walk; the
 !< Markdown written (the type as the source wrote it; a built alert starting with a list gets an empty `>` line);
 !< round trips with every GFM extension enabled.
+!<
+!< Footnotes (step 5.6): the definitions numbered by first reference, moved to the end, the unreferenced one dropped;
+!< reference ranks; the Markdown written (one-line and multi-line definitions, an escaped reference kept as text); the
+!< HTML's back references; round trips with every GFM extension enabled.
 use baruch
 use penf, only : I4P
 implicit none
@@ -44,6 +48,7 @@ call test_strikethrough
 call test_tasklist
 call test_autolink
 call test_alert
+call test_footnote
 if (failures > 0) then
    print '(A,I0,A)', 'baruch_test_gfm: ', failures, ' failure(s)'
    error stop 1
@@ -198,6 +203,7 @@ contains
    if (index(','//names//',', ',tasklist,') > 0) call options%register(gfm_tasklist_extension())
    if (index(','//names//',', ',autolink,') > 0) call options%register(gfm_autolink_extension())
    if (index(','//names//',', ',alert,') > 0) call options%register(gfm_alert_extension())
+   if (index(','//names//',', ',footnote,') > 0) call options%register(gfm_footnote_extension())
    endsubroutine register
 
    subroutine test_strikethrough()
@@ -352,6 +358,49 @@ contains
                         LF//'> '//BS//'[!TIP]'//LF//'> quote'//LF, 'alert: with every GFM extension', &
                         'table,strikethrough,tasklist,autolink,alert')
    endsubroutine test_alert
+
+   subroutine test_footnote()
+   !< Footnotes: the tree, the Markdown written, the HTML, round trips.
+   type(markdown_document)   :: doc      !< Document.
+   type(markdown_options)    :: options  !< Options: footnotes.
+   character(:), allocatable :: markdown !< Written.
+   character(:), allocatable :: html     !< Rendered.
+   integer(I4P)              :: def      !< A definition.
+   integer(I4P)              :: para     !< The paragraph.
+   integer(I4P)              :: ref      !< A reference.
+
+   call options%register(gfm_footnote_extension())
+   call doc%load('A[^b] and[^a][^b].'//LF//LF//'[^a]: Alpha.'//LF//'[^b]: Beta'//LF//'    two lines.'//LF// &
+                 '[^unused]: Gone.'//LF)
+   call options%parse(doc)
+   call check(doc%children_number(doc%root()) == 3, 'footnote: a paragraph and two definitions')
+   para = doc%first_child(doc%root())
+   def = doc%next_sibling(para)
+   call check(doc%node_kind(def) == NODE_GFM_FOOTNOTE_DEFINITION .and. doc%string_slot(def, 1) == 'b' .and. &
+              doc%int_slot(def, SLOT_GFM_FOOTNOTE_INDEX) == 1 .and. doc%int_slot(def, SLOT_GFM_FOOTNOTE_RANK) == 2, &
+              'footnote: b first, referenced twice')
+   def = doc%next_sibling(def)
+   call check(doc%string_slot(def, 1) == 'a' .and. doc%int_slot(def, SLOT_GFM_FOOTNOTE_INDEX) == 2, 'footnote: a second')
+   ref = doc%last_child(para)
+   ref = doc%prev_sibling(ref)
+   call check(doc%node_kind(ref) == NODE_GFM_FOOTNOTE_REFERENCE .and. doc%literal(ref) == 'b' .and. &
+              doc%int_slot(ref, SLOT_GFM_FOOTNOTE_RANK) == 2, 'footnote: the second reference to b')
+   call options%write_markdown(doc, markdown, canonical=.true.)
+   call check(markdown == 'A[^b] and[^a][^b].'//LF//LF//'[^b]:'//LF//'    Beta'//LF//'    two lines.'//LF//LF// &
+              '[^a]: Alpha.'//LF, 'footnote: written "'//markdown//'"')
+   call options%render_html(doc, html)
+   call check(index(html, 'id="fnref-b-2"') > 0 .and. index(html, 'data-footnote-backref-idx="1-2"') > 0 .and. &
+              index(html, '<li id="fn-a">') > 0, 'footnote: HTML ranks and back references')
+   call doc%load('x '//BS//'[^a] [^a]'//LF//LF//'[^a]: def'//LF)
+   call options%parse(doc)
+   call options%write_markdown(doc, markdown)
+   call check(markdown == 'x '//BS//'[^a] [^a]'//LF//LF//'[^a]: def'//LF, 'footnote: escaped kept "'//markdown//'"')
+   call check_roundtrip('Text[^1] `[^1]` [x [^2]](/u)'//LF//LF//'[^1]: - a'//LF//'    - b'//LF//LF// &
+                        '[^2]:'//LF//'        code'//LF, 'footnote: lists, code, link text', 'footnote')
+   call check_roundtrip('> [!NOTE]'//LF//'> www.a.org[^n] ~~s~~'//LF//LF//'| a[^n] |'//LF//'| - |'//LF//LF// &
+                        '- [ ] task[^n]'//LF//LF//'[^n]: note'//LF, 'footnote: with every GFM extension', &
+                        'table,strikethrough,tasklist,autolink,alert,footnote')
+   endsubroutine test_footnote
 
    subroutine check_html(markdown, html, what, names)
    !< Parse with the extensions named (default: the table) and compare the HTML.

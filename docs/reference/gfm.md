@@ -13,8 +13,8 @@ call options%parse(doc)
 ```
 
 ::: info Status (plan phase 5)
-Tables (step 5.1), strikethrough (5.2), task lists (5.3), extended autolinks (5.4) and alerts (5.5) are written.
-Footnotes come with step 5.6. Every extension is measured on the examples of the GFM spec 0.29-gfm that cmark-gfm
+The six GFM extensions of the plan are written: tables (step 5.1), strikethrough (5.2), task lists (5.3), extended
+autolinks (5.4), alerts (5.5) and footnotes (5.6). Every extension is measured on the examples of the GFM spec 0.29-gfm that cmark-gfm
 tags with it, run with that extension alone ([Conformance](/reference/conformance#gfm)).
 :::
 
@@ -25,6 +25,18 @@ tags with it, run with that extension alone ([Conformance](/reference/conformanc
 | `gfm_tasklist_extension` | `tasklist` | `NODE_GFM_TASK_MARKER` (1120) | 5.3 |
 | `gfm_autolink_extension` | `autolink` | none: core `NODE_LINK` nodes, `SLOT_LINK_FORM` = `LINK_GFM_AUTOLINK` (101) | 5.4 |
 | `gfm_alert_extension` | `alert` | `NODE_GFM_ALERT` (1130) | 5.5 |
+| `gfm_footnote_extension` | `footnote` | `NODE_GFM_FOOTNOTE_DEFINITION` (1140), `NODE_GFM_FOOTNOTE_REFERENCE` (1141) | 5.6 |
+
+All six together:
+
+```fortran
+call options%register(gfm_table_extension())
+call options%register(gfm_strikethrough_extension())
+call options%register(gfm_tasklist_extension())
+call options%register(gfm_autolink_extension())
+call options%register(gfm_alert_extension())
+call options%register(gfm_footnote_extension())
+```
 
 The GFM extensions number their kinds from 1100 to 1199; a client's own extensions can take any other number from
 `NODE_EXTENSION_FIRST` (1000) up ([Kinds](/reference/extensions#kinds)).
@@ -258,3 +270,52 @@ read as a marker (the source escaped it) is written with the marker escaped.
 
 These choices are BARUCH's where GitHub's page says nothing: the type in any case, no alert with no content, a lazy
 continuation line taken as for any block quote.
+
+## Footnotes
+
+cmark-gfm's footnotes (its footnotes option; not in the GFM spec), as cmark-gfm 0.29.0.gfm.14 reads them:
+
+```markdown
+The solver converges in 61 steps[^sor].
+
+[^sor]: With a relaxation factor of 1.9; see the
+    [convergence study](study.md).
+```
+
+- A **definition** opens at `[^label]:` (the label one or more bytes, none of them `]`, white space or NUL), not
+  indented by 4: a block holding blocks, which continues on the lines indented by 4 columns or more (the 4 are taken:
+  8 make an indented code block) and on empty lines, takes lazy continuation lines as a block quote does, and
+  interrupts a paragraph. Its block start is tried before the core's.
+- A **reference** is `[^label]` in text, not made into a link, whose label names a definition (matched as link labels
+  are: case folded, white space collapsed). Another `[^label]` stays text, as does `\[^label]`. A label holding raw
+  HTML is read on the source's bytes, as cmark-gfm reads it.
+- The extension's [`post_process`](/reference/extensions#post-processing) numbers the definitions in the order of their
+  first reference in the document (references inside definitions counted where the definitions stand), gives every
+  reference its rank among the references to its definition, **drops the definitions no reference names**, and
+  **moves the others to the end** of the document in their numbers' order: the tree cmark-gfm makes. The first
+  definition of a label wins.
+
+| Constant | Value | |
+|---|---|---|
+| `NODE_GFM_FOOTNOTE_DEFINITION` | 1140 | the kind, named `footnote_definition`: a block holding blocks; string slot 1 its label as written |
+| `NODE_GFM_FOOTNOTE_REFERENCE` | 1141 | the kind, named `footnote_reference`: an inline leaf; `STRING_LITERAL` its label as written |
+| `SLOT_GFM_FOOTNOTE_INDEX` | 1 | integer slot of both: the definition's number |
+| `SLOT_GFM_FOOTNOTE_RANK` | 2 | integer slot: a reference's rank among the references to its definition; a definition's references |
+
+HTML: cmark-gfm's. A reference is `<sup class="footnote-ref"><a href="#fn-L" id="fnref-L" data-footnote-ref>n</a></sup>`
+(`id="fnref-L-r"` for the r-th reference to the same definition, `L` the definition's label escaped as a URL); the
+definitions, at the end, are a `<section class="footnotes" data-footnotes>` holding an `<ol>`, each `<li id="fn-L">`
+ending with its back references (`↩`, then `↩<sup class="footnote-ref">r</sup>` for the later references) inside its
+last paragraph, or after its last block.
+
+Written back: `[^label]`; a definition as `[^label]: ` followed by its content when that is one paragraph on one line,
+else `[^label]:` and its blocks on the next lines, indented by 4. Since the parsed tree holds the definitions at the
+end, that is where they are written back. A text that would read as a reference (its source escaped it) is written
+with the `[` escaped.
+
+### Differences from cmark-gfm
+
+| Input | cmark-gfm | BARUCH |
+|---|---|---|
+| a label holding inline syntax other than raw HTML (`[^*a*]`, defined) | a reference, its label the bytes | text: the emphasis is parsed first, the label is not one text |
+| `Hello[^"><script>alert(1)</script>]`, defined | a reference (its own test, `test/extensions.txt`); the 0.29.0.gfm.14 binary, run on it, leaves text | a reference, as the test expects |

@@ -32,6 +32,7 @@ the code; each public entity gets its row in the step that adds it. The rules ev
 | `gfm_tasklist_extension` | type | GFM task lists | [GFM](/reference/gfm#task-lists) |
 | `gfm_autolink_extension` | type | GFM extended autolinks | [GFM](/reference/gfm#extended-autolinks) |
 | `gfm_alert_extension` | type | GitHub alerts | [GFM](/reference/gfm#alerts) |
+| `gfm_footnote_extension` | type | GFM footnotes | [GFM](/reference/gfm#footnotes) |
 | `NODE_GFM_*`, `SLOT_GFM_*`, `GFM_ALIGN_*` | constants | the GFM extensions' kinds, slots and values | [GFM](/reference/gfm) |
 
 The procedures are type-bound methods of these types.
@@ -55,7 +56,7 @@ The procedures are type-bound methods of these types.
 | | [Writer](/reference/writer) | recorded style, canonical mode, escaping, extensions' hooks; [round trip](/reference/conformance#round-trip) counts | 3.2 |
 | | [Conformance](/reference/conformance#fuzzing) | fuzzing: mutations of the reader, random trees of the writer, seeds, the bugs found | 3.3 |
 | 4. The streaming writer | [Streaming writer](/reference/stream) | containers, leaf blocks, tables, helpers, flushing | 4.1 |
-| 5. GFM extensions | [GFM](/reference/gfm) | tables (5.1), strikethrough (5.2), task lists (5.3), extended autolinks (5.4), alerts (5.5); footnotes to come | 5.1-5.6 |
+| 5. GFM extensions | [GFM](/reference/gfm) | tables (5.1), strikethrough (5.2), task lists (5.3), extended autolinks (5.4), alerts (5.5), footnotes (5.6) | 5.1-5.6 |
 | | [Extensions](/reference/extensions#opening-a-block) | the two amendments for the tables: `block_start_after_core`, `interrupts_paragraph` | 5.1 |
 | 6. VitePress syntax | VitePress | containers, math, front matter, anchors, attributes, imports, `[[toc]]`, fence titles | 6.1-6.8 |
 | | Extensions | underline (md4c dialect, not CommonMark) | 6.9 |
