@@ -1,0 +1,222 @@
+---
+title: Math, markdown-it-mathjax3 syntax (BARUCH's fixtures)
+version: VitePress 1.6.4 with markdown-it-mathjax3 4.3.2
+license: MIT (the reference); the examples' Markdown from VitePress's guide "Markdown Extensions", Math Equations, and from markdown-it-mathjax3's README
+...
+
+# Math
+
+The expected HTML of every example is the output of VitePress's own renderer (scripts/spec/vitepress_reference.mjs),
+math rendered in BARUCH's form (the reference typesets it with MathJax).
+
+```````````````````````````````` example
+When $a \ne 0$, there are two solutions to $(ax^2 + bx + c = 0)$ and they are
+$$ x = {-b \pm \sqrt{b^2-4ac} \over 2a} $$
+.
+<p>When <span class="math inline">\(a \ne 0\)</span>, there are two solutions to <span class="math inline">\((ax^2 + bx + c = 0)\)</span> and they are</p>
+<div class="math display">\[x = {-b \pm \sqrt{b^2-4ac} \over 2a} 
+\]</div>
+````````````````````````````````
+
+```````````````````````````````` example
+$\sqrt{3x-1}+(1+x)^2$
+.
+<p><span class="math inline">\(\sqrt{3x-1}+(1+x)^2\)</span></p>
+````````````````````````````````
+
+```````````````````````````````` example
+$$
+\begin{array}{c}
+\nabla \times \vec{\mathbf{B}} = 0
+\end{array}
+$$
+.
+<div class="math display">\[\begin{array}{c}
+\nabla \times \vec{\mathbf{B}} = 0
+\end{array}
+\]</div>
+````````````````````````````````
+
+```````````````````````````````` example
+It costs $5 and $6 today.
+.
+<p>It costs $5 and $6 today.</p>
+````````````````````````````````
+
+```````````````````````````````` example
+Escaped \$1+1 = 2$ dollar.
+.
+<p>Escaped $1+1 = 2$ dollar.</p>
+````````````````````````````````
+
+```````````````````````````````` example
+Space after: $ 1+1 = 2$, before: $1+1 = 2 $.
+.
+<p>Space after: $ 1+1 = 2$, before: $1+1 = 2 $.</p>
+````````````````````````````````
+
+```````````````````````````````` example
+Digit after the closer: $1+1 = 2$5 and $3$.
+.
+<p>Digit after the closer: $1+1 = 2$5 and <span class="math inline">\(3\)</span>.</p>
+````````````````````````````````
+
+```````````````````````````````` example
+Empty: $$ and $$x$.
+.
+<p>Empty: $$ and $$x$.</p>
+````````````````````````````````
+
+```````````````````````````````` example
+Across lines $a
+b$ in one paragraph.
+.
+<p>Across lines <span class="math inline">\(a
+b\)</span> in one paragraph.</p>
+````````````````````````````````
+
+```````````````````````````````` example
+Before code: $`a`$ and `$b$` in code.
+.
+<p>Before code: <span class="math inline">\(`a`\)</span> and <code>$b$</code> in code.</p>
+````````````````````````````````
+
+```````````````````````````````` example
+Escaped inside: $a\$b$ and $c\\$d.
+.
+<p>Escaped inside: <span class="math inline">\(a\$b\)</span> and <span class="math inline">\(c\\\)</span>d.</p>
+````````````````````````````````
+
+```````````````````````````````` example
+Emphasis around: *$x^2$* and $a*b$*c*.
+.
+<p>Emphasis around: <em><span class="math inline">\(x^2\)</span></em> and <span class="math inline">\(a*b\)</span><em>c</em>.</p>
+````````````````````````````````
+
+```````````````````````````````` example
+In a link: [$x$](#u) and [a $b](#u)$.
+.
+<p>In a link: <a href="#u"><span class="math inline">\(x\)</span></a> and [a <span class="math inline">\(b](#u)\)</span>.</p>
+````````````````````````````````
+
+```````````````````````````````` example
+Text
+$$
+x = 1
+$$
+after
+.
+<p>Text</p>
+<div class="math display">\[x = 1
+\]</div>
+<p>after</p>
+````````````````````````````````
+
+```````````````````````````````` example
+$$ first
+second
+third $$
+.
+<div class="math display">\[ first
+second
+third \]</div>
+````````````````````````````````
+
+```````````````````````````````` example
+$$
+never closed
+
+still math
+.
+<div class="math display">\[never closed
+
+still math
+\]</div>
+````````````````````````````````
+
+```````````````````````````````` example
+- item
+
+  $$
+  y = 2
+  $$
+- next
+.
+<ul>
+<li>
+<p>item</p>
+<div class="math display">\[y = 2
+\]</div>
+</li>
+<li>
+<p>next</p>
+</li>
+</ul>
+````````````````````````````````
+
+```````````````````````````````` example
+> $$
+> z
+> $$
+.
+<blockquote>
+<div class="math display">\[z
+\]</div>
+</blockquote>
+````````````````````````````````
+
+```````````````````````````````` example
+    $$
+    code
+    $$
+.
+<pre><code>$$
+code
+$$
+</code></pre>
+````````````````````````````````
+
+```````````````````````````````` example
+  $$x$$
+.
+<div class="math display">\[x
+\]</div>
+````````````````````````````````
+
+```````````````````````````````` example
+$$$$
+.
+<div class="math display">\[\]</div>
+````````````````````````````````
+
+```````````````````````````````` example
+$$
+x
+$$ trailing
+more
+$$
+.
+<div class="math display">\[x
+$$ trailing
+more
+\]</div>
+````````````````````````````````
+
+```````````````````````````````` example
+# Heading $h$
+.
+<h1>Heading <span class="math inline">\(h\)</span></h1>
+````````````````````````````````
+
+```````````````````````````````` example
+$a$b$c$
+.
+<p><span class="math inline">\(a\)</span>b<span class="math inline">\(c\)</span></p>
+````````````````````````````````
+
+```````````````````````````````` example
+Two $a$ and $b$ spans.
+.
+<p>Two <span class="math inline">\(a\)</span> and <span class="math inline">\(b\)</span> spans.</p>
+````````````````````````````````
+

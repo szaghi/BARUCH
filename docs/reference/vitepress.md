@@ -13,13 +13,14 @@ call options%parse(doc)
 ```
 
 ::: info Status (plan phase 6)
-Written: custom containers (step 6.1). Each extension is measured on fixtures whose HTML is VitePress's own
+Written: custom containers (step 6.1), math (6.2). Each extension is measured on fixtures whose HTML is VitePress's own
 ([Conformance](/reference/conformance#vitepress)).
 :::
 
 | Type | Name | Kinds | Plan step |
 |---|---|---|---|
 | `vp_container_extension` | `container` | `NODE_VP_CONTAINER` (1200), `NODE_VP_CONTAINER_TITLE` (1201) | 6.1 |
+| `vp_math_extension` | `math` | `NODE_VP_MATH_INLINE` (1210), `NODE_VP_MATH_DISPLAY` (1211) | 6.2 |
 
 The VitePress extensions number their kinds from 1200 to 1299; a client's own extensions can take any other number from
 `NODE_EXTENSION_FIRST` (1000) up ([Kinds](/reference/extensions#kinds)). Their HTML is VitePress's where BARUCH can
@@ -83,3 +84,37 @@ order (`group-1`, `tab-1`, `tab-2`, ...), so the HTML of a document is always th
 The opening line (`:::`, the name, the title written as inline Markdown or the literal), the content, the closing line.
 The colons are the source's (three for a container built by hand), and more than those of any container inside: a
 container written inside another always reads back inside it.
+
+## Math
+
+VitePress's math (`markdown.math: true`: markdown-it-mathjax3 4.3.2), the content kept raw: no Markdown inside, no TeX
+parsed.
+
+```markdown
+When $a \ne 0$, there are two solutions to $(ax^2 + bx + c = 0)$ and they are
+$$ x = {-b \pm \sqrt{b^2-4ac} \over 2a} $$
+```
+
+- **Inline**, `$...$`: at a `$` that can open (no space or tab after it), the content runs to the next `$` that no odd
+  number of backslashes escapes; code spans, links and emphasis do not stop it (`$a*b$*c*` is math, then emphasis).
+  That `$` must close: no space or tab before it, no digit after it. A `$` that cannot open, that finds no `$` after
+  it, or whose `$` cannot close is text, and the search goes on after it; an empty `$$` is text. So `$5 and $6` stays
+  text, as in the reference.
+- **Display**, `$$...$$`: a line starting with `$$` (at most three spaces before it) opens a display block, which
+  interrupts a paragraph. When the rest of that line, trimmed, ends with `$$`, the block is that line (`$$x$$`);
+  otherwise it takes the lines up to one that, trimmed, ends with `$$`, or to the end of its container. The content:
+  what follows the opening `$$` when not blank, the lines between (the opening line's indentation removed), what
+  precedes the closing `$$` when not blank; a one-line block's content ends with a line feed, as markdown-it-mathjax3
+  builds it.
+
+| Node | Kind | Literal |
+|---|---|---|
+| inline math | `NODE_VP_MATH_INLINE` (1210), inline leaf | the content between the dollars |
+| display math | `NODE_VP_MATH_DISPLAY` (1211), block leaf | the content |
+
+The walk reports a span and a block. **HTML** is BARUCH's, since the reference typesets with MathJax into SVG: the
+content, escaped, between MathJax's delimiters, `<span class="math inline">\(...\)</span>` and
+`<div class="math display">\[...\]</div>`, which MathJax or KaTeX on the page typeset. **Written back**: `$` around the
+inline content; a display block in the source's form (one line, its content starting on the opening line, or between
+lines of `$$`). A `$` in text is escaped (`\$`): it is the extension's trigger, and the writer escapes every
+extension's trigger in text, so text never reads back as math.

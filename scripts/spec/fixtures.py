@@ -309,6 +309,12 @@ SUITES: dict[str, Suite] = {
         "fb8b86ed43c16a6a4ed3393407b715870d4fdecf5b02fcd064faeb7cd99a2907",
         "VitePress custom containers (BARUCH's fixtures, HTML by VitePress 1.6.4)",
     ),
+    "vp-math": vp_suite(
+        "vp-math",
+        ("math",),
+        "12799485ba0faea98b0139bb510d69f5762089de19870024429d93a676830b26",
+        "Math, markdown-it-mathjax3 syntax (BARUCH's fixtures, HTML by VitePress 1.6.4, math in BARUCH's form)",
+    ),
 }
 
 

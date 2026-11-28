@@ -54,6 +54,7 @@ the registry, and `spec.sh` reads it: a new suite is an entry there and a fixtur
 | `gfm-footnote` | cmark-gfm's `test/extensions.txt`, its three footnote sections | 3 | `footnote` | `src/tests/spec/gfm/footnote/` |
 | `gfm-footnote-regression` | cmark-gfm's `test/regression.txt`, the examples tagged `footnotes` alone | 2 | `footnote` | `src/tests/spec/gfm/footnote-regression/` |
 | `vp-container` | VitePress custom containers: BARUCH's fixtures, HTML by VitePress 1.6.4 | 30 | `container` | `src/tests/spec/vitepress/container/` |
+| `vp-math` | Math, markdown-it-mathjax3 syntax: BARUCH's fixtures, HTML by VitePress 1.6.4 (math in BARUCH's form) | 25 | `math` | `src/tests/spec/vitepress/math/` |
 
 Each family's suites are named by family and feature ([GFM](#gfm), [VitePress](#vitepress) below).
 
@@ -412,6 +413,7 @@ the committed files, pinned by their SHA-256 in `fixtures.py` as every suite's s
 | Suite | Examples | HTML | Round trip, recorded | Round trip, canonical | SHA-256 of the source | Step |
 |---|---|---|---|---|---|---|
 | `vp-container` | 30 | **30**/30 (30 exact) | **30**/30 (62.1% byte-identical) | **30**/30 | `fb8b86ed43c16a6a4ed3393407b715870d4fdecf5b02fcd064faeb7cd99a2907` | 6.1 |
+| `vp-math` | 25 | **25**/25 (25 exact) | **25**/25 (64.0% byte-identical) | **25**/25 | `12799485ba0faea98b0139bb510d69f5762089de19870024429d93a676830b26` | 6.2 |
 
 The same counts with gfortran (`tests-gnu-debug`), nvfortran (`tests-nvf`) and ifx (`tests-intel-debug`), and
 CommonMark stays 652/652 (each suite enables its extension, the `commonmark` suite none).

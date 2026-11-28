@@ -9,14 +9,19 @@ program baruch_test_vitepress
 !< Containers (step 6.1): the container and its type, a box's title as a block of inline content, the literal of a
 !< `v-pre` container; walk events; a container nested in one with as many colons written with more outside; the tab ids
 !< of two code groups numbered in document order; round trips of nesting, lists, quotes, code groups.
+!<
+!< Math (step 6.2): the inline and display nodes and their literals, an empty `$$` left as text, a `$` of text escaped
+!< when written, a display block built by hand written on lines of its own; round trips with the containers.
 use baruch
 use penf, only : I4P
 implicit none
 character, parameter :: LF = achar(10) !< Line feed.
+character, parameter :: BS = achar(92) !< Backslash (not a literal: nvfortran reads it as an escape).
 integer              :: failures       !< Failed checks.
 
 failures = 0
 call test_container
+call test_math
 if (failures > 0) then
    print '(A,I0,A)', 'baruch_test_vitepress: ', failures, ' failure(s)'
    error stop 1
@@ -93,13 +98,55 @@ contains
               'container: the second group, tab 2: "'//html//'"')
    call check_roundtrip('::: tip'//LF//'::: warning'//LF//'x'//LF//':::'//LF//'after'//LF//':::'//LF, &
                         'container: a closing line closes both')
-   call check_roundtrip(':::: details *Open* me'//LF//'::: info'//LF//'- a'//LF//'- b'//LF//':::'//LF//'::::'//LF//'x'//LF, &
-                        'container: nested, a list')
-   call check_roundtrip('- item'//LF//LF//'  ::: danger'//LF//'  > quote'//LF//'  lazy'//LF//'  :::'//LF//'- next'//LF, &
-                        'container: in a list item, a lazy line')
+   call check_roundtrip(':::: details *Open* me'//LF//'::: info'//LF//'- a'//LF//'- b'//LF//':::'//LF//'::::'//LF// &
+                        'x'//LF, 'container: nested, a list')
+   call check_roundtrip('- item'//LF//LF//'  ::: danger'//LF//'  > quote'//LF//'  lazy'//LF//'  :::'//LF// &
+                        '- next'//LF, 'container: in a list item, a lazy line')
    call check_roundtrip('text'//LF//'::: code-group'//LF//'```js [a.js]'//LF//':::'//LF//'```'//LF//':::'//LF, &
                         'container: interrupts a paragraph, closed in a fence')
    endsubroutine test_container
+
+   subroutine test_math()
+   !< Math: the tree, text dollars, the Markdown written, round trips.
+   type(markdown_document)   :: doc      !< Document.
+   type(markdown_options)    :: options  !< Options: math.
+   integer(I4P)              :: para     !< A paragraph.
+   integer(I4P)              :: node     !< A node.
+   character(:), allocatable :: markdown !< Written.
+
+   call options%register(vp_math_extension())
+   call check(options%is_enabled('math'), 'math: registered as "math"')
+   call doc%load('a $x^2$ b $$ c'//LF//LF//'$$'//LF//'y'//LF//'$$'//LF)
+   call options%parse(doc)
+   para = doc%first_child(doc%root())
+   node = doc%next_sibling(doc%first_child(para))
+   call check(doc%node_kind(node) == NODE_VP_MATH_INLINE .and. doc%literal(node) == 'x^2', 'math: inline')
+   call check(doc%node_kind(doc%next_sibling(node)) == NODE_TEXT, 'math: then text')
+   node = doc%next_sibling(para)
+   call check(doc%node_kind(node) == NODE_VP_MATH_DISPLAY .and. doc%literal(node) == 'y'//LF, 'math: display')
+   node = doc%last_child(para)
+   do while (node /= 0)
+      call check(doc%node_kind(node) == NODE_TEXT .or. doc%node_kind(node) == NODE_VP_MATH_INLINE, &
+                 'math: the empty $$ is text')
+      node = doc%prev_sibling(node)
+   enddo
+   call doc%load(BS//'$a$ costs'//LF)
+   call options%parse(doc)
+   call check(doc%node_kind(doc%first_child(doc%first_child(doc%root()))) == NODE_TEXT, 'math: escaped, text')
+   call options%write_markdown(doc, markdown)
+   call check(markdown == BS//'$a'//BS//'$ costs'//LF, 'math: dollars of text escaped "'//markdown//'"')
+   call doc%initialize()
+   call options%register_kinds(doc)
+   node = doc%new_node(NODE_VP_MATH_DISPLAY)
+   call doc%set_literal(node, 'a'//LF//'b')
+   call doc%append_child(doc%root(), node)
+   call options%write_markdown(doc, markdown)
+   call check(markdown == '$$'//LF//'a'//LF//'b$$'//LF, 'math: built, written "'//markdown//'"')
+   call check_roundtrip('::: tip $x$ in a title'//LF//'$$ a'//LF//'b $$'//LF//':::'//LF//'Text $a'//BS// &
+                        '$b$ and $c$5.'//LF, 'math: with containers', 'container,math')
+   call check_roundtrip('- $$'//LF//'  x'//LF//LF//'> $$z$$'//LF//'para'//LF//'$$'//LF//'q'//LF, &
+                        'math: in containers, unclosed', 'math')
+   endsubroutine test_math
 
    subroutine register(options, names)
    !< Register the extensions named in a comma-separated list.
@@ -107,6 +154,7 @@ contains
    character(*),           intent(in)    :: names   !< Names.
 
    if (index(','//names//',', ',container,') > 0) call options%register(vp_container_extension())
+   if (index(','//names//',', ',math,') > 0) call options%register(vp_math_extension())
    endsubroutine register
 
    subroutine check_roundtrip(markdown, what, names)
