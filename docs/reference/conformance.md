@@ -541,12 +541,12 @@ down:
 |---|---:|---|---|---:|
 | 1183845045 | 10^5 | `tests-gnu` | 0 | 18 s |
 | 3049644105 | 10^5 | `tests-gnu` | 0 | 22 s |
-| 2887831255 | 10^6 | `tests-gnu` | 1: A, emphases four deep from runs of `*`, the outer closer joined by a text's `*` (below) | 206 s |
+| 2887831255 | 10^6 | `tests-gnu` | 1: A, emphases four deep from runs of `*`, the outer closer joined by a text's `*` (fixed since) | 206 s |
 | 2673062487 | 10^5 | `tests-nvf` | 1: B, emphases four deep from runs of `*`, a writing the canonical style's search never reaches (below) | 42 s |
 | 777 | 10^5 | `tests-gnu-debug` | 1: a definition then a setext heading starting with raw HTML (fixed since) | 35 s |
 
 Earlier campaigns found the bugs of the next section; each was fixed and its shrunk input added to the regression
-inputs, which the CI campaign checks first: 63 inputs, 47 sources and 16 trees built by hand. With the writer of step
+inputs, which the CI campaign checks first: 65 inputs, 49 sources and 16 trees built by hand. With the writer of step
 3.2, 58 of them fail, and so do 5322 of the 20000 inputs of the CI campaign.
 
 ### Bugs found and fixed
@@ -579,17 +579,17 @@ when the writer wrote it back wrong).
 | a block quote ending with a paragraph, a paragraph after it, in a tight item | a blank line makes the list loose | an empty `>` line closes the quote's paragraph; after a nested open paragraph only a lazy line needs the blank line |
 | an item's marker followed by a tab (`-\tb`), a fenced code block first in an item (`-  ```), an indented HTML block after the list (`- o` then `  <div`) or first in an item | the content's column written differently: the next lines change items | the padding read in columns (tabs to multiples of 4) and kept before a fenced block; widened before an indented HTML block after the list; the marker alone on its line before one first in the item; a block after a list never indented into its last item |
 | a `<` at the end of a link's text or of an emphasis that ends the block | the text was taken for the block's last: the link's `](...)` or the closer after it can end a tag | not the last |
+| emphases four deep from runs of `*`, a text's `*` joining the outer closer (`**-**a*#**>**)*`, A of [#4](https://github.com/szaghi/BARUCH/issues/4)) | with the delimiters' runs merged, the text's run was still escaped as an opener because a closer follows in the text: the closer's run left at one, the rule of 3 does not pair it with its opener of two | a text's run joining a closer's run is part of it, not an opener: not escaped for a later closer |
 
 ### What is left
 
-Two inputs of the campaigns above, emphases nested four deep from long runs of `*` (a mutation repeating a token),
-about one mutant in 10^6, with two causes ([szaghi/BARUCH#4](https://github.com/szaghi/BARUCH/issues/4)):
+One input of the campaigns above, emphases nested four deep from long runs of `*` (a mutation repeating a token),
+about one mutant in 10^6 ([szaghi/BARUCH#4](https://github.com/szaghi/BARUCH/issues/4); its case A is fixed, above):
 
 | Case | Input (shrunk) | Fails | Cause |
 |---|---|---|---|
-| A | `**-**a*#**>**)*` (15 bytes; 42 as found) | both styles | the only writing joins a text's `*` to the outer emphasis's closer (`>**)`: a closer of 1 would make 3 with its opener of 2, which the rule of 3 does not pair); the writer escapes that `*` as an opener |
 | B | `_************!*********\**_` (27 bytes; 66 as found) | canonical style | writings that read back exist (4 of the 128 delimiter choices), but the bounded search, which changes one or two emphases from the first choice, never reaches them; the recorded style finds one, the source's own |
 
-The test checks both, whole and shrunk, as open cases (`test_open_cases`): each must still fail with the difference
+The test checks it, whole and shrunk, as an open case (`test_open_cases`): each must still fail with the difference
 it was found failing with, and one that passes is reported, to move to the regression inputs. No random tree reaches
-either (emphases nest two deep there).
+it (emphases nest two deep there).

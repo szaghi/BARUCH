@@ -201,7 +201,8 @@ contains
           '-  ```'//LF//'  c'//US//'- '//LF//'  >a'//LF//'  >'//LF//'  `'//US//'2. >r'//LF//'   3)'//US//          &
           '* 1. h'//LF//'  *'//US//'~~~&#10;'//US//'-  <?'//CR//'  -'//US//' -  <div>'//LF//'   -'//US//        &
           ' -     o'//LF//'  <r>'//US//'* * - - *'//US//BS//'[]('//BS//BS//')'//US//                            &
-          '[F]::'//LF//'<n>'//LF//AP//LF//'-'
+          '[F]::'//LF//'<n>'//LF//AP//LF//'-'//US//                                                                &
+          '**-**a*#**>**)*'//US//'#<&- #**-->**foo*#<&#**-->**fo**foo**)*'//LF//LF//LF
    call pool_from(list, cases)
    do k=1, size(cases%first)
       code = check_source(item(cases, k), what)
@@ -215,10 +216,10 @@ contains
    !< failing, with the same difference. One that passes, or fails otherwise, is a failure of this test: fixed, it moves
    !< to `test_regressions`.
    !<
-   !< - A (seed 2887831255, mutation 74730; shrunk, and as found): emphases four deep from runs of `*`, the outer closer
-   !<   joined by a text's `*` (rule of 3); no writing reads back, in either style;
-   !< - B (seed 2673062487, mutation 59151; shrunk, and as found): the canonical style's search never reaches a writing
-   !<   that reads back.
+   !< - B (seed 2673062487, mutation 59151; shrunk, and as found): emphases four deep from runs of `*`; the canonical
+   !<   style's search never reaches a writing that reads back.
+   !<
+   !< A (seed 2887831255, mutation 74730), fixed, is a regression input.
    character(:), allocatable :: what  !< What failed.
    character(:), allocatable :: list  !< The sources.
    integer                   :: code  !< Check result.
@@ -227,16 +228,12 @@ contains
    type(pool_t)              :: whats !< The difference each fails with.
    integer,      allocatable :: codes(:) !< The check each fails.
 
-   list = '**-**a*#**>**)*'//US//                                                                                     &
-          '#<&- #**-->**foo*#<&#**-->**fo**foo**)*'//LF//LF//LF//US//                                               &
-          '_'//repeat('*', 12)//'!'//repeat('*', 9)//BS//'**_'//US//                                                &
+   list = '_'//repeat('*', 12)//'!'//repeat('*', 9)//BS//'**_'//US//                                                &
           by([192, 175, 192, 175, 192])//'<a>'//by([175])//'foo __'//repeat('*', 13)//'!!!!'//repeat('*', 7)//      &
           '<a@b.c>****'//BS//'__'//by([228])//'***'//BS//'__'//by([228, 189])//'_'//by([189])//'_'//LF
    call pool_from(list, cases)
-   codes = [F_RECORDED, F_RECORDED, F_CANONICAL, F_CANONICAL]
-   list = '/document/paragraph/emph/emph: kind emph vs text'//US//                                                    &
-          '/document/paragraph/emph/emph: kind emph vs text'//US//                                                    &
-          '/document/paragraph/emph/text: literal "**" vs "**_"'//US//                                                &
+   codes = [F_CANONICAL, F_CANONICAL]
+   list = '/document/paragraph/emph/text: literal "**" vs "**_"'//US//                                                &
           '/document/paragraph/emph/strong/strong: kind strong vs text'
    call pool_from(list, whats)
    do k=1, size(cases%first)

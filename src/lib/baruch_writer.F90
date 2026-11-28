@@ -2483,6 +2483,7 @@ contains
    logical                           :: esc    !< Escape.
    logical                           :: bs, bp       !< Space and punctuation of a character.
    logical                           :: can_open, can_close !< A delimiter run can open, close emphasis.
+   logical                           :: joins  !< The run joins a closer's run (merged runs): not an opener.
    character                         :: c      !< Current byte.
    integer(I4P)                      :: ref_first_at !< The first character, as a reference (1), or not (0).
    integer(I4P)                      :: ref_last_at  !< The last character's first byte, as a reference, or 0.
@@ -2592,7 +2593,12 @@ contains
             if (k > n .and. (next == NEXT_OPEN .or. next == NEXT_CLOSE)) esc = esc .or. nc == c
          endif
          if (index(w%ext_chars, c) > 0) esc = .true.
-         if (.not. esc .and. can_open) then ! a closer later in the text: escape the opener rather than the closer
+         ! a closer later in the text: escape the opener rather than the closer; but a run joining a closer's run (merged
+         ! runs) is part of that closer, not an opener: escaped, it would leave the closer short (`**)` written `*\*)`)
+         joins = s%merge_runs .and. i == 1_I4P .and. s%delim_end == s%buf%used .and. .not. s%delim_open .and. &
+                 len(pc) > 0
+         if (joins) joins = pc == c
+         if (.not. esc .and. can_open .and. .not. joins) then
             if (closer_after(d) >= k) then
                esc = .true.
             else

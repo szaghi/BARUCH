@@ -139,10 +139,13 @@ delimiters written next to each other with one character, a text's unescaped run
 the bytes around them, and the delimiter algorithm of CommonMark 6.2 (from the inside out, the rule of 3), each link
 text apart. Every emphasis's opener must pair with its own closer, whole, and no text's run may pair. When they would
 not, the writer tries, in order: the texts' runs that can open or close escaped; a text's run touching a delimiter of
-its character left to join the delimiter's run (as a source like `**a*b***` has it); every emphasis with its recorded
-character (not in the canonical style), all `*`, all `_`; one emphasis, then two, then all, then all but one with the
-other character. The first that reads back is written; if none does (a tree with no Markdown, or one past the
-bounded search: 64 single changes, 256 pairs), the first choice is. A paragraph with no failing emphasis is written
+its character left to join the delimiter's run (as a source like `**a*b***` has it; such a run is part of a closer,
+not an opener, and a closer later in the text does not escape it: `**-**a*#**>**)*` is written as it stands, the outer
+closer `*` and the text's `*` one run of two, where `*\*)` would leave a closer of one, which the rule of 3 does not
+pair with its opener of two); every emphasis with its recorded character (not in the canonical style), all `*`, all `_`; one
+emphasis, then two, then all, then all but one with the other character. The first that reads back is written; if
+none does (a tree with no Markdown, or one past the bounded search: 64 single changes, 256 pairs), the first choice
+is. A paragraph with no failing emphasis is written
 once; the search is for the rare ones, and found by the fuzzer ([Conformance](/reference/conformance#fuzzing)).
 
 `escape_markdown(text, line_start, first_line)` (module `baruch_writer`) is the text rule for a text whose neighbours
