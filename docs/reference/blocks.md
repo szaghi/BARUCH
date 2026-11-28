@@ -27,7 +27,9 @@ kinds, and reads the lines in one pass, as the spec's appendix "A parsing strate
    indentation, four columns of indented code...); the first that does not ends the walk;
 2. at the position reached, the [extensions'](/reference/extensions) `block_start` hooks are tried first, in
    registration order, then the core's starts in the spec's order: block quote, ATX heading, code fence, HTML block,
-   setext underline, thematic break, list item, indented code. A new container tries again on the rest of the line;
+   setext underline, thematic break, list item, indented code, then the `block_start` of the extensions tried after
+   the core ([`block_start_after_core`](/reference/extensions#opening-a-block), cmark-gfm's order: a GFM table's). A
+   new container tries again on the rest of the line;
 3. the rest of the line goes to the block it belongs to: a lazy continuation line to the open paragraph, a code or
    HTML block takes it whole, a paragraph or heading from its first non-blank byte; anything else opens a paragraph.
 

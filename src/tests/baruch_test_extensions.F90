@@ -22,7 +22,11 @@ module baruch_test_extensions
 !<   between them, as GFM strikethrough does with `~`; HTML `<mark>`;
 !< - `title_extension` ("title"): a line `@@ text` is a `title` block (kind 1008) whose content is inline
 !<   (`contains_inlines`): `block_close` gives it one text child, the inline parser reads it as a paragraph;
-!< - `broken_inline_extension` (`mode` 1 to 12): each mode breaks the inline hooks' contract one way, or fails.
+!< - `broken_inline_extension` (`mode` 1 to 12): each mode breaks the inline hooks' contract one way, or fails;
+!< - `dash_extension` ("dash"): a line starting with `---` under a paragraph turns the paragraph's last line into a
+!<   `dash` (kind 1011), a one-line leaf, as the caption does; with `after_core = .true.` its block start is tried after
+!<   the core's (`block_start_after_core`), so the core's setext underline `---` wins and `--- x` (no core start) stays
+!<   the dash's.
 !<
 !< The note writes itself as HTML (`<aside class="note">`); the percent block has no `write_html`, so the renderer's
 !< default for an extension node applies to it.
@@ -33,8 +37,8 @@ use baruch, only : markdown_document, markdown_extension, BARUCH_OK, BARUCH_ERR_
 implicit none
 private
 public :: percent_extension, note_extension, caption_extension, broken_extension, clash_extension, math_extension
-public :: rule_extension, xvar_extension, mark_extension, title_extension, broken_inline_extension
-public :: KIND_PERCENT, KIND_NOTE, KIND_CAPTION, KIND_BROKEN, KIND_MATH, KIND_XVAR, KIND_MARK, KIND_TITLE
+public :: rule_extension, xvar_extension, mark_extension, title_extension, broken_inline_extension, dash_extension
+public :: KIND_PERCENT, KIND_NOTE, KIND_CAPTION, KIND_BROKEN, KIND_MATH, KIND_XVAR, KIND_MARK, KIND_TITLE, KIND_DASH
 
 integer(I4P), parameter :: KIND_PERCENT = 1001_I4P !< `%%` block.
 integer(I4P), parameter :: KIND_NOTE    = 1002_I4P !< `!>` note.
@@ -46,6 +50,7 @@ integer(I4P), parameter :: KIND_MARK    = 1007_I4P !< `==marked==` inline.
 integer(I4P), parameter :: KIND_TITLE   = 1008_I4P !< `@@` title block, inline content.
 integer(I4P), parameter :: KIND_BROKEN_INLINE = 1009_I4P !< Inlines of the broken inline extension.
 integer(I4P), parameter :: KIND_BROKEN_BLOCK  = 1010_I4P !< A block kind of the broken inline extension.
+integer(I4P), parameter :: KIND_DASH    = 1011_I4P !< `---` dash under a paragraph.
 character,    parameter :: LF = achar(10)          !< Line feed.
 
 type, extends(markdown_extension) :: percent_extension
@@ -81,6 +86,17 @@ type, extends(markdown_extension) :: caption_extension
       procedure, pass(self) :: block_start    => caption_block_start
       procedure, pass(self) :: write_markdown => caption_write_markdown
 endtype caption_extension
+
+type, extends(markdown_extension) :: dash_extension
+   !< `---` under a paragraph: its last line becomes a dash; tried before or after the core's block starts.
+   logical :: after_core = .false. !< Block start tried after the core's.
+   contains
+      procedure, pass(self) :: name                   => dash_name
+      procedure, pass(self) :: register_kinds         => dash_register_kinds
+      procedure, pass(self) :: block_start            => dash_block_start
+      procedure, pass(self) :: block_start_after_core => dash_block_start_after_core
+      procedure, pass(self) :: write_markdown         => dash_write_markdown
+endtype dash_extension
 
 type, extends(markdown_extension) :: broken_extension
    !< Breaks the contract on lines starting with `!!`: 1 a container claimed without consuming, 2 more bytes consumed
@@ -516,6 +532,75 @@ contains
    handled = doc%node_kind(node) == KIND_CAPTION
    if (handled .and. entering) markdown = doc%literal(node)//LF//'^^^'//LF
    endsubroutine caption_write_markdown
+
+   ! dash
+   function dash_name(self) result(name)
+   class(dash_extension), intent(in) :: self !< Extension.
+   character(:), allocatable         :: name !< Name.
+   name = 'dash'
+   endfunction dash_name
+
+   subroutine dash_register_kinds(self, doc, stat, errmsg)
+   class(dash_extension),     intent(in)    :: self   !< Extension.
+   type(markdown_document),   intent(inout) :: doc    !< Document.
+   integer(I4P),              intent(inout) :: stat   !< Status.
+   character(:), allocatable, intent(inout) :: errmsg !< Message.
+   call doc%register_kind(KIND_DASH, 'dash', inline=.false., stat=stat, errmsg=errmsg)
+   endsubroutine dash_register_kinds
+
+   function dash_block_start_after_core(self) result(after)
+   class(dash_extension), intent(in) :: self  !< Extension.
+   logical                           :: after !< Tried after the core's block starts.
+   after = self%after_core
+   endfunction dash_block_start_after_core
+
+   subroutine dash_block_start(self, doc, line, line_number, offset, column, indent, container, paragraph, &
+                               paragraph_first, paragraph_last, node, consumed, paragraph_taken, stat, errmsg)
+   class(dash_extension),     intent(in)    :: self               !< Extension.
+   type(markdown_document),   intent(inout) :: doc                !< Document.
+   character(*),              intent(in)    :: line               !< Line.
+   integer(I4P),              intent(in)    :: line_number        !< Line number.
+   integer(I4P),              intent(in)    :: offset             !< First byte not consumed.
+   integer(I4P),              intent(in)    :: column             !< Its column.
+   integer(I4P),              intent(in)    :: indent             !< White space after it.
+   integer(I4P),              intent(in)    :: container          !< Block it opens in.
+   integer(I4P),              intent(in)    :: paragraph          !< Open paragraph.
+   integer(I4P),              intent(in)    :: paragraph_first(:) !< Its lines.
+   integer(I4P),              intent(in)    :: paragraph_last(:)  !< Its lines.
+   integer(I4P),              intent(out)   :: node               !< New block.
+   integer(I4P),              intent(out)   :: consumed           !< Bytes consumed.
+   integer(I4P),              intent(out)   :: paragraph_taken    !< Paragraph lines taken.
+   integer(I4P),              intent(inout) :: stat               !< Status.
+   character(:), allocatable, intent(inout) :: errmsg             !< Message.
+   integer(I4P)                             :: i, n               !< Positions.
+
+   node = 0_I4P
+   consumed = 0_I4P
+   paragraph_taken = 0_I4P
+   if (paragraph == 0_I4P .or. indent >= 4_I4P) return
+   i = skip_spaces(line, offset)
+   if (.not. starts(line, i, '---')) return
+   n = size(paragraph_first, kind=I4P)
+   node = doc%new_node(KIND_DASH, stat=stat, errmsg=errmsg)
+   if (stat == BARUCH_OK) call doc%set_literal(node, trim(adjustl(doc%source_slice(paragraph_first(n), &
+                                                    paragraph_last(n)))), stat=stat, errmsg=errmsg)
+   consumed = len(line, kind=I4P) - offset + 1_I4P
+   paragraph_taken = 1_I4P
+   endsubroutine dash_block_start
+
+   subroutine dash_write_markdown(self, doc, node, entering, markdown, handled, stat, errmsg)
+   class(dash_extension),     intent(in)    :: self     !< Extension.
+   type(markdown_document),   intent(in)    :: doc      !< Document.
+   integer(I4P),              intent(in)    :: node     !< Node.
+   logical,                   intent(in)    :: entering !< Entering.
+   character(:), allocatable, intent(out)   :: markdown !< Markdown.
+   logical,                   intent(out)   :: handled  !< Mine.
+   integer(I4P),              intent(inout) :: stat     !< Status.
+   character(:), allocatable, intent(inout) :: errmsg   !< Message.
+   markdown = ''
+   handled = doc%node_kind(node) == KIND_DASH
+   if (handled .and. entering) markdown = doc%literal(node)//LF//'--- x'//LF
+   endsubroutine dash_write_markdown
 
    ! broken
    function broken_name(self) result(name)

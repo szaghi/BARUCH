@@ -13,6 +13,10 @@ program baruch_test_extension_contract
 !< deciding per run and per match; a block of an extension whose content is inline is inline-parsed; `post_process`
 !< runs after the inlines and the tree is compacted after it; every way of breaking the inline contract is a status.
 !< The extensions are in `baruch_test_extensions`, written through the public interface only.
+!<
+!< The interface amendment of plan phase 5 (GFM tables): an extension whose block start is tried after the core's
+!< (`block_start_after_core`) loses a line the core reads as a block start (`---` under a paragraph, a setext
+!< underline) and keeps a line the core does not read (`--- x`); tried before the core, it takes both.
 use baruch
 use baruch_test_extensions
 use penf, only : I4P
@@ -26,6 +30,7 @@ call test_percent
 call test_disabled
 call test_note
 call test_caption
+call test_after_core
 call test_contract
 call test_options
 call test_long
@@ -169,6 +174,41 @@ contains
    call opts%parse(doc, stat=stat)
    call check(doc%node_kind(doc%first_child(doc%root())) == NODE_PARAGRAPH, 'caption: needs a paragraph')
    endsubroutine test_caption
+
+   subroutine test_after_core()
+   !< `block_start_after_core`: the dash extension tried before the core takes `---` from the setext underline, tried
+   !< after it leaves `---` to the core and still takes `--- x`; the other extensions are tried before the core.
+   type(markdown_document)   :: doc    !< Document.
+   type(markdown_options)    :: early  !< Options: the dash before the core.
+   type(markdown_options)    :: late   !< Options: the dash after the core.
+   type(caption_extension)   :: caption !< An extension with the default.
+   integer(I4P)              :: n      !< Node.
+   integer(I4P)              :: stat   !< Status.
+   character(:), allocatable :: errmsg !< Message.
+
+   call check(.not. caption%block_start_after_core(), 'after core: the default is before the core')
+   call early%register(dash_extension())
+   call late%register(dash_extension(after_core=.true.))
+   call doc%load('one'//LF//'two'//LF//'---'//LF)
+   call early%parse(doc, stat=stat, errmsg=errmsg)
+   call check(stat == BARUCH_OK .and. doc%children_number(doc%root()) == 2, 'after core: early, paragraph and dash')
+   n = doc%last_child(doc%root())
+   call check(doc%node_kind(n) == KIND_DASH .and. doc%literal(n) == 'two', 'after core: early, the dash takes "two"')
+   call late%parse(doc, stat=stat, errmsg=errmsg)
+   call check(stat == BARUCH_OK .and. doc%children_number(doc%root()) == 1, 'after core: late, one block')
+   n = doc%first_child(doc%root())
+   call check(doc%node_kind(n) == NODE_HEADING .and. doc%heading_level(n) == 2, 'after core: late, a setext heading')
+   call doc%load('one'//LF//'two'//LF//'--- x'//LF)
+   call late%parse(doc, stat=stat, errmsg=errmsg)
+   call check(stat == BARUCH_OK .and. doc%children_number(doc%root()) == 2, 'after core: late, "--- x" is not core')
+   n = doc%last_child(doc%root())
+   call check(doc%node_kind(n) == KIND_DASH .and. doc%literal(n) == 'two', 'after core: late, the dash takes "two"')
+   ! a setext underline under a paragraph of definitions only is the paragraph's text: not offered after the core
+   call doc%load('[a]: /u'//LF//'---'//LF)
+   call late%parse(doc, stat=stat, errmsg=errmsg)
+   n = doc%last_child(doc%root())
+   call check(stat == BARUCH_OK .and. doc%node_kind(n) == NODE_PARAGRAPH, 'after core: an underline of definitions')
+   endsubroutine test_after_core
 
    subroutine test_contract()
    !< Every way of breaking the contract is a status and a message, and the parse ends.

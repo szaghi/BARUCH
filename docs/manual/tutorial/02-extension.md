@@ -16,7 +16,8 @@ Another paragraph.
 
 ::: info Status
 The block parser offers every position to the extensions' block hooks before CommonMark's own starts (headings,
-lists, code...: [chapter 3](./03-read)), so an extension can take syntax away from the core. The inline parser
+lists, code...: [chapter 3](./03-read)), so an extension can take syntax away from the core; one whose
+`block_start_after_core` says so is offered them after the core's starts, and leaves the core its syntax. The inline parser
 ([chapter 5](./05-inlines)) offers the bytes an extension declares to its inline hooks; the bytes CommonMark reads
 (`*`, `[`, `` ` ``...) stay the core's.
 :::

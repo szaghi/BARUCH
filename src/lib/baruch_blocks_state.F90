@@ -67,6 +67,7 @@ type :: block_parser
    integer(I4P), allocatable :: tip_pad(:)            !< Spaces before each (a partly consumed tab).
    integer(I4P), allocatable :: flags(:)              !< `FLAG_*` bits per node.
    integer(I4P), allocatable :: active(:)             !< Slots of the enabled extensions, in order.
+   logical,      allocatable :: after_core(:)         !< Their block starts are tried after the core's.
    contains
       procedure, pass(self) :: start_line      !< Make a line current, its position at its start.
       procedure, pass(self) :: char_at         !< Return the byte at a position of the line, LF beyond its end.

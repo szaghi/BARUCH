@@ -8,10 +8,11 @@ Every syntax beyond CommonMark goes through this interface, BARUCH's own extensi
 and 6) as much as a client's. The core is CommonMark only; extensions are compiled in and enabled per parse. A worked
 example: [tutorial chapter 2](/manual/tutorial/02-extension).
 
-::: info Status (plan step 3.2)
+::: info Status (plan phase 5)
 Every hook is declared with its default, and all are live. The
 **block** hooks: the CommonMark block parser ([Blocks](/reference/blocks)) calls them on every line, an extension's
-starts before the core's. The **inline** hooks and `contains_inlines`: the inline parser ([Inlines](/reference/inlines))
+starts before the core's, or after them (`block_start_after_core`, added for GFM tables: the one amendment of the
+interface so far). The **inline** hooks and `contains_inlines`: the inline parser ([Inlines](/reference/inlines))
 calls them at the bytes the extensions declare, and pairs their delimiter runs in its delimiter algorithm.
 `post_process`: `parse` calls it after the inlines. The **HTML** and **walk** hooks: the renderer
 ([HTML](/reference/html#extensions)) and the walk ([Walk](/reference/walk#extensions)). `write_markdown`: the tree
@@ -52,6 +53,7 @@ hook that can fail has `stat` (`intent(inout)`, 0 on entry: leave it so unless t
 | `name()` | none: deferred | `register`, `enable`, `disable`, messages | the extension's name, unique in an options object |
 | `register_kinds(doc, stat, errmsg)` | no kinds | before every parse | `doc%register_kind(...)` for each of its kinds |
 | `block_start(doc, line, line_number, offset, column, indent, container, paragraph, paragraph_first, paragraph_last, node, consumed, paragraph_taken, stat, errmsg)` | not mine (`node = 0`) | **live**: at each position of each line where a block can start | [opening a block](#opening-a-block) |
+| `block_start_after_core()` | false | **live**: once per parse | true: `block_start` is tried after the core's block starts, not before ([opening a block](#opening-a-block)) |
 | `block_continue(doc, node, line, line_number, offset, column, indent, match, consumed, stat, errmsg)` | `BLOCK_UNMATCHED` | **live**: on each line, for each open block of the extension | [continuing a block](#continuing-a-block) |
 | `block_close(doc, node, lines_first, lines_last, stat, errmsg)` | nothing | **live**: when one of its blocks closes | its content lines, as byte ranges of the source |
 | `block_content(kind)` | `CONTENT_NONE` | **live**: when one of its blocks opens | what a block of the kind holds |
@@ -70,7 +72,14 @@ hook that can fail has `stat` (`intent(inout)`, 0 on entry: leave it so unless t
 ### Opening a block
 
 The parser offers each position of a line to the enabled extensions' `block_start`, in registration order, before
-the core's block starts (so an extension can take syntax from the core, as front matter takes `---`). The hook sees:
+the core's block starts (so an extension can take syntax from the core, as front matter takes `---`). An extension
+whose `block_start_after_core()` is true is offered the position **after** the core's starts found none there, as
+cmark-gfm offers it to its extensions: it cannot take a line the core reads as a block start (a block quote, an ATX
+heading, a fence, an HTML block, a setext underline, a thematic break, a list item, an indented code block), and needs
+no scanner of its own to leave such lines to the core. A GFM table (plan step 5.1) is one: its delimiter row
+under a paragraph is a setext underline when it is `---` alone, and its rows end at a line the core reads as a block.
+A setext underline under a paragraph of definitions only, which the core keeps as the paragraph's text, is not offered
+to them either. The hook sees:
 
 | Argument | |
 |---|---|

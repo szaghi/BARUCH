@@ -19,9 +19,10 @@ module baruch_blocks
 !< 2. **block starts**: unless the deepest matched block takes lines, the position is offered to the extensions'
 !<    `block_start` (in registration order: an extension can take syntax away from the core), then to the core's starts
 !<    in the spec's order: block quote, ATX heading, fence, HTML block (type 7 never interrupts a paragraph), setext
-!<    underline (under a paragraph), thematic break, list item, indented code (never interrupting a paragraph). A start
-!<    closes the unmatched blocks, then the open blocks that cannot hold the new one; a container tries again on the
-!<    rest of the line, a leaf ends the loop;
+!<    underline (under a paragraph), thematic break, list item, indented code (never interrupting a paragraph), then to
+!<    the `block_start` of the extensions tried after the core (`block_start_after_core`: cmark-gfm's order, a GFM
+!<    table's). A start closes the unmatched blocks, then the open blocks that cannot hold the new one; a container
+!<    tries again on the rest of the line, a leaf ends the loop;
 !< 3. **the rest of the line**: a lazy continuation line (no block opened, not every block matched, the tip a
 !<    paragraph) goes to the paragraph; otherwise the unmatched blocks close and the rest goes to the block it belongs
 !<    to: a code or HTML block takes it as it is (an HTML block of type 1 to 5 closes on its end condition), a
@@ -124,9 +125,12 @@ contains
    p%open_a(1) = 0_I4P
    p%open_b(1) = 0_I4P
    p%tip_lines = 0_I4P
-   allocate(p%active(0))
+   allocate(p%active(0), p%after_core(0))
    do s=1, size(slots, kind=I4P)
-      if (slots(s)%enabled .and. allocated(slots(s)%ext)) p%active = [p%active, s]
+      if (slots(s)%enabled .and. allocated(slots(s)%ext)) then
+         p%active = [p%active, s]
+         p%after_core = [p%after_core, slots(s)%ext%block_start_after_core()]
+      endif
    enddo
    endsubroutine start
 
@@ -150,8 +154,10 @@ contains
    logical                                  :: claimed     !< A block start claimed the position.
    logical                                  :: leaf        !< The new block is a leaf.
    logical                                  :: done        !< The line is consumed.
+   logical                                  :: underline   !< A setext underline the core left as paragraph text.
 
    call p%start_line(ln, doc%line_first(ln), doc%line_last(ln))
+   underline = .false.
    ! 1. continuation of the open blocks
    matched = 1_I4P
    all_matched = .true.
@@ -203,11 +209,15 @@ contains
    do
       if (p%open_content(cont) == CONTENT_LINES) exit
       call p%find_nonspace()
-      call try_extension_starts(p, doc, slots, cont, all_matched, claimed, leaf, ierr, msg)
+      call try_extension_starts(p, doc, slots, cont, .false., all_matched, claimed, leaf, ierr, msg)
       if (ierr /= BARUCH_OK) return
       if (.not. claimed) then
-         call try_core_starts(p, doc, slots, cont, all_matched, maybe_lazy, claimed, leaf, done, ierr, msg)
+         call try_core_starts(p, doc, slots, cont, all_matched, maybe_lazy, claimed, leaf, done, underline, ierr, msg)
          if (ierr /= BARUCH_OK .or. done) return
+      endif
+      if (.not. claimed .and. .not. underline) then
+         call try_extension_starts(p, doc, slots, cont, .true., all_matched, claimed, leaf, ierr, msg)
+         if (ierr /= BARUCH_OK) return
       endif
       if (.not. claimed) exit
       opened = .true.
@@ -302,13 +312,15 @@ contains
    endselect
    endsubroutine continue_core
 
-   subroutine try_extension_starts(p, doc, slots, cont, all_matched, claimed, leaf, ierr, msg)
-   !< Offer the position to the enabled extensions' block starts. On a claim: close the unmatched blocks (`all_matched`
-   !< becomes true), take the paragraph lines asked for, link the new block; `leaf` true if the new block is a leaf.
+   subroutine try_extension_starts(p, doc, slots, cont, after_core, all_matched, claimed, leaf, ierr, msg)
+   !< Offer the position to the block starts of the enabled extensions tried before the core's starts (`after_core`
+   !< false) or after them (true). On a claim: close the unmatched blocks (`all_matched` becomes true), take the
+   !< paragraph lines asked for, link the new block; `leaf` true if the new block is a leaf.
    type(block_parser),        intent(inout) :: p           !< Parser.
    type(markdown_document),   intent(inout) :: doc         !< Document.
    type(extension_slot),      intent(in)    :: slots(:)    !< Extensions of the options.
    integer(I4P),              intent(in)    :: cont        !< Depth of the deepest matched block.
+   logical,                   intent(in)    :: after_core  !< The extensions tried after the core's starts.
    logical,                   intent(inout) :: all_matched !< Every open block matched (or the unmatched are closed).
    logical,                   intent(out)   :: claimed     !< A block start claimed the position.
    logical,                   intent(out)   :: leaf        !< The new block is a leaf.
@@ -342,6 +354,7 @@ contains
    consumed = 0_I4P
    taken = 0_I4P
    do a=1, size(p%active, kind=I4P)
+      if (p%after_core(a) .neqv. after_core) cycle
       o = p%active(a)
       call slots(o)%ext%block_start(doc, p%src(p%lf:p%ll), p%ln, p%offset, p%column, p%indent, p%open_node(host),   &
                                     paragraph, p%tip_first(1:lines), p%tip_last(1:lines), node, consumed, taken, &
@@ -406,10 +419,11 @@ contains
    leaf = content /= CONTENT_BLOCKS
    endsubroutine try_extension_starts
 
-   subroutine try_core_starts(p, doc, slots, cont, all_matched, maybe_lazy, claimed, leaf, done, ierr, msg)
+   subroutine try_core_starts(p, doc, slots, cont, all_matched, maybe_lazy, claimed, leaf, done, underline, ierr, msg)
    !< Offer the position to the core block starts, in the spec's order (CommonMark appendix, step 2). On a claim the
    !< new block is linked and pushed (`leaf` true if it takes no blocks); a setext underline turning the paragraph into
-   !< a heading consumes the line (`done`).
+   !< a heading consumes the line (`done`); one under a paragraph of definitions only is the paragraph's text
+   !< (`underline`: no extension tried after the core is offered the line, as in cmark-gfm).
    type(block_parser),        intent(inout) :: p             !< Parser.
    type(markdown_document),   intent(inout) :: doc           !< Document.
    type(extension_slot),      intent(in)    :: slots(:)      !< Extensions of the options.
@@ -419,6 +433,7 @@ contains
    logical,                   intent(out)   :: claimed       !< A block start claimed the position.
    logical,                   intent(out)   :: leaf          !< The new block is a leaf.
    logical,                   intent(out)   :: done          !< The line is consumed.
+   logical,                   intent(out)   :: underline     !< A setext underline left as paragraph text.
    integer(I4P),              intent(inout) :: ierr          !< Status.
    character(:), allocatable, intent(inout) :: msg           !< Message.
    integer(I4P)                             :: ns            !< First non-blank byte of the line from the offset.
@@ -444,6 +459,7 @@ contains
    claimed = .false.
    leaf = .false.
    done = .false.
+   underline = .false.
    ns = p%nonspace
    first = p%lf + ns - 1_I4P
    indented = p%indent >= CODE_INDENT
@@ -498,6 +514,7 @@ contains
          level = scan_setext_underline(p%src(p%lf:p%ll), ns)
          if (level > 0_I4P) then
             call setext_heading(p, doc, cont, level, done, ierr, msg)
+            underline = .not. done
             return ! not a heading (the paragraph was definitions only): the line is paragraph text
          endif
       endif

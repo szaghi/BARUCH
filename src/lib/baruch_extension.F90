@@ -7,7 +7,8 @@ module baruch_extension
 !<
 !< - kinds: `register_kinds` registers the extension's node kinds in the document before a parse;
 !< - blocks: `block_start` (may open a block at the current position of a line, and sees the lines of the open
-!<   paragraph), `block_continue` (does a line continue an open block of the extension), `block_close` (the block is
+!<   paragraph), `block_start_after_core` (whether `block_start` is tried before the core's block starts, the default,
+!<   or after them, as cmark-gfm tries its extensions), `block_continue` (does a line continue an open block of the extension), `block_close` (the block is
 !<   finished, with its content lines);
 !< - content rules: `block_content` (holds blocks, takes raw lines, or neither), `can_contain` (which children a
 !<   container of the extension holds), `contains_inlines` (whether a block's content is inline-parsed);
@@ -54,6 +55,7 @@ type, abstract :: markdown_extension
       procedure,                           pass(self)           :: register_kinds   !< Register its kinds.
       ! blocks
       procedure,                           pass(self)           :: block_start      !< Open a block, or not mine.
+      procedure,                           pass(self)           :: block_start_after_core !< Tried after the core's.
       procedure,                           pass(self)           :: block_continue   !< Continue an open block.
       procedure,                           pass(self)           :: block_close      !< Finish a block.
       ! content rules
@@ -163,6 +165,19 @@ contains
                         merge(1_I4P, 0_I4P, allocated(errmsg))])
    endassociate
    endsubroutine block_start
+
+   function block_start_after_core(self) result(after)
+   !< Return true if the parser offers a position to `block_start` after the core's block starts (block quote, ATX
+   !< heading, fence, HTML block, setext underline, thematic break, list item, indented code) found nothing there, as
+   !< cmark-gfm offers it to its extensions; false (the default) to offer it before them, so that the extension can take
+   !< syntax away from the core (front matter's `---`). An extension tried after the core cannot take a line the core
+   !< reads as a block start, and needs no scanner of its own to leave those lines to the core (a GFM table's rows
+   !< end at a block quote, a heading, a list item...). Asked once per parse.
+   class(markdown_extension), intent(in) :: self  !< Extension.
+   logical                               :: after !< Tried after the core's block starts.
+
+   after = .false.
+   endfunction block_start_after_core
 
    subroutine block_continue(self, doc, node, line, line_number, offset, column, indent, match, consumed, stat, errmsg)
    !< Say whether a line continues an open block of the extension: `match` is `BLOCK_MATCHED` (and `consumed` the
