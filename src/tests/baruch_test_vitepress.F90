@@ -22,6 +22,9 @@ program baruch_test_vitepress
 !<
 !< Attributes (step 6.5): the attributes node and the attributes of the element, block or item (classes joined); the
 !< HTML of an image with its alt text plain; with the anchors (the anchor first); escaped braces; round trips.
+!<
+!< Imports (step 6.6): a snippet's and an include's attributes, never resolved; a snippet after a paragraph line is
+!< its text, an include interrupts it; written back byte for byte, a snippet after a paragraph after a blank line.
 use baruch
 use penf, only : I4P
 implicit none
@@ -35,6 +38,7 @@ call test_math
 call test_frontmatter
 call test_anchor
 call test_attrs
+call test_import
 if (failures > 0) then
    print '(A,I0,A)', 'baruch_test_vitepress: ', failures, ' failure(s)'
    error stop 1
@@ -261,6 +265,48 @@ contains
                         'attrs: with the other extensions', 'container,math,anchor,attrs')
    endsubroutine test_attrs
 
+   subroutine test_import()
+   !< Imports: the tree, the Markdown written, round trips.
+   type(markdown_document)   :: doc      !< Document.
+   type(markdown_options)    :: options  !< Options: imports.
+   integer(I4P)              :: node     !< A node.
+   integer(I4P)              :: para     !< A paragraph.
+   character(:), allocatable :: markdown !< Written.
+
+   call options%register(vp_import_extension())
+   call check(options%is_enabled('import'), 'import: registered as "import"')
+   call doc%load('<<< @/src/a.f90#init{2,4-5 fortran} [The init]'//LF//'<!-- @include: ./part.md#usage{3,} -->'//LF// &
+                 'Text'//LF//'<<< @/b.f90'//LF//'<!--@include: ./c.md-->'//LF)
+   call options%parse(doc)
+   node = doc%first_child(doc%root())
+   call check(doc%node_kind(node) == NODE_VP_SNIPPET .and. doc%attribute(node, 'path') == '@/src/a.f90' .and. &
+              doc%attribute(node, 'region') == 'init' .and. doc%attribute(node, 'lines') == '2,4-5' .and. &
+              doc%attribute(node, 'lang') == 'fortran' .and. doc%attribute(node, 'title') == 'The init', &
+              'import: the snippet''s options')
+   node = doc%next_sibling(node)
+   call check(doc%node_kind(node) == NODE_VP_INCLUDE .and. doc%attribute(node, 'path') == './part.md' .and. &
+              doc%attribute(node, 'region') == 'usage' .and. doc%attribute(node, 'lines') == '3,', &
+              'import: the include''s path, region, range')
+   para = doc%next_sibling(node)
+   call check(doc%node_kind(para) == NODE_PARAGRAPH .and. doc%children_number(para) == 3, &
+              'import: a snippet line after a paragraph line is its text')
+   call check(doc%node_kind(doc%next_sibling(para)) == NODE_VP_INCLUDE, 'import: an include interrupts a paragraph')
+   call doc%initialize()
+   call options%register_kinds(doc)
+   para = doc%new_node(NODE_PARAGRAPH)
+   node = doc%new_node(NODE_TEXT)
+   call doc%set_literal(node, 'p')
+   call doc%append_child(para, node)
+   call doc%append_child(doc%root(), para)
+   node = doc%new_node(NODE_VP_SNIPPET)
+   call doc%set_literal(node, '<<< @/x.f90')
+   call doc%append_child(doc%root(), node)
+   call options%write_markdown(doc, markdown)
+   call check(markdown == 'p'//LF//LF//'<<< @/x.f90'//LF, 'import: a blank line before a snippet "'//markdown//'"')
+   call check_roundtrip('- a'//LF//LF//'  <<< @/x.f90{2}'//LF//'> <!--@include: ./q.md-->'//LF//'::: tip'//LF// &
+                        '<<< @/y.ts'//LF//':::'//LF, 'import: in containers', 'container,import')
+   endsubroutine test_import
+
    subroutine register(options, names)
    !< Register the extensions named in a comma-separated list.
    type(markdown_options), intent(inout) :: options !< Options.
@@ -271,6 +317,7 @@ contains
    if (index(','//names//',', ',frontmatter,') > 0) call options%register(vp_frontmatter_extension())
    if (index(','//names//',', ',anchor,') > 0) call options%register(vp_anchor_extension())
    if (index(','//names//',', ',attrs,') > 0) call options%register(vp_attrs_extension())
+   if (index(','//names//',', ',import,') > 0) call options%register(vp_import_extension())
    endsubroutine register
 
    subroutine check_roundtrip(markdown, what, names)

@@ -13,7 +13,7 @@ call options%parse(doc)
 ```
 
 ::: info Status (plan phase 6)
-Written: custom containers (step 6.1), math (6.2), front matter (6.3), heading anchors (6.4), attributes (6.5). Each extension is measured on fixtures whose HTML is VitePress's own
+Written: custom containers (step 6.1), math (6.2), front matter (6.3), heading anchors (6.4), attributes (6.5), snippet imports and includes (6.6). Each extension is measured on fixtures whose HTML is VitePress's own
 ([Conformance](/reference/conformance#vitepress)).
 :::
 
@@ -24,6 +24,7 @@ Written: custom containers (step 6.1), math (6.2), front matter (6.3), heading a
 | `vp_frontmatter_extension` | `frontmatter` | `NODE_VP_FRONTMATTER` (1220) | 6.3 |
 | `vp_anchor_extension` | `anchor` | `NODE_VP_ANCHOR` (1230) | 6.4 |
 | `vp_attrs_extension` | `attrs` | `NODE_VP_ATTRS` (1240) | 6.5 |
+| `vp_import_extension` | `import` | `NODE_VP_SNIPPET` (1250), `NODE_VP_INCLUDE` (1251) | 6.6 |
 
 The VitePress extensions number their kinds from 1200 to 1299; a client's own extensions can take any other number from
 `NODE_EXTENSION_FIRST` (1000) up ([Kinds](/reference/extensions#kinds)). Their HTML is VitePress's where BARUCH can
@@ -214,3 +215,32 @@ these take the other braces; alone, these take `{#id}` too.
 Not covered (the owner's pages do not use them): attributes in table cells, after a fence's info string, on a line of
 their own after a block, and markdown-it-attrs's other quirks. An image's alt text with a code span keeps the code
 (cmark's plain text; markdown-it drops it).
+
+## Snippet imports and includes
+
+VitePress's two ways of pulling a file into a page (guide "Markdown Extensions": Import Code Snippets, Markdown File
+Inclusion), **recorded as nodes and never resolved**: BARUCH reads no file, and writes both back byte for byte.
+
+```markdown
+<<< @/snippets/snippet-with-region.js#snippet{1,3-5 js} [Snippet]
+
+<!--@include: ./parts/basics.md#basic-usage-->
+```
+
+- A **snippet import** is a line starting with `<<<` (at most three spaces before it). It does not interrupt a
+  paragraph (a `<<<` line right after a paragraph's line is its text). Its options, as VitePress 1.6.4's snippet rule
+  reads them: the path (`@/` the source root), a region `#name`, braces with the lines to highlight and the language
+  (`{2,4-6 ts}`, `{fortran}`), a title `[...]`.
+- A **file inclusion** is a line holding `<!--@include: path-->` alone (spaces inside the comment and around it
+  allowed): the path, a region `#name`, a range `{start,end}` of lines (either end may be empty). As the HTML comment it
+  is, it interrupts a paragraph. Inside a paragraph's text it stays the core's raw HTML.
+
+| Node | Kind | Fields |
+|---|---|---|
+| snippet | `NODE_VP_SNIPPET` (1250), block leaf | `STRING_LITERAL`: its line; named attributes `path`, `region`, `lines`, `lang`, `attrs`, `title`, those written |
+| include | `NODE_VP_INCLUDE` (1251), block leaf | `STRING_LITERAL`: its line; named attributes `path`, `region`, `lines`, those written |
+
+**HTML**: a snippet is `<div class="vp-snippet">` with its options as `data-path`, `data-region`, `data-lines`,
+`data-lang`, `data-title` (VitePress writes the file's content, highlighted); an include is its comment, as markdown-it
+writes it (VitePress replaces it with the file's content before reading the Markdown). The walk reports blocks.
+**Written back** byte for byte, indentation included; a snippet after a paragraph after a blank line.

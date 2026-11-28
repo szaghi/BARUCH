@@ -1,0 +1,166 @@
+Snippet imports and file inclusions (BARUCH's fixtures)
+VitePress 1.6.4; MIT (the reference)
+The examples' Markdown from VitePress's guide "Markdown Extensions" (Import Code Snippets, Markdown File Inclusion) and
+the owner's pages.
+
+# Snippet imports and file inclusions
+
+The expected HTML of every example is the output of VitePress's own renderer (scripts/spec/vitepress_reference.mjs),
+a snippet rendered in BARUCH's form (VitePress reads the file).
+
+```````````````````````````````` example
+<<< @/snippets/snippet.js
+.
+<div class="vp-snippet" data-path="@/snippets/snippet.js"></div>
+````````````````````````````````
+
+```````````````````````````````` example
+<<< @/snippets/snippet-with-region.js#snippet{1}
+.
+<div class="vp-snippet" data-path="@/snippets/snippet-with-region.js" data-region="snippet" data-lines="1"></div>
+````````````````````````````````
+
+```````````````````````````````` example
+<<< @/snippets/snippet.cs{c#}
+.
+<div class="vp-snippet" data-path="@/snippets/snippet.cs" data-lang="c#"></div>
+````````````````````````````````
+
+```````````````````````````````` example
+<<< @/snippets/snippet.cs{1,2,4-6 c#:line-numbers}
+.
+<div class="vp-snippet" data-path="@/snippets/snippet.cs" data-lines="1,2,4-6" data-lang="c#:line-numbers"></div>
+````````````````````````````````
+
+```````````````````````````````` example
+<<< @/examples/output/hello.ansi{ansi}
+.
+<div class="vp-snippet" data-path="@/examples/output/hello.ansi" data-lang="ansi"></div>
+````````````````````````````````
+
+```````````````````````````````` example
+<<< @/examples/snippets/hello.f90
+.
+<div class="vp-snippet" data-path="@/examples/snippets/hello.f90"></div>
+````````````````````````````````
+
+```````````````````````````````` example
+<<< @/examples/output/plot.txt{text} [readouts in dumb]
+.
+<div class="vp-snippet" data-path="@/examples/output/plot.txt" data-lang="text" data-title="readouts in dumb"></div>
+````````````````````````````````
+
+```````````````````````````````` example
+<<< @/snippets/config.js{2}[config.js]
+.
+<div class="vp-snippet" data-path="@/snippets/config.js" data-lines="2" data-title="config.js"></div>
+````````````````````````````````
+
+```````````````````````````````` example
+Text
+<<< @/a.js
+.
+<p>Text
+&lt;&lt;&lt; @/a.js</p>
+````````````````````````````````
+
+```````````````````````````````` example
+    <<< @/indented.f90
+.
+<pre><code>&lt;&lt;&lt; @/indented.f90
+</code></pre>
+````````````````````````````````
+
+```````````````````````````````` example
+   <<< @/three.f90
+.
+<div class="vp-snippet" data-path="@/three.f90"></div>
+````````````````````````````````
+
+```````````````````````````````` example
+- a
+
+  <<< @/x.f90
+.
+<ul>
+<li>
+<p>a</p>
+<div class="vp-snippet" data-path="@/x.f90"></div>
+</li>
+</ul>
+````````````````````````````````
+
+```````````````````````````````` example
+<<<
+.
+<div class="vp-snippet"></div>
+````````````````````````````````
+
+```````````````````````````````` example
+<!--@include: ./parts/basics.md-->
+.
+<!--@include: ./parts/basics.md-->
+````````````````````````````````
+
+```````````````````````````````` example
+<!--@include: ./parts/basics.md#basic-usage-->
+.
+<!--@include: ./parts/basics.md#basic-usage-->
+````````````````````````````````
+
+```````````````````````````````` example
+<!--@include: ./parts/basics.md{3,}-->
+.
+<!--@include: ./parts/basics.md{3,}-->
+````````````````````````````````
+
+```````````````````````````````` example
+<!--@include: ./parts/basics.md{,10}-->
+.
+<!--@include: ./parts/basics.md{,10}-->
+````````````````````````````````
+
+```````````````````````````````` example
+<!--@include: ./parts/basics.md{1,10}-->
+.
+<!--@include: ./parts/basics.md{1,10}-->
+````````````````````````````````
+
+```````````````````````````````` example
+<!--@include: @/parts/basics.md-->
+.
+<!--@include: @/parts/basics.md-->
+````````````````````````````````
+
+```````````````````````````````` example
+Text
+<!--@include: ./a.md-->
+.
+<p>Text</p>
+<!--@include: ./a.md-->
+````````````````````````````````
+
+```````````````````````````````` example
+<!-- @include: ./a.md -->
+.
+<!-- @include: ./a.md -->
+````````````````````````````````
+
+```````````````````````````````` example
+See <!--@include: ./a.md--> here.
+.
+<p>See <!--@include: ./a.md--> here.</p>
+````````````````````````````````
+
+```````````````````````````````` example
+# Guide
+
+<!--@include: ../examples/output/guide_quickstart.txt-->
+
+<<< @/examples/src/guide.f90{fortran}
+.
+<h1>Guide</h1>
+<!--@include: ../examples/output/guide_quickstart.txt-->
+<div class="vp-snippet" data-path="@/examples/src/guide.f90" data-lang="fortran"></div>
+````````````````````````````````
+

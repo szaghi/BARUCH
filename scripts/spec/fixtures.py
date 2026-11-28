@@ -333,6 +333,12 @@ SUITES: dict[str, Suite] = {
         "774e97bcabde99d1f775e9c24ed1e2445ad0fae5122626f8610048f7fbdc6c17",
         "Attributes (BARUCH's fixtures, HTML by VitePress 1.6.4)",
     ),
+    "vp-import": vp_suite(
+        "vp-import",
+        ("import",),
+        "764dcdeca081a2891023805463894c4dbfa01ebd01d39dfaccb01cb2eb59f6cf",
+        "Snippet imports and file inclusions (BARUCH's fixtures, HTML by VitePress 1.6.4, snippets in BARUCH's form)",
+    ),
 }
 
 
