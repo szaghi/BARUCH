@@ -222,6 +222,29 @@ def gfm_suite(name: str, tag: str, extension: str, section: str | None = None) -
     )
 
 
+VP_DIR = SPEC_DIR / "vitepress"
+VP_URL = (
+    "written for BARUCH from VitePress's guide (Markdown Extensions) and its plugins' tests; HTML by VitePress 1.6.4 "
+    "(scripts/spec/vitepress_reference.mjs)"
+)
+
+
+def vp_suite(name: str, extensions: tuple[str, ...], sha256: str, title: str) -> Suite:
+    """Return a VitePress suite: every example of ``src/tests/spec/vitepress/<feature>.txt``, its extensions."""
+    feature = name.removeprefix("vp-")
+    return Suite(
+        name=name,
+        title=title,
+        directory=VP_DIR / feature,
+        source=f"{feature}.txt",
+        url=VP_URL,
+        sha256=sha256,
+        reader=functools.partial(read_spec_txt, tags=frozenset(), exact_tags=True),
+        extensions=extensions,
+        source_directory=VP_DIR,
+    )
+
+
 SUITES: dict[str, Suite] = {
     "commonmark": Suite(
         name="commonmark",
@@ -279,6 +302,12 @@ SUITES: dict[str, Suite] = {
         reader=functools.partial(read_spec_txt, tags=frozenset({"alert"})),
         extensions=("alert",),
         source_directory=GFM_DIR,
+    ),
+    "vp-container": vp_suite(
+        "vp-container",
+        ("container",),
+        "fb8b86ed43c16a6a4ed3393407b715870d4fdecf5b02fcd064faeb7cd99a2907",
+        "VitePress custom containers (BARUCH's fixtures, HTML by VitePress 1.6.4)",
     ),
 }
 

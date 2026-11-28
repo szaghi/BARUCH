@@ -1,0 +1,399 @@
+---
+title: VitePress custom containers (BARUCH's fixtures)
+version: VitePress 1.6.4 (markdown-it-container 4)
+license: MIT (the reference); the examples' Markdown from VitePress's guide "Markdown Extensions", Custom Containers
+...
+
+# Custom containers
+
+The expected HTML of every example is the output of VitePress's own renderer (scripts/spec/vitepress_reference.mjs).
+
+```````````````````````````````` example
+::: info
+This is an info box.
+:::
+.
+<div class="info custom-block"><p class="custom-block-title">INFO</p>
+<p>This is an info box.</p>
+</div>
+````````````````````````````````
+
+```````````````````````````````` example
+::: tip
+This is a tip.
+:::
+.
+<div class="tip custom-block"><p class="custom-block-title">TIP</p>
+<p>This is a tip.</p>
+</div>
+````````````````````````````````
+
+```````````````````````````````` example
+::: warning
+This is a warning.
+:::
+.
+<div class="warning custom-block"><p class="custom-block-title">WARNING</p>
+<p>This is a warning.</p>
+</div>
+````````````````````````````````
+
+```````````````````````````````` example
+::: danger
+This is a dangerous warning.
+:::
+.
+<div class="danger custom-block"><p class="custom-block-title">DANGER</p>
+<p>This is a dangerous warning.</p>
+</div>
+````````````````````````````````
+
+```````````````````````````````` example
+::: details
+This is a details block.
+:::
+.
+<details class="details custom-block"><summary>Details</summary>
+<p>This is a details block.</p>
+</details>
+````````````````````````````````
+
+```````````````````````````````` example
+::: danger STOP
+Danger zone, do not proceed
+:::
+.
+<div class="danger custom-block"><p class="custom-block-title">STOP</p>
+<p>Danger zone, do not proceed</p>
+</div>
+````````````````````````````````
+
+```````````````````````````````` example
+::: details Click me to toggle the code
+```js
+console.log('Hello, VitePress!')
+```
+:::
+.
+<details class="details custom-block"><summary>Click me to toggle the code</summary>
+<pre><code class="language-js">console.log('Hello, VitePress!')
+</code></pre>
+</details>
+````````````````````````````````
+
+```````````````````````````````` example
+::: tip Custom *title* with `code`
+Body with **strong** text.
+:::
+.
+<div class="tip custom-block"><p class="custom-block-title">Custom <em>title</em> with <code>code</code></p>
+<p>Body with <strong>strong</strong> text.</p>
+</div>
+````````````````````````````````
+
+```````````````````````````````` example
+:::: warning
+Outer.
+
+::: tip
+Inner.
+:::
+
+Outer again.
+::::
+.
+<div class="warning custom-block"><p class="custom-block-title">WARNING</p>
+<p>Outer.</p>
+<div class="tip custom-block"><p class="custom-block-title">TIP</p>
+<p>Inner.</p>
+</div>
+<p>Outer again.</p>
+</div>
+````````````````````````````````
+
+```````````````````````````````` example
+::: tip
+::: warning
+x
+:::
+after
+:::
+.
+<div class="tip custom-block"><p class="custom-block-title">TIP</p>
+<div class="warning custom-block"><p class="custom-block-title">WARNING</p>
+<p>x</p>
+</div>
+</div>
+<p>after
+:::</p>
+````````````````````````````````
+
+```````````````````````````````` example
+::: tip
+never closed
+
+- a list
+.
+<div class="tip custom-block"><p class="custom-block-title">TIP</p>
+<p>never closed</p>
+<ul>
+<li>a list</li>
+</ul>
+</div>
+````````````````````````````````
+
+```````````````````````````````` example
+::: foo
+not a container
+:::
+.
+<p>::: foo
+not a container
+:::</p>
+````````````````````````````````
+
+```````````````````````````````` example
+A paragraph
+::: tip
+interrupted
+:::
+.
+<p>A paragraph</p>
+<div class="tip custom-block"><p class="custom-block-title">TIP</p>
+<p>interrupted</p>
+</div>
+````````````````````````````````
+
+```````````````````````````````` example
+- item
+
+  ::: tip
+  in a list
+  :::
+
+- next
+.
+<ul>
+<li>
+<p>item</p>
+<div class="tip custom-block"><p class="custom-block-title">TIP</p>
+<p>in a list</p>
+</div>
+</li>
+<li>
+<p>next</p>
+</li>
+</ul>
+````````````````````````````````
+
+```````````````````````````````` example
+> ::: tip
+> quoted
+> :::
+.
+<blockquote>
+<div class="tip custom-block"><p class="custom-block-title">TIP</p>
+<p>quoted</p>
+</div>
+</blockquote>
+````````````````````````````````
+
+```````````````````````````````` example
+    ::: tip
+    indented code
+    :::
+.
+<pre><code>::: tip
+indented code
+:::
+</code></pre>
+````````````````````````````````
+
+```````````````````````````````` example
+:::tip
+no space
+:::
+.
+<div class="tip custom-block"><p class="custom-block-title">TIP</p>
+<p>no space</p>
+</div>
+````````````````````````````````
+
+```````````````````````````````` example
+::: v-pre
+`{{ This will be displayed as-is }}`
+:::
+.
+<div v-pre>
+<p><code>{{ This will be displayed as-is }}</code></p>
+</div>
+````````````````````````````````
+
+```````````````````````````````` example
+::: raw
+Wraps in a `<div class="vp-raw">`
+:::
+.
+<div class="vp-raw">
+<p>Wraps in a <code>&lt;div class=&quot;vp-raw&quot;&gt;</code></p>
+</div>
+````````````````````````````````
+
+```````````````````````````````` example
+::: code-group
+
+```js [config.js]
+const config = {}
+export default config
+```
+
+```ts [config.ts]
+const config: UserConfig = {}
+export default config
+```
+
+:::
+.
+<div class="vp-code-group vp-adaptive-theme"><div class="tabs"><input type="radio" name="group-1" id="tab-1" checked><label data-title="config.js" for="tab-1">config.js</label><input type="radio" name="group-1" id="tab-2" ><label data-title="config.ts" for="tab-2">config.ts</label></div><div class="blocks">
+<pre><code class="language-js">const config = {}
+export default config
+</code></pre>
+<pre><code class="language-ts">const config: UserConfig = {}
+export default config
+</code></pre>
+</div></div>
+````````````````````````````````
+
+```````````````````````````````` example
+::: code-group
+```sh
+npm install
+```
+```
+plain
+```
+:::
+.
+<div class="vp-code-group vp-adaptive-theme"><div class="tabs"><input type="radio" name="group-1" id="tab-1" checked><label data-title="sh" for="tab-1">sh</label><input type="radio" name="group-1" id="tab-2" ><label data-title="txt" for="tab-2">txt</label></div><div class="blocks">
+<pre><code class="language-sh">npm install
+</code></pre>
+<pre><code>plain
+</code></pre>
+</div></div>
+````````````````````````````````
+
+```````````````````````````````` example
+::: tip
+:::
+.
+<div class="tip custom-block"><p class="custom-block-title">TIP</p>
+</div>
+````````````````````````````````
+
+```````````````````````````````` example
+::: tip
+> quote
+lazy
+:::
+text
+.
+<div class="tip custom-block"><p class="custom-block-title">TIP</p>
+<blockquote>
+<p>quote
+lazy</p>
+</blockquote>
+</div>
+<p>text</p>
+````````````````````````````````
+
+```````````````````````````````` example
+::: tip
+```
+:::
+```
+:::
+.
+<div class="tip custom-block"><p class="custom-block-title">TIP</p>
+<pre><code></code></pre>
+</div>
+<pre><code>:::
+</code></pre>
+````````````````````````````````
+
+```````````````````````````````` example
+::: tip  Title with spaces   
+text
+:::   
+.
+<div class="tip custom-block"><p class="custom-block-title">Title with spaces</p>
+<p>text</p>
+</div>
+````````````````````````````````
+
+```````````````````````````````` example
+   ::: tip
+   indented three
+   :::
+.
+<div class="tip custom-block"><p class="custom-block-title">TIP</p>
+<p>indented three</p>
+</div>
+````````````````````````````````
+
+```````````````````````````````` example
+::: tip
+text
+::::::
+.
+<div class="tip custom-block"><p class="custom-block-title">TIP</p>
+<p>text</p>
+</div>
+````````````````````````````````
+
+```````````````````````````````` example
+::: tip
+text
+::: not a closer
+:::
+.
+<div class="tip custom-block"><p class="custom-block-title">TIP</p>
+<p>text
+::: not a closer</p>
+</div>
+````````````````````````````````
+
+```````````````````````````````` example
+::: info
+# A heading
+
+A paragraph.
+:::
+# After
+.
+<div class="info custom-block"><p class="custom-block-title">INFO</p>
+<h1>A heading</h1>
+<p>A paragraph.</p>
+</div>
+<h1>After</h1>
+````````````````````````````````
+
+```````````````````````````````` example
+Text
+
+::: warning
+text
+:::
+
+::: danger
+text
+:::
+.
+<p>Text</p>
+<div class="warning custom-block"><p class="custom-block-title">WARNING</p>
+<p>text</p>
+</div>
+<div class="danger custom-block"><p class="custom-block-title">DANGER</p>
+<p>text</p>
+</div>
+````````````````````````````````
+

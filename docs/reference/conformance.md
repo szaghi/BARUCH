@@ -53,8 +53,9 @@ the registry, and `spec.sh` reads it: a new suite is an entry there and a fixtur
 | `gfm-alert` | GitHub alerts: BARUCH's own fixtures, from GitHub's documented syntax | 27 | `alert` | `src/tests/spec/gfm/alert/` |
 | `gfm-footnote` | cmark-gfm's `test/extensions.txt`, its three footnote sections | 3 | `footnote` | `src/tests/spec/gfm/footnote/` |
 | `gfm-footnote-regression` | cmark-gfm's `test/regression.txt`, the examples tagged `footnotes` alone | 2 | `footnote` | `src/tests/spec/gfm/footnote-regression/` |
+| `vp-container` | VitePress custom containers: BARUCH's fixtures, HTML by VitePress 1.6.4 | 30 | `container` | `src/tests/spec/vitepress/container/` |
 
-The GFM and VitePress steps add theirs, named by family and feature: `vp-container`, `vp-frontmatter`, `vp-anchor`, ... ([GFM](#gfm) below).
+Each family's suites are named by family and feature ([GFM](#gfm), [VitePress](#vitepress) below).
 
 ## The pinned specification
 
@@ -391,6 +392,29 @@ Through the public interface only: the GFM extensions (`src/lib/extensions/`) ch
 amended the interface twice, for the tables, each in a step of its own and recorded in the plan: `block_start_after_core`
 (the block parser, `baruch_blocks`, tries such an extension's starts after the core's) and `interrupts_paragraph` (the
 writer, `baruch_writer`, asks it before a blank line after a paragraph). The inline parser is unchanged.
+
+## VitePress
+
+The [VitePress extensions](/reference/vitepress) are measured on fixtures whose HTML comes from the reference
+implementation, VitePress's own Markdown renderer. VitePress has no spec file of its examples: each suite's source,
+`src/tests/spec/vitepress/<feature>.txt`, is BARUCH's, written in the format of the spec files from VitePress's guide
+("Markdown Extensions") and its plugins' documentation and tests, plus the edge cases of each rule; the expected HTML
+of every example is what the reference renders. `scripts/spec/vitepress_reference.mjs` writes it (`node
+scripts/spec/vitepress_reference.mjs FILE`, `--check` to compare): it runs locally, never in CI, and the suites read
+the committed files, pinned by their SHA-256 in `fixtures.py` as every suite's source is.
+
+| | |
+|---|---|
+| Reference | `createMarkdownRenderer` of VitePress 1.6.4 (the docs' own `docs/node_modules`), which bundles markdown-it 14.1, markdown-it-container 4, markdown-it-attrs 4.3, markdown-it-anchor 9.2, @mdit-vue's front matter and table of contents plugins 2.1; markdown-it-mathjax3 4.3.2 for math. MIT, all of them |
+| Options | VitePress's defaults, but: no code highlighting (`highlight` returning nothing: markdown-it's own `<pre><code class="language-X">`); no automatic heading ids (`anchor.level: []`: BARUCH computes no slugs, an explicit `{#id}` still sets one); XHTML void tags (`xhtmlOut`, as CommonMark's renderer: `<br />`) |
+| Not reproduced | VitePress's wrapper around every fenced code block (a `<div class="language-X">` with a copy button) is undone; a code group's random tab ids are numbered in document order; math is typeset by MathJax into SVG, and snippet imports are read from their files: their parse is kept, their HTML is BARUCH's (the extensions' pages say which) |
+
+| Suite | Examples | HTML | Round trip, recorded | Round trip, canonical | SHA-256 of the source | Step |
+|---|---|---|---|---|---|---|
+| `vp-container` | 30 | **30**/30 (30 exact) | **30**/30 (62.1% byte-identical) | **30**/30 | `fb8b86ed43c16a6a4ed3393407b715870d4fdecf5b02fcd064faeb7cd99a2907` | 6.1 |
+
+The same counts with gfortran (`tests-gnu-debug`), nvfortran (`tests-nvf`) and ifx (`tests-intel-debug`), and
+CommonMark stays 652/652 (each suite enables its extension, the `commonmark` suite none).
 
 ## Pathological inputs
 

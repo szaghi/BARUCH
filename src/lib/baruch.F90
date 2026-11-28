@@ -37,6 +37,10 @@ use baruch_ext_footnote, only : gfm_footnote_extension, NODE_GFM_FOOTNOTE_DEFINI
                                 SLOT_GFM_FOOTNOTE_INDEX, SLOT_GFM_FOOTNOTE_RANK
 use baruch_ext_alert,    only : gfm_alert_extension, NODE_GFM_ALERT, SLOT_GFM_ALERT_TYPE, GFM_ALERT_NOTE, &
                                 GFM_ALERT_TIP, GFM_ALERT_IMPORTANT, GFM_ALERT_WARNING, GFM_ALERT_CAUTION
+use baruch_ext_container, only : vp_container_extension, NODE_VP_CONTAINER, NODE_VP_CONTAINER_TITLE,          &
+                                 SLOT_VP_CONTAINER_TYPE, VP_CONTAINER_TIP, VP_CONTAINER_INFO, VP_CONTAINER_WARNING, &
+                                 VP_CONTAINER_DANGER, VP_CONTAINER_DETAILS, VP_CONTAINER_V_PRE, VP_CONTAINER_RAW,   &
+                                 VP_CONTAINER_CODE_GROUP
 use baruch_kinds_nodes, only : NODE_NONE,                                                                          &
                                NODE_DOCUMENT, NODE_BLOCK_QUOTE, NODE_LIST, NODE_ITEM, NODE_CODE_BLOCK,             &
                                NODE_HTML_BLOCK, NODE_PARAGRAPH, NODE_HEADING, NODE_THEMATIC_BREAK,                 &
@@ -82,6 +86,11 @@ public :: GFM_ALERT_NOTE, GFM_ALERT_TIP, GFM_ALERT_IMPORTANT, GFM_ALERT_WARNING,
 public :: NODE_GFM_FOOTNOTE_DEFINITION, NODE_GFM_FOOTNOTE_REFERENCE, SLOT_GFM_FOOTNOTE_INDEX, SLOT_GFM_FOOTNOTE_RANK
 public :: SLOT_GFM_TABLE_COLUMNS, SLOT_GFM_ROW_HEADER, SLOT_GFM_CELL_ALIGN
 public :: GFM_ALIGN_NONE, GFM_ALIGN_LEFT, GFM_ALIGN_CENTER, GFM_ALIGN_RIGHT
+! the VitePress extensions (plan phase 6)
+public :: vp_container_extension
+public :: NODE_VP_CONTAINER, NODE_VP_CONTAINER_TITLE, SLOT_VP_CONTAINER_TYPE
+public :: VP_CONTAINER_TIP, VP_CONTAINER_INFO, VP_CONTAINER_WARNING, VP_CONTAINER_DANGER, VP_CONTAINER_DETAILS
+public :: VP_CONTAINER_V_PRE, VP_CONTAINER_RAW, VP_CONTAINER_CODE_GROUP
 ! node kinds
 public :: NODE_NONE
 public :: NODE_DOCUMENT, NODE_BLOCK_QUOTE, NODE_LIST, NODE_ITEM, NODE_CODE_BLOCK, NODE_HTML_BLOCK, NODE_PARAGRAPH

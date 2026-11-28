@@ -79,6 +79,8 @@ do while (a <= command_argument_count())
          call options%register(gfm_alert_extension(), stat=stat, errmsg=errmsg)
       case('footnote')
          call options%register(gfm_footnote_extension(), stat=stat, errmsg=errmsg)
+      case('container')
+         call options%register(vp_container_extension(), stat=stat, errmsg=errmsg)
       case default
          call usage('unknown extension "'//arg//'"')
       endselect

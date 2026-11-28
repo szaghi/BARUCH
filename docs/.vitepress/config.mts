@@ -42,6 +42,7 @@ const docs = [
     { text: 'Writer',       link: '/reference/writer' },
     { text: 'Streaming writer', link: '/reference/stream' },
     { text: 'GFM',          link: '/reference/gfm' },
+    { text: 'VitePress',    link: '/reference/vitepress' },
     { text: 'Conformance',  link: '/reference/conformance' },
     { text: 'API',          link: '/api/' },
   ] },

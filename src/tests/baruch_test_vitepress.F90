@@ -1,0 +1,150 @@
+!< BARUCH test: the VitePress extensions and the md4c underline, beyond the suites' fixtures (plan phase 6).
+program baruch_test_vitepress
+!< BARUCH test: the VitePress extensions and the md4c underline, beyond the suites' fixtures (plan phase 6).
+!<
+!< Each extension is registered alone (a parse with it disabled reads CommonMark) and checked where the fixtures say
+!< little: the tree it builds (kinds, slots, attributes, structure), the walk events, the Markdown written for trees
+!< built by hand, and round trips in both styles of inputs that test the writer.
+!<
+!< Containers (step 6.1): the container and its type, a box's title as a block of inline content, the literal of a
+!< `v-pre` container; walk events; a container nested in one with as many colons written with more outside; the tab ids
+!< of two code groups numbered in document order; round trips of nesting, lists, quotes, code groups.
+use baruch
+use penf, only : I4P
+implicit none
+character, parameter :: LF = achar(10) !< Line feed.
+integer              :: failures       !< Failed checks.
+
+failures = 0
+call test_container
+if (failures > 0) then
+   print '(A,I0,A)', 'baruch_test_vitepress: ', failures, ' failure(s)'
+   error stop 1
+endif
+print '(A)', 'baruch_test_vitepress: ok'
+
+contains
+   subroutine test_container()
+   !< Containers: the tree, the walk, nesting written, code group ids, round trips.
+   type(markdown_document)   :: doc      !< Document.
+   type(markdown_options)    :: options  !< Options: containers.
+   type(markdown_options)    :: plain    !< Options: CommonMark.
+   integer(I4P)              :: box      !< A container.
+   integer(I4P)              :: title    !< Its title.
+   integer(I4P)              :: inner    !< A container inside.
+   integer(I4P)              :: para     !< A paragraph.
+   integer(I4P)              :: node     !< Walk position.
+   integer(I4P)              :: event    !< Walk event.
+   integer(I4P)              :: blocks   !< Block events of containers and titles.
+   character(:), allocatable :: markdown !< Written.
+   character(:), allocatable :: html     !< Rendered.
+
+   call options%register(vp_container_extension())
+   call check(options%is_enabled('container'), 'container: registered as "container"')
+   call doc%load('::: warning Mind *this*'//LF//'Body.'//LF//':::'//LF//LF//'::: v-pre ignored'//LF//':::'//LF)
+   call options%parse(doc)
+   box = doc%first_child(doc%root())
+   call check(doc%node_kind(box) == NODE_VP_CONTAINER .and. doc%kind_name(NODE_VP_CONTAINER) == 'container', &
+              'container: kind')
+   call check(doc%int_slot(box, SLOT_VP_CONTAINER_TYPE) == VP_CONTAINER_WARNING, 'container: warning')
+   title = doc%first_child(box)
+   call check(doc%node_kind(title) == NODE_VP_CONTAINER_TITLE, 'container: the title first')
+   call check(doc%node_kind(doc%last_child(title)) == NODE_EMPH, 'container: the title is inline Markdown')
+   call check(doc%node_kind(doc%next_sibling(title)) == NODE_PARAGRAPH, 'container: then the content')
+   box = doc%next_sibling(box)
+   call check(doc%int_slot(box, SLOT_VP_CONTAINER_TYPE) == VP_CONTAINER_V_PRE .and. doc%literal(box) == 'ignored' &
+              .and. doc%first_child(box) == 0, 'container: v-pre keeps its literal, no title')
+   node = 0
+   event = EVENT_NONE
+   blocks = 0
+   do
+      call options%walk(doc, node, event)
+      if (node == 0) exit
+      if (doc%node_kind(node) == NODE_VP_CONTAINER .or. doc%node_kind(node) == NODE_VP_CONTAINER_TITLE) then
+         if (event == EVENT_ENTER_BLOCK .or. event == EVENT_LEAVE_BLOCK) blocks = blocks + 1
+      endif
+   enddo
+   call check(blocks == 2 * 3, 'container: walked as blocks')
+   call plain%parse(doc)
+   call check(doc%node_kind(doc%first_child(doc%root())) == NODE_PARAGRAPH, 'container: CommonMark reads a paragraph')
+   ! a container inside one, both built by hand (no source): written with more colons outside
+   call doc%initialize()
+   call options%register_kinds(doc)
+   box = doc%new_node(NODE_VP_CONTAINER)
+   call doc%set_int_slot(box, SLOT_VP_CONTAINER_TYPE, VP_CONTAINER_TIP)
+   inner = doc%new_node(NODE_VP_CONTAINER)
+   call doc%set_int_slot(inner, SLOT_VP_CONTAINER_TYPE, VP_CONTAINER_INFO)
+   para = doc%new_node(NODE_PARAGRAPH)
+   node = doc%new_node(NODE_TEXT)
+   call doc%set_literal(node, 'x')
+   call doc%append_child(para, node)
+   call doc%append_child(inner, para)
+   call doc%append_child(box, inner)
+   call doc%append_child(doc%root(), box)
+   call options%write_markdown(doc, markdown)
+   call check(markdown == ':::: tip'//LF//'::: info'//LF//'x'//LF//':::'//LF//'::::'//LF, &
+              'container: nested, written "'//markdown//'"')
+   ! two code groups: the tab ids go on from the first
+   call doc%load('::: code-group'//LF//'```js [a.js]'//LF//'a'//LF//'```'//LF//':::'//LF//LF//'::: code-group'//LF// &
+                 '```sh'//LF//'b'//LF//'```'//LF//':::'//LF)
+   call options%parse(doc)
+   call options%render_html(doc, html)
+   call check(index(html, 'name="group-2" id="tab-2" checked><label data-title="sh" for="tab-2">sh</label>') > 0, &
+              'container: the second group, tab 2: "'//html//'"')
+   call check_roundtrip('::: tip'//LF//'::: warning'//LF//'x'//LF//':::'//LF//'after'//LF//':::'//LF, &
+                        'container: a closing line closes both')
+   call check_roundtrip(':::: details *Open* me'//LF//'::: info'//LF//'- a'//LF//'- b'//LF//':::'//LF//'::::'//LF//'x'//LF, &
+                        'container: nested, a list')
+   call check_roundtrip('- item'//LF//LF//'  ::: danger'//LF//'  > quote'//LF//'  lazy'//LF//'  :::'//LF//'- next'//LF, &
+                        'container: in a list item, a lazy line')
+   call check_roundtrip('text'//LF//'::: code-group'//LF//'```js [a.js]'//LF//':::'//LF//'```'//LF//':::'//LF, &
+                        'container: interrupts a paragraph, closed in a fence')
+   endsubroutine test_container
+
+   subroutine register(options, names)
+   !< Register the extensions named in a comma-separated list.
+   type(markdown_options), intent(inout) :: options !< Options.
+   character(*),           intent(in)    :: names   !< Names.
+
+   if (index(','//names//',', ',container,') > 0) call options%register(vp_container_extension())
+   endsubroutine register
+
+   subroutine check_roundtrip(markdown, what, names)
+   !< Parse with the extensions named (default: containers), write back in both styles, read back: equal trees.
+   character(*), intent(in)           :: markdown !< Input.
+   character(*), intent(in)           :: what     !< What is checked.
+   character(*), intent(in), optional :: names    !< Extensions, comma-separated.
+   type(markdown_document)            :: doc      !< Document.
+   type(markdown_document)            :: again    !< Read back.
+   type(markdown_options)             :: options  !< Options.
+   character(:), allocatable          :: out      !< Markdown.
+   character(:), allocatable          :: diff     !< Difference.
+   integer                            :: style    !< Recorded, canonical.
+
+   if (present(names)) then
+      call register(options, names)
+   else
+      call register(options, 'container')
+   endif
+   call doc%load(markdown)
+   call options%parse(doc)
+   do style=1, 2
+      call options%write_markdown(doc, out, canonical=style == 2)
+      call again%load(out)
+      call options%parse(again)
+      call check(doc%equal(again, difference=diff), what//merge(' (recorded) ', ' (canonical)', style == 1)// &
+                 ': '//diff//' in "'//out//'"')
+   enddo
+   endsubroutine check_roundtrip
+
+   subroutine check(condition, what)
+   !< Count a failed check and say which.
+   logical,      intent(in) :: condition !< Condition.
+   character(*), intent(in) :: what      !< What is checked.
+
+   if (.not. condition) then
+      failures = failures + 1
+      print '(A)', 'FAIL: '//what
+   endif
+   endsubroutine check
+endprogram baruch_test_vitepress
