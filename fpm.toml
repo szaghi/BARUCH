@@ -99,3 +99,8 @@ main = "baruch_test_fuzz.F90"
 name = "baruch_test_stream"
 source-dir = "src/tests"
 main = "baruch_test_stream.F90"
+
+[[test]]
+name = "baruch_test_threads"
+source-dir = "src/tests"
+main = "baruch_test_threads.F90"

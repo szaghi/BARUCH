@@ -110,6 +110,69 @@ Reference: [Streaming writer](/reference/stream). The whole program:
 
 <<< @/examples/snippets/residual_table.f90
 
+## One report per MPI rank
+
+Each rank of an MPI program writes its own report, and rank 0 a summary: BARUCH knows nothing of MPI (no MPI linked,
+no module state, units from `newunit=`), so a writer per rank is all it takes. The code is shown, not run (the
+examples have no MPI).
+
+```fortran
+program ranks_report
+use, intrinsic :: iso_fortran_env, only : real64
+use mpi_f08
+use baruch
+implicit none
+type(markdown_writer) :: report
+character(16)         :: row(2)
+character(8)          :: tag
+real(real64)          :: local_residual, global_residual
+integer               :: rank, ranks, step
+
+call MPI_Init()
+call MPI_Comm_rank(MPI_COMM_WORLD, rank)
+call MPI_Comm_size(MPI_COMM_WORLD, ranks)
+write(tag, '(I0)') rank
+! one file per rank: no two ranks write the same file
+call report%open('report-rank-'//trim(tag)//'.md')
+call report%heading(1, 'Rank '//trim(tag)//' of a run')
+call report%begin_table([character(16) :: 'step', 'local residual'])
+do step=1, 10
+   local_residual = 1.0_real64 / (step + rank)      ! the rank's own work
+   write(row(1), '(I0)') step
+   write(row(2), '(ES10.3)') local_residual
+   call report%table_row(row)                       ! flushed: readable while the run goes
+   call MPI_Allreduce(local_residual, global_residual, 1, MPI_DOUBLE_PRECISION, MPI_MAX, MPI_COMM_WORLD)
+enddo
+call report%end_table
+call report%finish
+! the summary: rank 0 only, with what the collectives gathered
+if (rank == 0) then
+   call report%open('report.md')
+   call report%heading(1, 'Run summary')
+   call report%paragraph('Ranks: '//report%md_code(itoa(ranks))//'; the per-rank reports are '// &
+                         report%md_code('report-rank-N.md')//'.', raw=.true.)
+   call report%finish
+endif
+call MPI_Finalize()
+contains
+   function itoa(i) result(s)
+   integer, intent(in)       :: i
+   character(:), allocatable :: s
+   character(16)             :: buf
+   write(buf, '(I0)') i
+   s = trim(buf)
+   endfunction itoa
+endprogram ranks_report
+```
+
+- One writer per rank and per file: two ranks writing the same file would interleave their blocks. A shared report is
+  gathered first (`MPI_Gather` of the rows) and written by one rank.
+- A writer flushes after each block: a rank killed by the scheduler leaves the rows it wrote.
+- In OpenMP threads, the same holds per thread (one writer each), with the compilers of
+  [Conventions](/guide/conventions#mpi-and-openmp-agnostic).
+
+Reference: [Streaming writer](/reference/stream), [Conventions](/guide/conventions#mpi-and-openmp-agnostic).
+
 ## Planned
 
 ::: info Planned
@@ -120,6 +183,5 @@ makes them possible.
 | Recipe | Plan step |
 |---|---|
 | Change a table cell with a small diff (tables: GFM) | 5.1 |
-| One report per MPI rank (code shown, not run: no MPI in the examples) | 4.2 |
 | Read a table into arrays | 5.1 |
 | Read the title from the front matter | 6.3 |

@@ -34,13 +34,38 @@ are few, because parsing never fails:
 
 BARUCH runs inside parallel programs without knowing it:
 
-- no MPI is linked or called; a program writes one report per rank, or one from rank 0, as it chooses;
-- no mutable module state: no `save` variables, no module-level registry (the extensions enabled for a parse live in
-  the options object the caller passes);
-- reentrant procedures: different threads can parse different documents at the same time;
+- no MPI is linked or called; a program writes one report per rank, or one from rank 0, as it chooses
+  ([One report per MPI rank](/manual/cookbook#one-report-per-mpi-rank));
+- no mutable module state: no `save` variables, no module variables, no module-level registry (the extensions enabled
+  for a parse live in the options object the caller passes);
+- reentrant procedures: different threads can parse different documents at the same time, with one options object
+  shared by all of them (the parse reads it, never changes it);
 - units are opened with `newunit=`; nothing is written to a preconnected unit (`output_unit`, `error_unit`) unless the
   caller passes it;
+- errors are returned, never stopped on: no rank or thread takes the program down;
 - any number of writers can be open at once.
+
+Verified, not assumed (plan step 4.2):
+
+| Check | Command | Result |
+|---|---|---|
+| no state, no fixed unit, no stop in `src/lib` | `bash scripts/audit_state.sh` | 0 SAVE, 0 initialised variables, 0 module variables, 0 fixed or preconnected units, 0 `stop` |
+| 8 OpenMP threads | `baruch_test_threads`: the 652 CommonMark examples, each parsed twice (CommonMark alone, and with three extensions, two options objects shared by every thread), rendered as HTML, written back as Markdown and reported by a streaming writer into a file of its own | every output byte-identical to the serial run |
+
+The threaded run passes with **nvfortran** (26.9, `-mp`: `fobis build --mode tests-nvf-omp`; 20 runs of 20). In
+that mode one case of the fuzz test, a canonical round trip of nested emphases, is written otherwise than in every
+other mode when the writer is compiled with `-mp` (not with `-Mrecursive`): under investigation, recorded in the
+plan. Two compilers cannot run the threaded test today, through defects of their own:
+
+- **gfortran** (11 to 16.2, `tests-gnu-omp`): the length of a function result of deferred length
+  (`character(:), allocatable`) goes through a `static` temporary of the caller, shared by every thread (GCC PR 97977,
+  PR 113797). Two threads calling such a function at once corrupt each other's strings, in BARUCH, in StringiFor, in
+  any library returning strings this way. A gfortran program calls BARUCH from one thread at a time (MPI ranks are
+  processes, not threads: unaffected).
+- **ifx** (2026.2, `-qopenmp`): the threaded test crashes in the runtime's finalisation at the end of a parse, one
+  thread or eight; without `-qopenmp` every test passes.
+
+Serially (every other mode), the same test runs and compares; the CI runs it in each compiler's test mode.
 
 ## Handles are integers
 

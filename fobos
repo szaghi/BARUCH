@@ -43,8 +43,8 @@ StringiFor = https://github.com/szaghi/StringiFor
 modes = static-gnu shared-gnu
         static-nvf shared-nvf
         static-intel shared-intel
-        tests-gnu tests-gnu-debug tests-gnu-coverage
-        tests-nvf tests-nvf-debug
+        tests-gnu tests-gnu-debug tests-gnu-coverage tests-gnu-omp
+        tests-nvf tests-nvf-debug tests-nvf-omp
         tests-intel tests-intel-debug
 
 [common-variables]
@@ -103,9 +103,27 @@ help      = Tests, gfortran, coverage instrumentation (rule makecoverage)
 template  = template-tests template-gnu
 build_profile = coverage
 
+# the library inside an OpenMP program (plan szaghi/BARUCH#1, step 4.2): baruch_test_threads runs 8 threads, each
+# parsing, rendering and stream-writing its own documents; the other modes build the same test without OpenMP (serial).
+# gfortran (11 to 16.2) fails it: the length of every deferred-length character function result goes through a
+# `static` temporary of the caller, shared by the threads (GCC PR 97977, PR 113797; reproducer
+# notes/gfortran-deferred-result-static-length.f90), so baruch_test_threads corrupts the heap in this mode until GCC
+# fixes it. In tests-nvf-omp baruch_test_threads passes (nvfortran keeps the length on the stack), but baruch_test_fuzz
+# fails its regression 50 when baruch_writer is compiled with -mp (passes with -Mrecursive; under investigation,
+# notes/nvfortran-mp-writer-regression50.md)
+[tests-gnu-omp]
+help      = Tests, gfortran with OpenMP (8 threads in baruch_test_threads; fails on a gfortran defect, see the comment)
+template  = template-tests template-gnu template-release
+openmp    = True
+
 [tests-nvf]
 help      = Tests, nvfortran, optimised (fortran-toolchains matrix: family nvf)
 template  = template-tests template-nvf template-release
+
+[tests-nvf-omp]
+help      = Tests, nvfortran with OpenMP (8 threads in baruch_test_threads; the fuzz fails a case, see tests-gnu-omp)
+template  = template-tests template-nvf template-release
+openmp    = True
 
 [tests-nvf-debug]
 help      = Tests, nvfortran, all checks on
