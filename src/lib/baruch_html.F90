@@ -91,7 +91,7 @@ contains
    character(:), allocatable :: escaped !< Escaped text.
    integer(I4P)              :: i       !< Position in `text`.
    integer(I4P)              :: n       !< Length of `escaped`.
-   integer                   :: pass    !< 1: measure, 2: write.
+   integer                   :: pass    !< The pass: 1 measures, 2 writes.
 
    n = 0_I4P
    do pass=1, 2
@@ -131,7 +131,7 @@ contains
    integer(I4P)              :: i                            !< Position in `url`.
    integer(I4P)              :: n                            !< Length of `escaped`.
    integer(I4P)              :: c                            !< Byte value.
-   integer                   :: pass                         !< 1: measure, 2: write.
+   integer                   :: pass                         !< The pass: 1 measures, 2 writes.
 
    n = 0_I4P
    do pass=1, 2

@@ -7,6 +7,7 @@ email: stefano.zaghi@gmail.com
 src_dir: ../src/lib
 output_dir: ./docs/ford
 project_github: https://github.com/szaghi/BARUCH
+docmark: <
 display: public
          private
 proc_internals: true

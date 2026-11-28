@@ -44,7 +44,7 @@ integer(I4P), parameter :: BLOCK_FINISHED  = 2_I4P !< The line is the block's la
 ! what a block holds (block_content)
 integer(I4P), parameter :: CONTENT_NONE   = 0_I4P !< Nothing after its first line: a one-line leaf (a thematic break).
 integer(I4P), parameter :: CONTENT_BLOCKS = 1_I4P !< Blocks: a container (a block quote); `can_contain` refines it.
-integer(I4P), parameter :: CONTENT_LINES  = 2_I4P !< Lines: a leaf taking the rest of each line (a code block).
+integer(I4P), parameter :: CONTENT_LINES  = 2_I4P !< A leaf taking the rest of each line (a code block).
 
 type, abstract :: markdown_extension
    !< The extension interface: every hook has a "not mine" default, but `name` and `write_markdown`.
