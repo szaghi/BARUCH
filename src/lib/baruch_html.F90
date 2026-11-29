@@ -29,12 +29,13 @@ module baruch_html
 use penf,               only : I4P
 use baruch_document,    only : markdown_document, node_kind_trusted, parent_trusted, first_child_trusted, &
                                heading_level_trusted, list_type_trusted, list_start_trusted, list_tight_trusted, &
-                               literal_trusted, info_trusted, destination_trusted, title_trusted
+                               literal_trusted, info_trusted, byte_escapes, put_string_trusted, string_length_trusted
 use baruch_extension,   only : extension_slot
 use baruch_kinds_nodes, only : NODE_DOCUMENT, NODE_BLOCK_QUOTE, NODE_LIST, NODE_ITEM, NODE_CODE_BLOCK, NODE_HTML_BLOCK, &
                                NODE_PARAGRAPH, NODE_HEADING, NODE_THEMATIC_BREAK, NODE_LINK_REFERENCE_DEFINITION,      &
                                NODE_TEXT, NODE_SOFTBREAK, NODE_LINEBREAK, NODE_CODE, NODE_HTML_INLINE, NODE_EMPH,      &
-                               NODE_STRONG, NODE_LINK, NODE_IMAGE, LIST_BULLET
+                               NODE_STRONG, NODE_LINK, NODE_IMAGE, LIST_BULLET, STRING_LITERAL, STRING_DESTINATION, &
+                               STRING_TITLE
 use baruch_walk,        only : walk_step, EVENT_NONE, EVENT_ENTER_BLOCK, EVENT_LEAVE_BLOCK, EVENT_ENTER_SPAN, &
                                EVENT_LEAVE_SPAN, EVENT_TEXT
 use baruch_status
@@ -46,9 +47,11 @@ public :: escape_html, escape_href
 character, parameter :: LF = achar(10) !< Line feed.
 
 type :: html_buffer
-   !< Output buffer, grown by doubling.
+   !< Output buffer, grown by doubling, and the escapes of the strings the document writes into it in place.
    character(:), allocatable :: chars        !< Bytes, `chars(1:used)` written.
    integer(I4P)              :: used = 0_I4P !< Bytes written.
+   type(byte_escapes)        :: text         !< HTML text: `&<>"` as character references.
+   type(byte_escapes)        :: href         !< A destination, as `escape_href`.
    contains
       procedure, pass(self) :: put         !< Append bytes.
       procedure, pass(self) :: put_escaped !< Append a text HTML-escaped.
@@ -71,6 +74,8 @@ contains
 
    ierr = BARUCH_OK
    allocate(character(max(1024_I4P, 2_I4P * doc%source_length())) :: out%chars)
+   out%text = text_escapes()
+   out%href = href_escapes()
    if (standalone) then
       call out%put('<!DOCTYPE html>'//LF//'<html>'//LF//'<head>'//LF//'<meta charset="utf-8">'//LF//'<title>')
       if (len(title) > 0) then
@@ -274,7 +279,7 @@ contains
    case(NODE_HTML_BLOCK)
       if (enter) then
          call out%cr()
-         call out%put(literal_trusted(doc, n))
+         call put_string_trusted(doc, n, STRING_LITERAL, out%chars, out%used)
          call out%cr()
       endif
    case(NODE_THEMATIC_BREAK)
@@ -283,17 +288,17 @@ contains
          call out%put('<hr />'//LF)
       endif
    case(NODE_TEXT)
-      call out%put_escaped(literal_trusted(doc, n))
+      call put_string_trusted(doc, n, STRING_LITERAL, out%chars, out%used, out%text)
    case(NODE_SOFTBREAK)
       call out%put(LF)
    case(NODE_LINEBREAK)
       call out%put('<br />'//LF)
    case(NODE_CODE)
       call out%put('<code>')
-      call out%put_escaped(literal_trusted(doc, n))
+      call put_string_trusted(doc, n, STRING_LITERAL, out%chars, out%used, out%text)
       call out%put('</code>')
    case(NODE_HTML_INLINE)
-      call out%put(literal_trusted(doc, n))
+      call put_string_trusted(doc, n, STRING_LITERAL, out%chars, out%used)
    case(NODE_EMPH)
       if (enter) then
          call out%put('<em>')
@@ -308,10 +313,12 @@ contains
       endif
    case(NODE_LINK)
       if (enter) then
-         call out%put('<a href="'//escape_href(destination_trusted(doc, n))//'"')
-         if (len(title_trusted(doc, n)) > 0) then
+         call out%put('<a href="')
+         call put_string_trusted(doc, n, STRING_DESTINATION, out%chars, out%used, out%href)
+         call out%put('"')
+         if (string_length_trusted(doc, n, STRING_TITLE) > 0_I4P) then
             call out%put(' title="')
-            call out%put_escaped(title_trusted(doc, n))
+            call put_string_trusted(doc, n, STRING_TITLE, out%chars, out%used, out%text)
             call out%put('"')
          endif
          call out%put('>')
@@ -320,12 +327,14 @@ contains
       endif
    case(NODE_IMAGE)
       if (enter) then
-         call out%put('<img src="'//escape_href(destination_trusted(doc, n))//'" alt="')
+         call out%put('<img src="')
+         call put_string_trusted(doc, n, STRING_DESTINATION, out%chars, out%used, out%href)
+         call out%put('" alt="')
          plain = n
       else
-         if (len(title_trusted(doc, n)) > 0) then
+         if (string_length_trusted(doc, n, STRING_TITLE) > 0_I4P) then
             call out%put('" title="')
-            call out%put_escaped(title_trusted(doc, n))
+            call put_string_trusted(doc, n, STRING_TITLE, out%chars, out%used, out%text)
          endif
          call out%put('" />')
       endif
@@ -334,7 +343,7 @@ contains
          if (event == EVENT_ENTER_BLOCK .or. event == EVENT_LEAVE_BLOCK) call out%cr()
       elseif (enter) then
          if (event == EVENT_ENTER_BLOCK) call out%cr()
-         call out%put_escaped(literal_trusted(doc, n))
+         call put_string_trusted(doc, n, STRING_LITERAL, out%chars, out%used, out%text)
          if (event == EVENT_ENTER_BLOCK) call out%cr()
       endif
    endselect
@@ -359,7 +368,7 @@ contains
       call out%put_escaped(info(1:e-1))
       call out%put('">')
    endif
-   call out%put_escaped(literal_trusted(doc, n))
+   call put_string_trusted(doc, n, STRING_LITERAL, out%chars, out%used, out%text)
    call out%put('</code></pre>'//LF)
    endsubroutine code_block
 
@@ -374,7 +383,7 @@ contains
    case(NODE_SOFTBREAK, NODE_LINEBREAK)
       call out%put(' ')
    case default
-      call out%put_escaped(literal_trusted(doc, n))
+      call put_string_trusted(doc, n, STRING_LITERAL, out%chars, out%used, out%text)
    endselect
    endsubroutine put_plain_text
 
@@ -413,6 +422,45 @@ contains
       endif
    enddo
    endfunction first_heading_text
+
+   pure function text_escapes() result(escapes)
+   !< The escapes of HTML text, as `escape_html`: `&`, `<`, `>`, `"` as character references, every other byte kept.
+   type(byte_escapes) :: escapes !< Escapes.
+
+   escapes%text = '&amp;&lt;&gt;&quot;'
+   escapes%first(iachar('&')) = 1_I4P
+   escapes%last(iachar('&')) = 5_I4P
+   escapes%first(iachar('<')) = 6_I4P
+   escapes%last(iachar('<')) = 9_I4P
+   escapes%first(iachar('>')) = 10_I4P
+   escapes%last(iachar('>')) = 13_I4P
+   escapes%first(iachar('"')) = 14_I4P
+   escapes%last(iachar('"')) = 19_I4P
+   endfunction text_escapes
+
+   pure function href_escapes() result(escapes)
+   !< The escapes of a destination, as `escape_href`: letters, digits and `-_.+!*(),%#@?=;:/$~` kept, `&` as `&amp;`,
+   !< `'` as `&#x27;`, every other byte as `%XX` (upper case).
+   type(byte_escapes)      :: escapes !< Escapes.
+   character(*), parameter :: HEX = '0123456789ABCDEF' !< Hexadecimal digits.
+   integer(I4P)            :: c       !< Byte value.
+
+   allocate(character(256 * 3 + 11) :: escapes%text)
+   do c=0_I4P, 255_I4P
+      escapes%text(3*c+1:3*c+3) = '%'//HEX(c/16+1:c/16+1)//HEX(mod(c, 16_I4P)+1:mod(c, 16_I4P)+1)
+      select case(c)
+      case(33_I4P, 35_I4P:37_I4P, 40_I4P:59_I4P, 61_I4P, 63_I4P:90_I4P, 95_I4P, 97_I4P:122_I4P, 126_I4P) ! kept
+      case default
+         escapes%first(c) = 3_I4P * c + 1_I4P
+         escapes%last(c) = 3_I4P * c + 3_I4P
+      endselect
+   enddo
+   escapes%text(769:779) = '&amp;&#x27;'
+   escapes%first(38) = 769_I4P
+   escapes%last(38) = 773_I4P
+   escapes%first(39) = 774_I4P
+   escapes%last(39) = 779_I4P
+   endfunction href_escapes
 
    function in_tight_list(doc, n) result(tight)
    !< True for a paragraph whose grandparent is a tight list (its `<p>` is not written).

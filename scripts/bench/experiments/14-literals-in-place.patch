@@ -1,0 +1,829 @@
+--- a/src/lib/baruch_document.F90
++++ b/src/lib/baruch_document.F90
+@@ -41,6 +41,9 @@
+           heading_level_trusted, list_type_trusted, list_start_trusted, list_tight_trusted, literal_trusted,  &
+           info_trusted, destination_trusted, title_trusted, label_trusted, source_slice_trusted,             &
+           line_first_trusted, line_last_trusted ! trusted reads, the library's own traversal: not exported by `baruch`
++public :: byte_escapes, put_string_trusted, put_source_trusted, string_length_trusted, string_count_trusted, &
++          string_char_trusted, string_equals_trusted, source_byte_trusted ! strings read in place, the renderer and
++                                                                         ! the writer: not exported by `baruch`
+ 
+ integer(I4P), parameter :: CAPACITY_DEFAULT = 64_I4P !< Nodes allocated by `initialize` when no capacity is given.
+ integer(I4P), parameter :: SOURCE_BYTES_PER_NODE = 10_I4P !< Source bytes per node reserved by a parse (`reserve_for_source`).
+@@ -51,6 +54,14 @@
+ integer(I4P), parameter :: LINK_KINDS(3) = [NODE_LINK, NODE_IMAGE, NODE_LINK_REFERENCE_DEFINITION] !< Link kinds.
+ character(*), parameter :: LINK_WHAT = 'a link, an image or a link reference definition' !< Them, in words.
+ 
++type :: byte_escapes
++   !< A table of 256 escapes for `put_string_trusted` and `put_source_trusted`: byte `c` (0 to 255) is written as
++   !< `text(first(c):last(c))`, or kept as it is when `first(c)` is 0. The caller builds it once (HTML text, an `href`).
++   integer(I4P)              :: first(0:255) = 0_I4P !< First byte of each byte's replacement in `text`, 0: kept.
++   integer(I4P)              :: last(0:255) = 0_I4P  !< Last byte of each byte's replacement in `text`.
++   character(:), allocatable :: text                 !< The replacements, one after the other.
++endtype byte_escapes
++
+ type :: markdown_document
+    !< The document: flat node arrays, a string pool, typed accessors.
+    private
+@@ -2108,7 +2119,199 @@
+    if (i >= 1_I4P .and. i <= self%lines_number()) b = self%line_last_(i)
+    endfunction line_last_trusted
+ 
++   pure subroutine put_string_trusted(self, n, slot, buf, used, escapes)
++   !< Append a string slot of a node (nothing for a handle that is not a node, or an empty slot) to a caller's buffer,
++   !< `buf(1:used)` written, grown by doubling: read in place from the pool, each byte through `escapes` when given.
++   !< The caller knows the node's kind (`slot` is one of the `STRING_*` constants of that kind).
++   type(markdown_document),   intent(in)           :: self    !< Document.
++   integer(I4P),              intent(in)           :: n       !< Node.
++   integer(I4P),              intent(in)           :: slot    !< Slot, 1 to `NODE_STRING_SLOTS`.
++   character(:), allocatable, intent(inout)        :: buf     !< Buffer.
++   integer(I4P),              intent(inout)        :: used    !< Bytes written in it.
++   type(byte_escapes),        intent(in), optional :: escapes !< Escapes of the bytes.
++   integer(I4P)                                    :: id      !< String.
++
++   if (n < 1_I4P .or. n > self%nodes_last) return
++   id = self%strs_(slot, n)
++   if (id <= 0_I4P) return
++   call put_bytes(self%chars_, self%string_first_(id), self%string_first_(id) + self%string_len_(id) - 1_I4P, buf, used, &
++                  escapes)
++   endsubroutine put_string_trusted
++
++   pure subroutine put_source_trusted(self, first, last, buf, used, escapes)
++   !< Append bytes of the source (nothing for a range that is not one of the source) to a caller's buffer, as
++   !< `put_string_trusted` does.
++   type(markdown_document),   intent(in)           :: self    !< Document.
++   integer(I4P),              intent(in)           :: first   !< First byte.
++   integer(I4P),              intent(in)           :: last    !< Last byte.
++   character(:), allocatable, intent(inout)        :: buf     !< Buffer.
++   integer(I4P),              intent(inout)        :: used    !< Bytes written in it.
++   type(byte_escapes),        intent(in), optional :: escapes !< Escapes of the bytes.
++
++   if (first < 1_I4P .or. last < first .or. last > self%source_length()) return
++   call put_bytes(self%source_, first, last, buf, used, escapes)
++   endsubroutine put_source_trusted
++
++   pure function string_length_trusted(self, n, slot) result(length)
++   !< Return the bytes of a string slot of a node (0 for a handle that is not a node), read in place.
++   type(markdown_document), intent(in) :: self   !< Document.
++   integer(I4P),            intent(in) :: n      !< Node.
++   integer(I4P),            intent(in) :: slot   !< Slot, 1 to `NODE_STRING_SLOTS`.
++   integer(I4P)                        :: length !< Bytes.
++   integer(I4P)                        :: id     !< String.
++
++   length = 0_I4P
++   if (n < 1_I4P .or. n > self%nodes_last) return
++   id = self%strs_(slot, n)
++   if (id > 0_I4P) length = self%string_len_(id)
++   endfunction string_length_trusted
++
++   pure function string_count_trusted(self, n, slot, c) result(k)
++   !< Return how many times a byte occurs in a string slot of a node (0 for a handle that is not a node), read in place.
++   type(markdown_document), intent(in) :: self !< Document.
++   integer(I4P),            intent(in) :: n    !< Node.
++   integer(I4P),            intent(in) :: slot !< Slot, 1 to `NODE_STRING_SLOTS`.
++   character,               intent(in) :: c    !< Byte.
++   integer(I4P)                        :: k    !< Count.
++   integer(I4P)                        :: id   !< String.
++   integer(I4P)                        :: i    !< Position in the pool.
++
++   k = 0_I4P
++   if (n < 1_I4P .or. n > self%nodes_last) return
++   id = self%strs_(slot, n)
++   if (id <= 0_I4P) return
++   do i=self%string_first_(id), self%string_first_(id) + self%string_len_(id) - 1_I4P
++      if (self%chars_(i:i) == c) k = k + 1_I4P
++   enddo
++   endfunction string_count_trusted
++
++   pure subroutine string_char_trusted(self, n, slot, last, ch, nch)
++   !< Return the first (or the `last`) UTF-8 character of a string slot of a node, read in place: its bytes in
++   !< `ch(1:nch)`, `nch` 0 for an empty slot or a handle that is not a node.
++   type(markdown_document), intent(in)  :: self !< Document.
++   integer(I4P),            intent(in)  :: n    !< Node.
++   integer(I4P),            intent(in)  :: slot !< Slot, 1 to `NODE_STRING_SLOTS`.
++   logical,                 intent(in)  :: last !< The last character (else the first).
++   character(4),            intent(out) :: ch   !< Its bytes.
++   integer(I4P),            intent(out) :: nch  !< Their number.
++   integer(I4P)                         :: id   !< String.
++   integer(I4P)                         :: f, l !< First and last byte of the string in the pool.
++   integer(I4P)                         :: a, b !< First and last byte of the character.
++
++   ch = ''
++   nch = 0_I4P
++   if (n < 1_I4P .or. n > self%nodes_last) return
++   id = self%strs_(slot, n)
++   if (id <= 0_I4P) return
++   f = self%string_first_(id)
++   l = f + self%string_len_(id) - 1_I4P
++   if (last) then
++      b = l
++      a = l
++      do while (a > f .and. l - a < 3_I4P) ! back over continuation bytes
++         if (iand(iachar(self%chars_(a:a), kind=I4P), 192_I4P) /= 128_I4P) exit
++         a = a - 1_I4P
++      enddo
++   else
++      a = f
++      b = min(l, f + utf8_bytes(iachar(self%chars_(f:f), kind=I4P)) - 1_I4P)
++   endif
++   nch = b - a + 1_I4P
++   ch(1:nch) = self%chars_(a:b)
++   endsubroutine string_char_trusted
++
++   pure function string_equals_trusted(self, n, slot, value) result(equal)
++   !< Return true if a string slot of a node equals a value, byte by byte (no blank padding), read in place; a handle
++   !< that is not a node has empty slots.
++   type(markdown_document), intent(in) :: self  !< Document.
++   integer(I4P),            intent(in) :: n     !< Node.
++   integer(I4P),            intent(in) :: slot  !< Slot, 1 to `NODE_STRING_SLOTS`.
++   character(*),            intent(in) :: value !< Value.
++   logical                             :: equal !< Result.
++
++   if (n < 1_I4P .or. n > self%nodes_last) then
++      equal = len(value) == 0
++   else
++      equal = self%string_equals(self%strs_(slot, n), value)
++   endif
++   endfunction string_equals_trusted
++
++   pure function source_byte_trusted(self, i) result(c)
++   !< Return a byte of the source, read in place (`achar(0)` for a position outside it: the sanitised source holds no
++   !< U+0000).
++   type(markdown_document), intent(in) :: self !< Document.
++   integer(I4P),            intent(in) :: i    !< Position.
++   character                           :: c    !< Byte.
++
++   c = achar(0)
++   if (i >= 1_I4P .and. i <= self%source_length()) c = self%source_(i:i)
++   endfunction source_byte_trusted
++
+    ! non type-bound helpers
++   pure subroutine put_bytes(chars, first, last, buf, used, escapes)
++   !< Append `chars(first:last)` to a buffer grown by doubling, each byte through `escapes` when given: each run of
++   !< bytes kept appended at once.
++   character(*),              intent(in)           :: chars   !< Bytes (the pool or the source).
++   integer(I4P),              intent(in)           :: first   !< First byte.
++   integer(I4P),              intent(in)           :: last    !< Last byte.
++   character(:), allocatable, intent(inout)        :: buf     !< Buffer.
++   integer(I4P),              intent(inout)        :: used    !< Bytes written in it.
++   type(byte_escapes),        intent(in), optional :: escapes !< Escapes of the bytes.
++   integer(I4P)                                    :: a       !< First byte of the run kept.
++   integer(I4P)                                    :: i       !< Position.
++   integer(I4P)                                    :: c       !< Byte value.
++
++   if (.not. present(escapes)) then
++      call put_run(chars(first:last), buf, used)
++      return
++   endif
++   a = first
++   do i=first, last
++      c = iachar(chars(i:i), kind=I4P)
++      if (escapes%first(c) == 0_I4P) cycle
++      if (i > a) call put_run(chars(a:i-1_I4P), buf, used)
++      call put_run(escapes%text(escapes%first(c):escapes%last(c)), buf, used)
++      a = i + 1_I4P
++   enddo
++   if (a <= last) call put_run(chars(a:last), buf, used)
++   endsubroutine put_bytes
++
++   pure subroutine put_run(bytes, buf, used)
++   !< Append bytes to a buffer, doubled when full (an unallocated one allocated).
++   character(*),              intent(in)    :: bytes !< Bytes.
++   character(:), allocatable, intent(inout) :: buf   !< Buffer.
++   integer(I4P),              intent(inout) :: used  !< Bytes written in it.
++   character(:), allocatable                :: grown !< Grown buffer.
++   integer(I4P)                             :: need  !< Bytes needed.
++
++   need = used + len(bytes, kind=I4P)
++   if (.not. allocated(buf)) then
++      allocate(character(max(need, 64_I4P)) :: buf)
++   elseif (need > len(buf, kind=I4P)) then
++      allocate(character(max(need, 2_I4P * len(buf, kind=I4P))) :: grown)
++      grown(1:used) = buf(1:used)
++      buf = grown ! not move_alloc: nvfortran 26.9 loses a deferred length through it (szaghi/BARUCH#2 B1)
++   endif
++   buf(used+1:need) = bytes
++   used = need
++   endsubroutine put_run
++
++   pure function utf8_bytes(lead) result(l)
++   !< Return the bytes of the UTF-8 character a lead byte starts (1 for an ASCII or a continuation byte).
++   integer(I4P), intent(in) :: lead !< Lead byte.
++   integer(I4P)             :: l    !< Bytes.
++
++   if (lead >= 240_I4P) then
++      l = 4_I4P
++   elseif (lead >= 224_I4P) then
++      l = 3_I4P
++   elseif (lead >= 192_I4P) then
++      l = 2_I4P
++   else
++      l = 1_I4P
++   endif
++   endfunction utf8_bytes
++
+    pure subroutine destroy_tree(self)
+    !< Free the nodes, the pools and the registered kinds; keep the source.
+    class(markdown_document), intent(inout) :: self !< Document.
+--- a/src/lib/baruch_html.F90
++++ b/src/lib/baruch_html.F90
+@@ -29,12 +29,13 @@
+ use penf,               only : I4P
+ use baruch_document,    only : markdown_document, node_kind_trusted, parent_trusted, first_child_trusted, &
+                                heading_level_trusted, list_type_trusted, list_start_trusted, list_tight_trusted, &
+-                               literal_trusted, info_trusted, destination_trusted, title_trusted
++                               literal_trusted, info_trusted, byte_escapes, put_string_trusted, string_length_trusted
+ use baruch_extension,   only : extension_slot
+ use baruch_kinds_nodes, only : NODE_DOCUMENT, NODE_BLOCK_QUOTE, NODE_LIST, NODE_ITEM, NODE_CODE_BLOCK, NODE_HTML_BLOCK, &
+                                NODE_PARAGRAPH, NODE_HEADING, NODE_THEMATIC_BREAK, NODE_LINK_REFERENCE_DEFINITION,      &
+                                NODE_TEXT, NODE_SOFTBREAK, NODE_LINEBREAK, NODE_CODE, NODE_HTML_INLINE, NODE_EMPH,      &
+-                               NODE_STRONG, NODE_LINK, NODE_IMAGE, LIST_BULLET
++                               NODE_STRONG, NODE_LINK, NODE_IMAGE, LIST_BULLET, STRING_LITERAL, STRING_DESTINATION, &
++                               STRING_TITLE
+ use baruch_walk,        only : walk_step, EVENT_NONE, EVENT_ENTER_BLOCK, EVENT_LEAVE_BLOCK, EVENT_ENTER_SPAN, &
+                                EVENT_LEAVE_SPAN, EVENT_TEXT
+ use baruch_status
+@@ -46,9 +47,11 @@
+ character, parameter :: LF = achar(10) !< Line feed.
+ 
+ type :: html_buffer
+-   !< Output buffer, grown by doubling.
++   !< Output buffer, grown by doubling, and the escapes of the strings the document writes into it in place.
+    character(:), allocatable :: chars        !< Bytes, `chars(1:used)` written.
+    integer(I4P)              :: used = 0_I4P !< Bytes written.
++   type(byte_escapes)        :: text         !< HTML text: `&<>"` as character references.
++   type(byte_escapes)        :: href         !< A destination, as `escape_href`.
+    contains
+       procedure, pass(self) :: put         !< Append bytes.
+       procedure, pass(self) :: put_escaped !< Append a text HTML-escaped.
+@@ -71,6 +74,8 @@
+ 
+    ierr = BARUCH_OK
+    allocate(character(max(1024_I4P, 2_I4P * doc%source_length())) :: out%chars)
++   out%text = text_escapes()
++   out%href = href_escapes()
+    if (standalone) then
+       call out%put('<!DOCTYPE html>'//LF//'<html>'//LF//'<head>'//LF//'<meta charset="utf-8">'//LF//'<title>')
+       if (len(title) > 0) then
+@@ -274,7 +279,7 @@
+    case(NODE_HTML_BLOCK)
+       if (enter) then
+          call out%cr()
+-         call out%put(literal_trusted(doc, n))
++         call put_string_trusted(doc, n, STRING_LITERAL, out%chars, out%used)
+          call out%cr()
+       endif
+    case(NODE_THEMATIC_BREAK)
+@@ -283,17 +288,17 @@
+          call out%put('<hr />'//LF)
+       endif
+    case(NODE_TEXT)
+-      call out%put_escaped(literal_trusted(doc, n))
++      call put_string_trusted(doc, n, STRING_LITERAL, out%chars, out%used, out%text)
+    case(NODE_SOFTBREAK)
+       call out%put(LF)
+    case(NODE_LINEBREAK)
+       call out%put('<br />'//LF)
+    case(NODE_CODE)
+       call out%put('<code>')
+-      call out%put_escaped(literal_trusted(doc, n))
++      call put_string_trusted(doc, n, STRING_LITERAL, out%chars, out%used, out%text)
+       call out%put('</code>')
+    case(NODE_HTML_INLINE)
+-      call out%put(literal_trusted(doc, n))
++      call put_string_trusted(doc, n, STRING_LITERAL, out%chars, out%used)
+    case(NODE_EMPH)
+       if (enter) then
+          call out%put('<em>')
+@@ -308,10 +313,12 @@
+       endif
+    case(NODE_LINK)
+       if (enter) then
+-         call out%put('<a href="'//escape_href(destination_trusted(doc, n))//'"')
+-         if (len(title_trusted(doc, n)) > 0) then
++         call out%put('<a href="')
++         call put_string_trusted(doc, n, STRING_DESTINATION, out%chars, out%used, out%href)
++         call out%put('"')
++         if (string_length_trusted(doc, n, STRING_TITLE) > 0_I4P) then
+             call out%put(' title="')
+-            call out%put_escaped(title_trusted(doc, n))
++            call put_string_trusted(doc, n, STRING_TITLE, out%chars, out%used, out%text)
+             call out%put('"')
+          endif
+          call out%put('>')
+@@ -320,12 +327,14 @@
+       endif
+    case(NODE_IMAGE)
+       if (enter) then
+-         call out%put('<img src="'//escape_href(destination_trusted(doc, n))//'" alt="')
++         call out%put('<img src="')
++         call put_string_trusted(doc, n, STRING_DESTINATION, out%chars, out%used, out%href)
++         call out%put('" alt="')
+          plain = n
+       else
+-         if (len(title_trusted(doc, n)) > 0) then
++         if (string_length_trusted(doc, n, STRING_TITLE) > 0_I4P) then
+             call out%put('" title="')
+-            call out%put_escaped(title_trusted(doc, n))
++            call put_string_trusted(doc, n, STRING_TITLE, out%chars, out%used, out%text)
+          endif
+          call out%put('" />')
+       endif
+@@ -334,7 +343,7 @@
+          if (event == EVENT_ENTER_BLOCK .or. event == EVENT_LEAVE_BLOCK) call out%cr()
+       elseif (enter) then
+          if (event == EVENT_ENTER_BLOCK) call out%cr()
+-         call out%put_escaped(literal_trusted(doc, n))
++         call put_string_trusted(doc, n, STRING_LITERAL, out%chars, out%used, out%text)
+          if (event == EVENT_ENTER_BLOCK) call out%cr()
+       endif
+    endselect
+@@ -359,7 +368,7 @@
+       call out%put_escaped(info(1:e-1))
+       call out%put('">')
+    endif
+-   call out%put_escaped(literal_trusted(doc, n))
++   call put_string_trusted(doc, n, STRING_LITERAL, out%chars, out%used, out%text)
+    call out%put('</code></pre>'//LF)
+    endsubroutine code_block
+ 
+@@ -374,7 +383,7 @@
+    case(NODE_SOFTBREAK, NODE_LINEBREAK)
+       call out%put(' ')
+    case default
+-      call out%put_escaped(literal_trusted(doc, n))
++      call put_string_trusted(doc, n, STRING_LITERAL, out%chars, out%used, out%text)
+    endselect
+    endsubroutine put_plain_text
+ 
+@@ -414,6 +423,45 @@
+    enddo
+    endfunction first_heading_text
+ 
++   pure function text_escapes() result(escapes)
++   !< The escapes of HTML text, as `escape_html`: `&`, `<`, `>`, `"` as character references, every other byte kept.
++   type(byte_escapes) :: escapes !< Escapes.
++
++   escapes%text = '&amp;&lt;&gt;&quot;'
++   escapes%first(iachar('&')) = 1_I4P
++   escapes%last(iachar('&')) = 5_I4P
++   escapes%first(iachar('<')) = 6_I4P
++   escapes%last(iachar('<')) = 9_I4P
++   escapes%first(iachar('>')) = 10_I4P
++   escapes%last(iachar('>')) = 13_I4P
++   escapes%first(iachar('"')) = 14_I4P
++   escapes%last(iachar('"')) = 19_I4P
++   endfunction text_escapes
++
++   pure function href_escapes() result(escapes)
++   !< The escapes of a destination, as `escape_href`: letters, digits and `-_.+!*(),%#@?=;:/$~` kept, `&` as `&amp;`,
++   !< `'` as `&#x27;`, every other byte as `%XX` (upper case).
++   type(byte_escapes)      :: escapes !< Escapes.
++   character(*), parameter :: HEX = '0123456789ABCDEF' !< Hexadecimal digits.
++   integer(I4P)            :: c       !< Byte value.
++
++   allocate(character(256 * 3 + 11) :: escapes%text)
++   do c=0_I4P, 255_I4P
++      escapes%text(3*c+1:3*c+3) = '%'//HEX(c/16+1:c/16+1)//HEX(mod(c, 16_I4P)+1:mod(c, 16_I4P)+1)
++      select case(c)
++      case(33_I4P, 35_I4P:37_I4P, 40_I4P:59_I4P, 61_I4P, 63_I4P:90_I4P, 95_I4P, 97_I4P:122_I4P, 126_I4P) ! kept
++      case default
++         escapes%first(c) = 3_I4P * c + 1_I4P
++         escapes%last(c) = 3_I4P * c + 3_I4P
++      endselect
++   enddo
++   escapes%text(769:779) = '&amp;&#x27;'
++   escapes%first(38) = 769_I4P
++   escapes%last(38) = 773_I4P
++   escapes%first(39) = 774_I4P
++   escapes%last(39) = 779_I4P
++   endfunction href_escapes
++
+    function in_tight_list(doc, n) result(tight)
+    !< True for a paragraph whose grandparent is a tight list (its `<p>` is not written).
+    type(markdown_document), intent(in) :: doc   !< Document.
+--- a/src/lib/baruch_writer.F90
++++ b/src/lib/baruch_writer.F90
+@@ -52,7 +52,9 @@
+                                 last_child_trusted, next_sibling_trusted, prev_sibling_trusted, span_first_trusted, &
+                                 span_last_trusted, int_slot_trusted, string_slot_trusted, heading_level_trusted, &
+                                 list_type_trusted, list_start_trusted, list_tight_trusted, literal_trusted, &
+-                                info_trusted, destination_trusted, title_trusted, label_trusted, source_slice_trusted
++                                info_trusted, destination_trusted, title_trusted, label_trusted, source_slice_trusted, &
++                                put_string_trusted, string_length_trusted, string_count_trusted, string_char_trusted, &
++                                string_equals_trusted, source_byte_trusted
+ use baruch_extension,    only : extension_slot
+ use baruch_kinds_nodes,  only : NODE_DOCUMENT, NODE_BLOCK_QUOTE, NODE_LIST, NODE_ITEM, NODE_CODE_BLOCK, NODE_HTML_BLOCK, &
+                                 NODE_PARAGRAPH, NODE_HEADING, NODE_THEMATIC_BREAK, NODE_LINK_REFERENCE_DEFINITION,      &
+@@ -61,6 +63,7 @@
+                                 SLOT_HEADING_FORM, SLOT_HEADING_CLOSING, SLOT_LIST_MARKER, SLOT_CODE_FORM,              &
+                                 SLOT_CODE_FENCE_CHAR, SLOT_CODE_FENCE_LENGTH, SLOT_BREAK_CHAR, SLOT_EMPHASIS_CHAR,      &
+                                 SLOT_LINK_FORM, SLOT_LINEBREAK_FORM, SLOT_LINEBREAK_SPACES, SLOT_CODE_TICKS, STRING_RAW, &
++                                STRING_LITERAL, STRING_DESTINATION, STRING_TITLE, STRING_LABEL,                       &
+                                 NODE_EXTENSION_FIRST, HEADING_SETEXT, LIST_ORDERED, CODE_INDENTED, LINK_FULL,           &
+                                 LINK_COLLAPSED, LINK_SHORTCUT, LINK_AUTOLINK, LINEBREAK_SPACES
+ use baruch_blocks_scan,  only : BACKSLASH, is_space_or_tab, is_ascii_punctuation, scan_thematic_break, scan_atx_start, &
+@@ -379,7 +382,8 @@
+                      destination_text(destination_trusted(doc, node), .true.)//title_text(title_trusted(doc, node)), .true.)
+    case default ! an extension kind no extension writes: transparent
+       if (first_child_trusted(doc, node) == 0_I4P) then
+-         if (len(literal_trusted(doc, node)) > 0) call emit_text(w, escape_markdown(literal_trusted(doc, node), .true.), .true.)
++         if (string_length_trusted(doc, node, STRING_LITERAL) > 0_I4P) &
++            call emit_text(w, escape_markdown(literal_trusted(doc, node), .true.), .true.)
+       elseif (doc%kind_is_inline(node_kind_trusted(doc, first_child_trusted(doc, node)))) then
+          call write_inline_lines(w, doc, slots, node, first_child_trusted(doc, node), last_child_trusted(doc, node), INLINE_LINES, &
+                                  '', ierr, msg)
+@@ -405,11 +409,11 @@
+    k = span_first_trusted(doc, node) - 1_I4P
+    if (k < 1_I4P .or. k > doc%source_length()) return
+    do while (k >= 1_I4P)
+-      if (source_slice_trusted(doc, k, k) /= ' ') exit
++      if (source_byte_trusted(doc, k) /= ' ') exit
+       k = k - 1_I4P
+    enddo
+    if (k < 1_I4P) return
+-   if (source_slice_trusted(doc, k, k) /= LF .and. source_slice_trusted(doc, k, k) /= CR) return
++   if (source_byte_trusted(doc, k) /= LF .and. source_byte_trusted(doc, k) /= CR) return
+    indent = span_first_trusted(doc, node) - 1_I4P - k
+    endfunction line_indent
+ 
+@@ -464,11 +468,11 @@
+    k = span_first_trusted(doc, node) - 1_I4P
+    if (k < 0_I4P .or. k > doc%source_length()) return
+    do while (k >= 1_I4P)
+-      if (source_slice_trusted(doc, k, k) /= ' ') exit
++      if (source_byte_trusted(doc, k) /= ' ') exit
+       k = k - 1_I4P
+    enddo
+    if (k >= 1_I4P) then
+-      if (source_slice_trusted(doc, k, k) /= LF .and. source_slice_trusted(doc, k, k) /= CR) return
++      if (source_byte_trusted(doc, k) /= LF .and. source_byte_trusted(doc, k) /= CR) return
+    endif
+    indent = span_first_trusted(doc, node) - 1_I4P - k
+    if (indent > 3_I4P) indent = 0_I4P
+@@ -535,21 +539,20 @@
+    integer(I4P),            intent(in) :: x   !< Byte.
+    integer(I4P)                        :: col !< Column.
+    integer(I4P)                        :: ls  !< The line's first byte.
+-   character(:), allocatable           :: line !< The line up to the byte.
+    integer(I4P)                        :: k   !< Position.
++   character                           :: c   !< A byte of the line.
+ 
+    ls = x
+    do while (ls > 1_I4P)
+-      if (source_slice_trusted(doc, ls - 1_I4P, ls - 1_I4P) == LF .or. source_slice_trusted(doc, ls - 1_I4P, ls - 1_I4P) == CR) exit
++      if (source_byte_trusted(doc, ls - 1_I4P) == LF .or. source_byte_trusted(doc, ls - 1_I4P) == CR) exit
+       ls = ls - 1_I4P
+    enddo
+    col = 0_I4P
+-   if (x <= ls) return
+-   line = source_slice_trusted(doc, ls, x - 1_I4P)
+-   do k=1_I4P, len(line, kind=I4P)
+-      if (line(k:k) == TAB) then
++   do k=ls, x - 1_I4P
++      c = source_byte_trusted(doc, k)
++      if (c == TAB) then
+          col = (col / 4_I4P + 1_I4P) * 4_I4P
+-      elseif (iand(iachar(line(k:k), kind=I4P), 192_I4P) /= 128_I4P) then
++      elseif (iand(iachar(c, kind=I4P), 192_I4P) /= 128_I4P) then
+          col = col + 1_I4P
+       endif
+    enddo
+@@ -670,7 +673,6 @@
+    integer(I4P),            intent(in) :: prev  !< Previous sibling.
+    integer(I4P),            intent(in) :: node  !< Block.
+    integer(I4P)                        :: blank !< Result.
+-   character(:), allocatable           :: gap   !< The source between them.
+    integer(I4P)                        :: a, b  !< Their bounds.
+    integer(I4P)                        :: k     !< Position.
+    integer(I4P)                        :: ends  !< Line endings in the gap.
+@@ -679,15 +681,14 @@
+    a = span_last_trusted(doc, prev)
+    b = span_first_trusted(doc, node)
+    if (a < 1_I4P .or. b <= a .or. b > doc%source_length() + 1_I4P) return
+-   gap = source_slice_trusted(doc, a + 1_I4P, b - 1_I4P)
+    ends = 0_I4P
+-   do k=1, len(gap, kind=I4P)
+-      if (gap(k:k) == LF) then
++   do k=a + 1_I4P, b - 1_I4P ! the source between them, read in place
++      if (source_byte_trusted(doc, k) == LF) then
+          ends = ends + 1_I4P
+-      elseif (gap(k:k) == CR) then
++      elseif (source_byte_trusted(doc, k) == CR) then
+          ends = ends + 1_I4P
+-         if (k < len(gap, kind=I4P)) then
+-            if (gap(k+1:k+1) == LF) ends = ends - 1_I4P
++         if (k < b - 1_I4P) then
++            if (source_byte_trusted(doc, k + 1_I4P) == LF) ends = ends - 1_I4P
+          endif
+       endif
+    enddo
+@@ -719,12 +720,12 @@
+          return
+       case(NODE_HEADING) ! underlined, its lines are the rest of the definition's paragraph
+          if (written_setext(w, doc, node)) then
+-            blank = len(title_trusted(doc, prev)) == 0
++            blank = string_length_trusted(doc, prev, STRING_TITLE) == 0_I4P
+             if (blank) blank = index('"''(', first_text_char(doc, node)) > 0
+             return
+          endif
+       case(NODE_PARAGRAPH)
+-         blank = len(title_trusted(doc, prev)) == 0
++         blank = string_length_trusted(doc, prev, STRING_TITLE) == 0_I4P
+          if (blank) blank = index('"''(', first_text_char(doc, node)) > 0
+          return
+       endselect
+@@ -1509,6 +1510,8 @@
+    integer(I4P)                             :: node     !< Current node.
+    integer(I4P)                             :: skip     !< Last node of a text run.
+    logical                                  :: descend  !< Visit the children.
++   character(:), allocatable                :: run      !< A text run's literals, `run(1:run_used)`, reused.
++   integer(I4P)                             :: run_used !< Its bytes.
+ 
+    if (present(escape_first)) s%escape_first = escape_first
+    if (present(paranoid)) s%paranoid = paranoid
+@@ -1520,7 +1523,7 @@
+    call prepass(w, doc, s, first, last, choose)
+    node = first
+    do while (node /= 0_I4P)
+-      call enter_inline(w, doc, slots, s, block, node, descend, skip, ierr, msg)
++      call enter_inline(w, doc, slots, s, block, node, descend, skip, run, run_used, ierr, msg)
+       if (ierr /= BARUCH_OK) return
+       if (skip /= 0_I4P) node = skip
+       if (descend .and. first_child_trusted(doc, node) /= 0_I4P) then
+@@ -1690,11 +1693,11 @@
+       kind = node_kind_trusted(doc, n)
+       select case(kind)
+       case(NODE_TEXT, NODE_HTML_INLINE)
+-         s%ticks = s%ticks + count_char(literal_trusted(doc, n), '`')
++         s%ticks = s%ticks + string_count_trusted(doc, n, STRING_LITERAL, '`')
+       case(NODE_CODE)
+-         s%ticks = s%ticks + count_char(literal_trusted(doc, n), '`') + 2_I4P
++         s%ticks = s%ticks + string_count_trusted(doc, n, STRING_LITERAL, '`') + 2_I4P
+       case(NODE_LINK, NODE_IMAGE)
+-         s%ticks = s%ticks + count_char(destination_trusted(doc, n)//title_trusted(doc, n)//label_trusted(doc, n), '`')
++         s%ticks = s%ticks + link_ticks(doc, n)
+          if (kind == NODE_LINK) then
+             if (is_autolink(w, doc, n)) w%mark(n) = 1_I4P
+          endif
+@@ -1711,7 +1714,7 @@
+          prev = prev_sibling_trusted(doc, n)
+          do while (prev /= 0_I4P) ! an empty text writes nothing: the emphasis before it touches this one
+             if (node_kind_trusted(doc, prev) /= NODE_TEXT) exit
+-            if (len(literal_trusted(doc, prev)) > 0) exit
++            if (string_length_trusted(doc, prev, STRING_LITERAL) > 0_I4P) exit
+             prev = prev_sibling_trusted(doc, prev)
+          enddo
+          if (delimiter_clash(w, doc, n, up, prev, c) .or. ancestor_clash(w, doc, n, c)) then
+@@ -1764,7 +1767,7 @@
+    prev = prev_sibling_trusted(doc, node)
+    do while (prev /= 0_I4P)
+       if (node_kind_trusted(doc, prev) /= NODE_TEXT) exit
+-      if (len(literal_trusted(doc, prev)) > 0) exit
++      if (string_length_trusted(doc, prev, STRING_LITERAL) > 0_I4P) exit
+       prev = prev_sibling_trusted(doc, prev)
+    enddo
+    if (delimiter_clash(w, doc, node, parent_trusted(doc, node), prev, alt) .or. ancestor_clash(w, doc, node, alt)) return
+@@ -1781,7 +1784,7 @@
+    k = last_child_trusted(doc, node)
+    do while (k /= 0_I4P)
+       if (node_kind_trusted(doc, k) /= NODE_TEXT) exit
+-      if (len(literal_trusted(doc, k)) > 0) exit
++      if (string_length_trusted(doc, k, STRING_LITERAL) > 0_I4P) exit
+       k = prev_sibling_trusted(doc, k)
+    enddo
+    if (k /= 0_I4P) then
+@@ -1789,7 +1792,7 @@
+          prev = prev_sibling_trusted(doc, k)
+          do while (prev /= 0_I4P)
+             if (node_kind_trusted(doc, prev) /= NODE_TEXT) exit
+-            if (len(literal_trusted(doc, prev)) > 0) exit
++            if (string_length_trusted(doc, prev, STRING_LITERAL) > 0_I4P) exit
+             prev = prev_sibling_trusted(doc, prev)
+          enddo
+          if (delimiter_clash(w, doc, k, node, prev, w%mark(k))) then
+@@ -1877,7 +1880,7 @@
+    child = first_child_trusted(doc, node)
+    do while (child /= 0_I4P)
+       if (node_kind_trusted(doc, child) /= NODE_TEXT) return
+-      if (len(literal_trusted(doc, child)) > 0) return
++      if (string_length_trusted(doc, child, STRING_LITERAL) > 0_I4P) return
+       child = next_sibling_trusted(doc, child)
+    enddo
+    endfunction first_written_child
+@@ -1993,7 +1996,8 @@
+    integer(I4P),            intent(in) :: node !< Emphasis.
+    logical,                 intent(in) :: last !< The last character (else the first).
+    integer(I4P)                        :: edge !< Class.
+-   character(:), allocatable           :: t    !< A text's literal.
++   character(4)                        :: ch   !< A text's first (or last) character.
++   integer(I4P)                        :: nch  !< Its bytes.
+    integer(I4P)                        :: n    !< A child.
+    logical                             :: bs, bp !< White space, punctuation.
+ 
+@@ -2001,9 +2005,9 @@
+    n = merge(last_child_trusted(doc, node), first_child_trusted(doc, node), last)
+    do while (n /= 0_I4P)
+       if (node_kind_trusted(doc, n) /= NODE_TEXT) return
+-      t = literal_trusted(doc, n)
+-      if (len(t) > 0) then
+-         call classify(t, merge(prev_char_start(t, len(t, kind=I4P) + 1_I4P), 1_I4P, last), bs, bp)
++      call string_char_trusted(doc, n, STRING_LITERAL, last, ch, nch)
++      if (nch > 0_I4P) then
++         call classify(ch(1:nch), 1_I4P, bs, bp)
+          if (.not. (bs .or. bp)) edge = EDGE_LETTER
+          return
+       endif
+@@ -2019,7 +2023,8 @@
+    integer(I4P),            intent(in) :: node  !< Node.
+    logical,                 intent(in) :: after !< After it (else before it).
+    integer(I4P)                        :: edge  !< Class.
+-   character(:), allocatable           :: t     !< A text's literal.
++   character(4)                        :: ch    !< A text's first (or last) character.
++   integer(I4P)                        :: nch   !< Its bytes.
+    integer(I4P)                        :: n     !< A sibling.
+    logical                             :: bs, bp !< White space, punctuation.
+ 
+@@ -2035,13 +2040,13 @@
+          if (after .and. (w%canonical .or. int_slot_trusted(doc, n, SLOT_LINEBREAK_FORM) /= LINEBREAK_SPACES)) edge = EDGE_PUNCT
+          return
+       case(NODE_TEXT)
+-         t = literal_trusted(doc, n)
+-         if (len(t) > 0) then
+-            call classify(t, merge(1_I4P, prev_char_start(t, len(t, kind=I4P) + 1_I4P), after), bs, bp)
++         call string_char_trusted(doc, n, STRING_LITERAL, .not. after, ch, nch)
++         if (nch > 0_I4P) then
++            call classify(ch(1:nch), 1_I4P, bs, bp)
+             if (bs) then
+                edge = EDGE_SPACE
+                ! one white space character, at an emphasis's edge too: written as a reference
+-               if (utf8_length(t(1:1)) == len(t, kind=I4P) .and. &
++               if (nch == string_length_trusted(doc, n, STRING_LITERAL) .and. utf8_length(ch(1:1)) == nch .and. &
+                    (node_kind_trusted(doc, parent_trusted(doc, n)) == NODE_EMPH .or. &
+                     node_kind_trusted(doc, parent_trusted(doc, n)) == NODE_STRONG)) then
+                   if ((after .and. written_last(doc, n)) .or. (.not. after .and. written_first(doc, n))) &
+@@ -2070,7 +2075,7 @@
+    n = prev_sibling_trusted(doc, node)
+    do while (n /= 0_I4P)
+       if (node_kind_trusted(doc, n) /= NODE_TEXT) return
+-      if (len(literal_trusted(doc, n)) > 0) return
++      if (string_length_trusted(doc, n, STRING_LITERAL) > 0_I4P) return
+       n = prev_sibling_trusted(doc, n)
+    enddo
+    first = .true.
+@@ -2087,15 +2092,15 @@
+    n = next_sibling_trusted(doc, node)
+    do while (n /= 0_I4P)
+       if (node_kind_trusted(doc, n) /= NODE_TEXT) return
+-      if (len(literal_trusted(doc, n)) > 0) return
++      if (string_length_trusted(doc, n, STRING_LITERAL) > 0_I4P) return
+       n = next_sibling_trusted(doc, n)
+    enddo
+    last = .true.
+    endfunction written_last
+ 
+-   subroutine enter_inline(w, doc, slots, s, block, node, descend, skip, ierr, msg)
++   subroutine enter_inline(w, doc, slots, s, block, node, descend, skip, run, run_used, ierr, msg)
+    !< Write what comes before an inline node's children (all of a leaf); a text node writes the whole run of text nodes
+-   !< it starts, and `skip` is the run's last node.
++   !< it starts, its literals read in place into `run`, and `skip` is the run's last node.
+    type(md_writer),           intent(inout) :: w        !< Writer.
+    type(markdown_document),   intent(in)    :: doc      !< Document.
+    type(extension_slot),      intent(in)    :: slots(:) !< Extensions.
+@@ -2104,6 +2109,8 @@
+    integer(I4P),              intent(in)    :: node     !< Node.
+    logical,                   intent(out)   :: descend  !< Visit its children.
+    integer(I4P),              intent(out)   :: skip     !< Last node of a text run, 0 if none.
++   character(:), allocatable, intent(inout) :: run      !< A text run's literals (the caller's, reused).
++   integer(I4P),              intent(out)   :: run_used !< Their bytes.
+    integer(I4P),              intent(inout) :: ierr     !< Status.
+    character(:), allocatable, intent(inout) :: msg      !< Message.
+    character(:), allocatable                :: piece    !< An extension's Markdown.
+@@ -2117,6 +2124,7 @@
+ 
+    descend = .false.
+    skip = 0_I4P
++   run_used = 0_I4P
+    call offer(doc, slots, node, .true., piece, handled, ierr, msg)
+    if (ierr /= BARUCH_OK) return
+    if (handled) then
+@@ -2127,7 +2135,8 @@
+    endif
+    select case(node_kind_trusted(doc, node))
+    case(NODE_TEXT)
+-      text = literal_trusted(doc, node)
++      run_used = 0_I4P
++      call put_string_trusted(doc, node, STRING_LITERAL, run, run_used)
+       n = node
+       do while (next_sibling_trusted(doc, n) /= 0_I4P)
+          if (node_kind_trusted(doc, next_sibling_trusted(doc, n)) /= NODE_TEXT) exit
+@@ -2137,7 +2146,7 @@
+             if (handled) exit
+          endif
+          n = next_sibling_trusted(doc, n)
+-         text = text//literal_trusted(doc, n)
++         call put_string_trusted(doc, n, STRING_LITERAL, run, run_used)
+       enddo
+       skip = n
+       call what_follows(w, doc, block, n, next, nc)
+@@ -2145,7 +2154,8 @@
+       ref_last = .false.
+       if (next == NEXT_OPEN) ref_last = w%mark(next_sibling_trusted(doc, n)) == iachar('_') .or. &
+                                         starts_with_punctuation(w, doc, next_sibling_trusted(doc, n))
+-      call escape_text(w, s, text, next, nc, is_last_in_block(doc, block, n), ref_last)
++      if (.not. allocated(run)) allocate(character(0) :: run) ! a run of empty texts
++      call escape_text(w, s, run(1:run_used), next, nc, is_last_in_block(doc, block, n), ref_last)
+    case(NODE_SOFTBREAK)
+       call put_raw(s, LF)
+       s%indent = line_indent(w, doc, block, next_sibling_trusted(doc, node))
+@@ -2176,7 +2186,7 @@
+       descend = .true.
+    case(NODE_LINK, NODE_IMAGE)
+       if (w%mark(node) == 1_I4P .and. node_kind_trusted(doc, node) == NODE_LINK) then
+-         s%ticks = s%ticks - count_char(destination_trusted(doc, node)//title_trusted(doc, node)//label_trusted(doc, node), '`')
++         s%ticks = s%ticks - link_ticks(doc, node)
+          text = literal_trusted(doc, first_child_trusted(doc, node))
+          s%ticks = s%ticks - count_char(text, '`')
+          call put_raw(s, '<'//text//'>')
+@@ -2236,8 +2246,7 @@
+       return
+    endif
+    if (node_kind_trusted(doc, node) == NODE_LINK .or. node_kind_trusted(doc, node) == NODE_IMAGE) then ! written after its text
+-      if (w%mark(node) /= 1_I4P) s%ticks = s%ticks - &
+-                                 count_char(destination_trusted(doc, node)//title_trusted(doc, node)//label_trusted(doc, node), '`')
++      if (w%mark(node) /= 1_I4P) s%ticks = s%ticks - link_ticks(doc, node)
+    endif
+    if (handled) then ! the core entered it, an extension writes its end
+       call put_raw(s, piece)
+@@ -2376,8 +2385,8 @@
+ 
+    same = .false.
+    if (definition == 0_I4P) return
+-   same = destination_trusted(doc, definition) == dest .and. len(destination_trusted(doc, definition)) == len(dest) .and. &
+-          title_trusted(doc, definition) == title .and. len(title_trusted(doc, definition)) == len(title)
++   same = string_equals_trusted(doc, definition, STRING_DESTINATION, dest) .and. &
++          string_equals_trusted(doc, definition, STRING_TITLE, title)
+    endfunction defines
+ 
+    function is_autolink(w, doc, node) result(auto)
+@@ -2394,7 +2403,7 @@
+    auto = .false.
+    if (.not. w%canonical .and. int_slot_trusted(doc, node, SLOT_LINK_FORM) /= LINK_AUTOLINK) return
+    t = first_child_trusted(doc, node)
+-   if (t == 0_I4P .or. len(title_trusted(doc, node)) > 0) return
++   if (t == 0_I4P .or. string_length_trusted(doc, node, STRING_TITLE) > 0_I4P) return
+    if (node_kind_trusted(doc, t) /= NODE_TEXT .or. next_sibling_trusted(doc, t) /= 0_I4P) return
+    text = literal_trusted(doc, t)
+    dest = destination_trusted(doc, node)
+@@ -2881,7 +2890,8 @@
+    type(markdown_document), intent(in) :: doc   !< Document.
+    integer(I4P),            intent(in) :: node  !< Emphasis.
+    logical                             :: punct !< Result.
+-   character(:), allocatable           :: t     !< A text's literal.
++   character(4)                        :: ch    !< A text's first character.
++   integer(I4P)                        :: nch   !< Its bytes.
+    integer(I4P)                        :: m     !< The emphasis whose content is read.
+    integer(I4P)                        :: n     !< A child.
+    integer(I4P)                        :: e     !< The node after a text.
+@@ -2897,19 +2907,19 @@
+          cycle
+       endif
+       if (node_kind_trusted(doc, n) /= NODE_TEXT) return
+-      t = literal_trusted(doc, n)
+-      if (len(t) == 0) then
++      call string_char_trusted(doc, n, STRING_LITERAL, .false., ch, nch)
++      if (nch == 0_I4P) then
+          n = next_sibling_trusted(doc, n)
+          cycle
+       endif
+-      call classify(t, 1_I4P, bs, bp)
++      call classify(ch(1:nch), 1_I4P, bs, bp)
+       punct = bs .or. bp
+-      if (punct .or. utf8_length(t(1:1)) /= len(t, kind=I4P)) return
++      if (punct .or. utf8_length(ch(1:1)) /= string_length_trusted(doc, n, STRING_LITERAL)) return
+       ! one letter before an opener that needs punctuation before it: written as a reference
+       e = next_sibling_trusted(doc, n)
+       do while (e /= 0_I4P) ! (empty texts write nothing)
+          if (node_kind_trusted(doc, e) /= NODE_TEXT) exit
+-         if (len(literal_trusted(doc, e)) > 0) exit
++         if (string_length_trusted(doc, e, STRING_LITERAL) > 0_I4P) exit
+          e = next_sibling_trusted(doc, e)
+       enddo
+       if (e == 0_I4P) return
+@@ -3842,6 +3852,16 @@
+    next = 0_I4P
+    endfunction next_in_range
+ 
++   pure function link_ticks(doc, n) result(k)
++   !< Return the backticks of a link's or an image's destination, title and label, read in place.
++   type(markdown_document), intent(in) :: doc !< Document.
++   integer(I4P),            intent(in) :: n   !< Link or image.
++   integer(I4P)                        :: k   !< Backticks.
++
++   k = string_count_trusted(doc, n, STRING_DESTINATION, '`') + string_count_trusted(doc, n, STRING_TITLE, '`') + &
++       string_count_trusted(doc, n, STRING_LABEL, '`')
++   endfunction link_ticks
++
+    pure function count_char(text, c) result(k)
+    !< Return how many times a character occurs in a text.
+    character(*), intent(in) :: text !< Text.

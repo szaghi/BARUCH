@@ -219,6 +219,14 @@ live node, or a node of another kind), without the status, so a read costs no ch
 dispatch. A client calling `node_kind`, `literal` or any other accessor gets the checks, the codes and the messages
 of this section.
 
+The renderer and the tree writer also read the strings **in place**, through internal procedures that are not
+exported either: `put_string_trusted` and `put_source_trusted` append a node's string (a literal, a destination, a
+title) or bytes of the source to the caller's buffer, straight from the pool, each byte through a 256-entry escape
+table when the caller gives one (`byte_escapes`: HTML text, an `href`); `string_length_trusted`,
+`string_count_trusted`, `string_char_trusted` (the first or last UTF-8 character), `string_equals_trusted` and
+`source_byte_trusted` answer a question about a string without copying it. A literal goes from the pool to the HTML
+in one pass, with no allocated copy.
+
 | Code | |
 |---|---|
 | `BARUCH_OK` | success |

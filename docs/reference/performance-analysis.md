@@ -89,6 +89,14 @@ third phase were not in it. gfortran's and ifx's renderings run less than half o
 generated and docs corpora (ifx's about a third), nvfortran's a little more than half. The benchmark's baseline after these changes is `2026-11-29-4`
 ([Performance](/reference/performance#the-baseline)).
 
+The fourth phase reads the strings in place: the renderer and the tree writer append a literal, a destination or a
+title from the document's pool to their output (through a 256-entry escape table for the HTML) and ask its length,
+its backticks or its first and last character without copying it ([Document](/reference/document#errors)). The
+rendering of the generated document allocated 1004380 heap blocks, one per text written, and now allocates 24072
+(DHAT, gfortran); its instructions per input byte went from 60.31 to 42.10 with gfortran, 137.8 to 71.77 with
+nvfortran and 92.2 to 54.69 with ifx, the tree writer's from 382.0 to 307.7, 982.1 to 662.9 and 648.8 to 477.0
+(experiment 14).
+
 The figures and the tables of this page are computed from the latest summaries (`docs_perf_figures.py`, its
 `--tables`): the stage breakdowns, the functions, the extensions, the cache simulations of the three corpora, the
 comparison with cmark and the what-if describe the library after the optimisation. The call trees, the allocations and heap peaks (DHAT,

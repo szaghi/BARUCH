@@ -41,6 +41,9 @@ public :: node_kind_trusted, parent_trusted, first_child_trusted, last_child_tru
           heading_level_trusted, list_type_trusted, list_start_trusted, list_tight_trusted, literal_trusted,  &
           info_trusted, destination_trusted, title_trusted, label_trusted, source_slice_trusted,             &
           line_first_trusted, line_last_trusted ! trusted reads, the library's own traversal: not exported by `baruch`
+public :: byte_escapes, put_string_trusted, put_source_trusted, string_length_trusted, string_count_trusted, &
+          string_char_trusted, string_equals_trusted, source_byte_trusted ! strings read in place, the renderer and
+                                                                         ! the writer: not exported by `baruch`
 
 integer(I4P), parameter :: CAPACITY_DEFAULT = 64_I4P !< Nodes allocated by `initialize` when no capacity is given.
 integer(I4P), parameter :: SOURCE_BYTES_PER_NODE = 10_I4P !< Source bytes per node reserved by a parse (`reserve_for_source`).
@@ -50,6 +53,14 @@ integer(I4P), parameter :: LITERAL_KINDS(5) = [NODE_TEXT, NODE_CODE, NODE_HTML_I
 character(*), parameter :: LITERAL_WHAT = 'a text, code, HTML, code block or extension node' !< Them, in words.
 integer(I4P), parameter :: LINK_KINDS(3) = [NODE_LINK, NODE_IMAGE, NODE_LINK_REFERENCE_DEFINITION] !< Link kinds.
 character(*), parameter :: LINK_WHAT = 'a link, an image or a link reference definition' !< Them, in words.
+
+type :: byte_escapes
+   !< A table of 256 escapes for `put_string_trusted` and `put_source_trusted`: byte `c` (0 to 255) is written as
+   !< `text(first(c):last(c))`, or kept as it is when `first(c)` is 0. The caller builds it once (HTML text, an `href`).
+   integer(I4P)              :: first(0:255) = 0_I4P !< First byte of each byte's replacement in `text`, 0: kept.
+   integer(I4P)              :: last(0:255) = 0_I4P  !< Last byte of each byte's replacement in `text`.
+   character(:), allocatable :: text                 !< The replacements, one after the other.
+endtype byte_escapes
 
 type :: markdown_document
    !< The document: flat node arrays, a string pool, typed accessors.
@@ -2108,7 +2119,199 @@ contains
    if (i >= 1_I4P .and. i <= self%lines_number()) b = self%line_last_(i)
    endfunction line_last_trusted
 
+   pure subroutine put_string_trusted(self, n, slot, buf, used, escapes)
+   !< Append a string slot of a node (nothing for a handle that is not a node, or an empty slot) to a caller's buffer,
+   !< `buf(1:used)` written, grown by doubling: read in place from the pool, each byte through `escapes` when given.
+   !< The caller knows the node's kind (`slot` is one of the `STRING_*` constants of that kind).
+   type(markdown_document),   intent(in)           :: self    !< Document.
+   integer(I4P),              intent(in)           :: n       !< Node.
+   integer(I4P),              intent(in)           :: slot    !< Slot, 1 to `NODE_STRING_SLOTS`.
+   character(:), allocatable, intent(inout)        :: buf     !< Buffer.
+   integer(I4P),              intent(inout)        :: used    !< Bytes written in it.
+   type(byte_escapes),        intent(in), optional :: escapes !< Escapes of the bytes.
+   integer(I4P)                                    :: id      !< String.
+
+   if (n < 1_I4P .or. n > self%nodes_last) return
+   id = self%strs_(slot, n)
+   if (id <= 0_I4P) return
+   call put_bytes(self%chars_, self%string_first_(id), self%string_first_(id) + self%string_len_(id) - 1_I4P, buf, used, &
+                  escapes)
+   endsubroutine put_string_trusted
+
+   pure subroutine put_source_trusted(self, first, last, buf, used, escapes)
+   !< Append bytes of the source (nothing for a range that is not one of the source) to a caller's buffer, as
+   !< `put_string_trusted` does.
+   type(markdown_document),   intent(in)           :: self    !< Document.
+   integer(I4P),              intent(in)           :: first   !< First byte.
+   integer(I4P),              intent(in)           :: last    !< Last byte.
+   character(:), allocatable, intent(inout)        :: buf     !< Buffer.
+   integer(I4P),              intent(inout)        :: used    !< Bytes written in it.
+   type(byte_escapes),        intent(in), optional :: escapes !< Escapes of the bytes.
+
+   if (first < 1_I4P .or. last < first .or. last > self%source_length()) return
+   call put_bytes(self%source_, first, last, buf, used, escapes)
+   endsubroutine put_source_trusted
+
+   pure function string_length_trusted(self, n, slot) result(length)
+   !< Return the bytes of a string slot of a node (0 for a handle that is not a node), read in place.
+   type(markdown_document), intent(in) :: self   !< Document.
+   integer(I4P),            intent(in) :: n      !< Node.
+   integer(I4P),            intent(in) :: slot   !< Slot, 1 to `NODE_STRING_SLOTS`.
+   integer(I4P)                        :: length !< Bytes.
+   integer(I4P)                        :: id     !< String.
+
+   length = 0_I4P
+   if (n < 1_I4P .or. n > self%nodes_last) return
+   id = self%strs_(slot, n)
+   if (id > 0_I4P) length = self%string_len_(id)
+   endfunction string_length_trusted
+
+   pure function string_count_trusted(self, n, slot, c) result(k)
+   !< Return how many times a byte occurs in a string slot of a node (0 for a handle that is not a node), read in place.
+   type(markdown_document), intent(in) :: self !< Document.
+   integer(I4P),            intent(in) :: n    !< Node.
+   integer(I4P),            intent(in) :: slot !< Slot, 1 to `NODE_STRING_SLOTS`.
+   character,               intent(in) :: c    !< Byte.
+   integer(I4P)                        :: k    !< Count.
+   integer(I4P)                        :: id   !< String.
+   integer(I4P)                        :: i    !< Position in the pool.
+
+   k = 0_I4P
+   if (n < 1_I4P .or. n > self%nodes_last) return
+   id = self%strs_(slot, n)
+   if (id <= 0_I4P) return
+   do i=self%string_first_(id), self%string_first_(id) + self%string_len_(id) - 1_I4P
+      if (self%chars_(i:i) == c) k = k + 1_I4P
+   enddo
+   endfunction string_count_trusted
+
+   pure subroutine string_char_trusted(self, n, slot, last, ch, nch)
+   !< Return the first (or the `last`) UTF-8 character of a string slot of a node, read in place: its bytes in
+   !< `ch(1:nch)`, `nch` 0 for an empty slot or a handle that is not a node.
+   type(markdown_document), intent(in)  :: self !< Document.
+   integer(I4P),            intent(in)  :: n    !< Node.
+   integer(I4P),            intent(in)  :: slot !< Slot, 1 to `NODE_STRING_SLOTS`.
+   logical,                 intent(in)  :: last !< The last character (else the first).
+   character(4),            intent(out) :: ch   !< Its bytes.
+   integer(I4P),            intent(out) :: nch  !< Their number.
+   integer(I4P)                         :: id   !< String.
+   integer(I4P)                         :: f, l !< First and last byte of the string in the pool.
+   integer(I4P)                         :: a, b !< First and last byte of the character.
+
+   ch = ''
+   nch = 0_I4P
+   if (n < 1_I4P .or. n > self%nodes_last) return
+   id = self%strs_(slot, n)
+   if (id <= 0_I4P) return
+   f = self%string_first_(id)
+   l = f + self%string_len_(id) - 1_I4P
+   if (last) then
+      b = l
+      a = l
+      do while (a > f .and. l - a < 3_I4P) ! back over continuation bytes
+         if (iand(iachar(self%chars_(a:a), kind=I4P), 192_I4P) /= 128_I4P) exit
+         a = a - 1_I4P
+      enddo
+   else
+      a = f
+      b = min(l, f + utf8_bytes(iachar(self%chars_(f:f), kind=I4P)) - 1_I4P)
+   endif
+   nch = b - a + 1_I4P
+   ch(1:nch) = self%chars_(a:b)
+   endsubroutine string_char_trusted
+
+   pure function string_equals_trusted(self, n, slot, value) result(equal)
+   !< Return true if a string slot of a node equals a value, byte by byte (no blank padding), read in place; a handle
+   !< that is not a node has empty slots.
+   type(markdown_document), intent(in) :: self  !< Document.
+   integer(I4P),            intent(in) :: n     !< Node.
+   integer(I4P),            intent(in) :: slot  !< Slot, 1 to `NODE_STRING_SLOTS`.
+   character(*),            intent(in) :: value !< Value.
+   logical                             :: equal !< Result.
+
+   if (n < 1_I4P .or. n > self%nodes_last) then
+      equal = len(value) == 0
+   else
+      equal = self%string_equals(self%strs_(slot, n), value)
+   endif
+   endfunction string_equals_trusted
+
+   pure function source_byte_trusted(self, i) result(c)
+   !< Return a byte of the source, read in place (`achar(0)` for a position outside it: the sanitised source holds no
+   !< U+0000).
+   type(markdown_document), intent(in) :: self !< Document.
+   integer(I4P),            intent(in) :: i    !< Position.
+   character                           :: c    !< Byte.
+
+   c = achar(0)
+   if (i >= 1_I4P .and. i <= self%source_length()) c = self%source_(i:i)
+   endfunction source_byte_trusted
+
    ! non type-bound helpers
+   pure subroutine put_bytes(chars, first, last, buf, used, escapes)
+   !< Append `chars(first:last)` to a buffer grown by doubling, each byte through `escapes` when given: each run of
+   !< bytes kept appended at once.
+   character(*),              intent(in)           :: chars   !< Bytes (the pool or the source).
+   integer(I4P),              intent(in)           :: first   !< First byte.
+   integer(I4P),              intent(in)           :: last    !< Last byte.
+   character(:), allocatable, intent(inout)        :: buf     !< Buffer.
+   integer(I4P),              intent(inout)        :: used    !< Bytes written in it.
+   type(byte_escapes),        intent(in), optional :: escapes !< Escapes of the bytes.
+   integer(I4P)                                    :: a       !< First byte of the run kept.
+   integer(I4P)                                    :: i       !< Position.
+   integer(I4P)                                    :: c       !< Byte value.
+
+   if (.not. present(escapes)) then
+      call put_run(chars(first:last), buf, used)
+      return
+   endif
+   a = first
+   do i=first, last
+      c = iachar(chars(i:i), kind=I4P)
+      if (escapes%first(c) == 0_I4P) cycle
+      if (i > a) call put_run(chars(a:i-1_I4P), buf, used)
+      call put_run(escapes%text(escapes%first(c):escapes%last(c)), buf, used)
+      a = i + 1_I4P
+   enddo
+   if (a <= last) call put_run(chars(a:last), buf, used)
+   endsubroutine put_bytes
+
+   pure subroutine put_run(bytes, buf, used)
+   !< Append bytes to a buffer, doubled when full (an unallocated one allocated).
+   character(*),              intent(in)    :: bytes !< Bytes.
+   character(:), allocatable, intent(inout) :: buf   !< Buffer.
+   integer(I4P),              intent(inout) :: used  !< Bytes written in it.
+   character(:), allocatable                :: grown !< Grown buffer.
+   integer(I4P)                             :: need  !< Bytes needed.
+
+   need = used + len(bytes, kind=I4P)
+   if (.not. allocated(buf)) then
+      allocate(character(max(need, 64_I4P)) :: buf)
+   elseif (need > len(buf, kind=I4P)) then
+      allocate(character(max(need, 2_I4P * len(buf, kind=I4P))) :: grown)
+      grown(1:used) = buf(1:used)
+      buf = grown ! not move_alloc: nvfortran 26.9 loses a deferred length through it (szaghi/BARUCH#2 B1)
+   endif
+   buf(used+1:need) = bytes
+   used = need
+   endsubroutine put_run
+
+   pure function utf8_bytes(lead) result(l)
+   !< Return the bytes of the UTF-8 character a lead byte starts (1 for an ASCII or a continuation byte).
+   integer(I4P), intent(in) :: lead !< Lead byte.
+   integer(I4P)             :: l    !< Bytes.
+
+   if (lead >= 240_I4P) then
+      l = 4_I4P
+   elseif (lead >= 224_I4P) then
+      l = 3_I4P
+   elseif (lead >= 192_I4P) then
+      l = 2_I4P
+   else
+      l = 1_I4P
+   endif
+   endfunction utf8_bytes
+
    pure subroutine destroy_tree(self)
    !< Free the nodes, the pools and the registered kinds; keep the source.
    class(markdown_document), intent(inout) :: self !< Document.
