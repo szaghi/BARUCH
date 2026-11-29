@@ -1104,3 +1104,240 @@ at 1 MB, 140 MiB at 10 MB) outgrows the 36 MiB last level; the rendering's (0.02
 gfortran at both sizes): the parse slows with the size because of where its data are, not because it does more.
 Branches are predicted well: 2-4 % mispredicted in the parse and the writers, 2.6-6.5 % in the rendering (its
 `select case` on each node's kind), under 0.7 % in the load.
+
+## Compilers
+
+Why the same source runs 1.6 times slower with nvfortran and about 1.3 times with ifx than with gfortran. The
+`callers` profiles of the three builds are matched procedure by procedure (`profile.sh --match`,
+`summarise.py --tool match`): gfortran's `__MODULE_MOD_PROC` (and its clones `PROC.constprop.0`...), ifx's
+`MODULE_MP_PROC_` and nvfortran's `MODULE_PROC_` are reduced to one name, and each procedure owns its instructions and
+those of the runtime and libc functions it calls, so that a string copy done by libnvf counts for the procedure that
+asked for it. A procedure one compiler inlines appears in its caller's cost on that compiler (gfortran's internal
+procedures, named `PROC.N`, are not matched to the others' and stay apart).
+
+<figure class="baruch-figure wide">
+  <img class="baruch-day" :src="withBase('/infographics/perf-compilers.svg')" alt="Instructions per input byte of each stage, load, parse, render, write and the streaming writer, on the generated document for gfortran, nvfortran and ifx, split into the procedures that make the largest nvfortran-gfortran differences (their own instructions and the runtime they call)">
+  <img class="baruch-night" :src="withBase('/infographics/perf-compilers-dark.svg')" alt="Instructions per input byte of each stage, load, parse, render, write and the streaming writer, on the generated document for gfortran, nvfortran and ifx, split into the procedures that make the largest nvfortran-gfortran differences (their own instructions and the runtime they call)">
+</figure>
+
+Instructions per input byte of each build, the gap of nvfortran and of ifx over gfortran, and how many procedures,
+the largest differences first, explain 80 % of it (their differences can add up to more than the gap: some
+procedures cost less on the slower build):
+
+| Corpus | Stage | gfortran Ir/B | nvfortran Ir/B | ifx Ir/B | nvfortran - gfortran | procedures for 80 % | they explain | ifx - gfortran | procedures for 80 % | they explain |
+|---|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| spec | load | 54.8 | 70.8 | 54.5 | +16.0 | 2 | 119.1 % | -0.3 | 0 | 100.0 % |
+| spec | parse | 302.3 | 457.3 | 378.9 | +154.9 | 7 | 80.4 % | +76.6 | 6 | 84.2 % |
+| spec | render | 79.2 | 152.0 | 119.0 | +72.8 | 5 | 85.2 % | +39.8 | 6 | 84.0 % |
+| spec | write | 415.3 | 911.9 | 643.1 | +496.6 | 13 | 80.1 % | +227.8 | 17 | 81.7 % |
+| generated | load | 48.6 | 66.0 | 47.3 | +17.4 | 2 | 92.9 % | -1.2 | 0 | 100.0 % |
+| generated | parse | 480.1 | 761.6 | 617.1 | +281.5 | 7 | 82.0 % | +137.1 | 5 | 85.0 % |
+| generated | render | 130.9 | 255.5 | 285.2 | +124.6 | 6 | 81.2 % | +154.2 | 4 | 82.9 % |
+| generated | write | 724.1 | 1602.5 | 1149.3 | +878.3 | 13 | 80.1 % | +425.2 | 19 | 81.0 % |
+| docs | load | 132.5 | 347.8 | 215.1 | +215.2 | 2 | 91.9 % | +82.5 | 2 | 96.8 % |
+| docs | parse | 349.0 | 546.9 | 439.9 | +197.9 | 7 | 83.5 % | +90.9 | 4 | 81.1 % |
+| docs | render | 120.6 | 211.9 | 200.9 | +91.3 | 4 | 88.1 % | +80.3 | 3 | 83.6 % |
+| docs | write | 541.8 | 1162.4 | 870.5 | +620.6 | 12 | 80.5 % | +328.7 | 16 | 80.9 % |
+| report | stream | 544.9 | 1245.0 | 951.8 | +700.0 | 6 | 80.5 % | +406.8 | 6 | 83.9 % |
+
+The procedures that explain each gap on the generated document (the report for the streaming writer), with their
+difference in instructions per input byte:
+
+- **generated load nvfortran over gfortran**: `stringifor_utf8::utf8_first_error` +9.6, `baruch_input::index_lines` +6.6 (92.9 % of +17.4 Ir/B)
+- **generated load ifx over gfortran**: no gap, ifx runs fewer instructions (-1.2 Ir/B)
+- **generated parse nvfortran over gfortran**: `baruch_status::status_ok` +114.9, `baruch_document::node_ok` +31.8, `baruch_document::reserve_nodes` +21.3, `baruch_document_compact_copy_string` +18.5, `baruch_document::put_string` +15.7, `baruch_document::append_child` +14.9, `baruch_blocks::lines_text` +13.6 (82.0 % of +281.5 Ir/B)
+- **generated parse ifx over gfortran**: `baruch_status::status_ok` +70.9, `baruch_document::node_ok` +14.3, `baruch_document::append_child` +11.6, `baruch_inlines::parse_inline` +9.9, `baruch_document::set_span` +9.9 (85.0 % of +137.1 Ir/B)
+- **generated render nvfortran over gfortran**: `baruch_document::literal` +24.8, `baruch_html::escape_html` +21.2, `baruch_document::get_string` +20.3, `baruch_html::put` +19.9, `baruch_html::render_core` +9.1, `baruch_status::status_ok` +5.8 (81.2 % of +124.6 Ir/B)
+- **generated render ifx over gfortran**: `baruch_html::escape_href` +93.8, `baruch_document::literal` +12.3, `baruch_html::escape_html` +11.4, `baruch_html::render_core` +10.4 (82.9 % of +154.2 Ir/B)
+- **generated write nvfortran over gfortran**: `baruch_writer::put` +137.3, `baruch_document::source_slice` +126.2, `baruch_document::literal` +78.3, `baruch_document::get_string` +66.1, `baruch_writer::escape_text` +60.7, `baruch_writer::inline_content` +51.2, `baruch_status::status_ok` +37.4, `baruch_document::node_ok` +33.0, `baruch_writer::enter_inline` +27.9, `baruch_writer::column` +25.4, `baruch_writer::offer` +24.9, `baruch_writer::emit_line` +18.3, `baruch_writer::title_text` +16.9 (80.1 % of +878.3 Ir/B)
+- **generated write ifx over gfortran**: `baruch_writer::put_raw` +40.3, `baruch_document::literal` +40.1, `baruch_writer::escape_text` +38.9, `baruch_status::status_ok` +33.3, `baruch_document::source_slice` +30.3, `baruch_writer::emphasis_reads_back` +22.7, `baruch_document::get_string` +20.7, `baruch_writer::enter_inline` +17.9, `baruch_writer::match_brackets` +15.6, `baruch_writer::offer` +12.5, `baruch_writer::put` +12.1, `baruch_blocks_scan::is_ascii_punctuation` +8.8, `baruch_writer::next_in_range` +8.4, `baruch_writer::last_char` +8.3, `baruch_writer::inline_content` +8.2, `baruch_writer::column` +7.3, `baruch_writer::inline_pass` +6.6, `baruch_document::title` +6.2, `baruch_writer::prepass` +6.0 (81.0 % of +425.2 Ir/B)
+- **report stream nvfortran over gfortran**: `baruch_writer::escape_markdown` +126.3, `baruch_writer::put` +124.0, `baruch_writer::escape_text` +114.2, `baruch_stream::output` +80.9, `baruch_stream::row_line` +76.3, `baruch_stream::emit` +42.0 (80.5 % of +700.0 Ir/B)
+- **report stream ifx over gfortran**: `baruch_writer::escape_markdown` +165.4, `baruch_writer::escape_text` +59.4, `baruch_writer::put_raw` +39.3, `baruch_stream::output` +28.5, `baruch_blocks_scan::scan_list_marker` +26.3, `baruch_writer::match_brackets` +22.4 (83.9 % of +406.8 Ir/B)
+
+The gap is made by few procedures in the parse and the rendering, and spread in the writers. In the parse one
+procedure is 41 % of nvfortran's gap and 52 % of ifx's: `status_ok`, whose `errmsg = ''` ([Memory](#memory)) costs
+27 instructions a call with gfortran, 124 with nvfortran and 86 with ifx, at 1.2 calls per input byte on every
+compiler. In the rendering, ifx's gap is `escape_href` (61 % of it: its character comparisons are calls,
+[Rendering](#rendering)), nvfortran's the copies of strings (`literal`, `get_string`, `escape_html`, the buffer's
+`put`). In the writers, the output buffer (`put`, `put_raw`), the copies (`source_slice`, `literal`, `get_string`) and
+the escaping together, 12-19 procedures for 80 % of the tree writer's gap, 6 for the streaming writer's. What nvfortran pays more for is the runtime: a string assignment
+goes through `pgf90_str_copy_klen` and an allocation through `pgf90_alloc04a_i8`, `__fort_gmalloc_without_abort` and
+`malloc`, where gfortran calls `memcpy` and `malloc` directly ([The parse](#the-parse): the runtime is 43-52 % of the
+nvfortran parse, 19-23 % of the gfortran one).
+
+The 20 procedures owning the most instructions, generated document, with their instructions per call and calls per
+input byte on each compiler:
+
+| # | Procedure | gfortran Ir/call | gfortran calls/B | nvfortran Ir/call | nvfortran calls/B | ifx Ir/call | ifx calls/B |
+|--:|---|--:|--:|--:|--:|--:|--:|
+| 1 | `baruch_status::status_ok` | 27.05 | 1.19 | 123.6 | 1.19 | 85.56 | 1.21 |
+| 2 | `baruch_document::node_ok` | 36.74 | 0.968 | 69.76 | 0.966 | 50.82 | 0.981 |
+| 3 | `baruch_inlines::parse_inline` | 606.4 | 0.0673 | 641.1 | 0.0673 | 753.9 | 0.0673 |
+| 4 | `baruch_document::compact` | 2.498e+08 | 2e-07 | 1.453e+08 | 2e-07 | 1.128e+08 | 2e-07 |
+| 5 | `baruch_document::reserve_nodes` | 22 | 0.0863 | 268.9 | 0.0863 | 17 | 0.0863 |
+| 6 | `baruch_inlines::add_node` | 377.9 | 0.0605 | 77 | 0.0605 | 239 | 0.0605 |
+| 7 | `baruch_document::put_string` | 111.9 | 0.0636 | 358.9 | 0.0636 | 123 | 0.0636 |
+| 8 | `baruch_document::append_child` | 73 | 0.0851 | 248.2 | 0.0851 | 208.8 | 0.0851 |
+| 9 | `baruch_document::grow_ints_2d` | 4.682e+06 | 4.2e-06 | - | 0 | 3.896e+06 | 4.2e-06 |
+| 10 | `baruch_blocks::lines_text` | 1272 | 0.00472 | 4160 | 0.00472 | 1163 | 0.00472 |
+| 11 | `baruch_document_compact_copy_string` | - | 0 | 76.59 | 0.242 | - | 0 |
+| 12 | `baruch_document::set_span` | 63.8 | 0.0902 | 199.1 | 0.0902 | 173.1 | 0.0902 |
+| 13 | `baruch_document::node_kind` | 41 | 0.329 | 48 | 0.329 | 37 | 0.337 |
+| 14 | `baruch_document::link_ok` | 176.1 | 0.0863 | 116.4 | 0.0863 | 74.2 | 0.0863 |
+| 15 | `baruch_document::store_string` | 50 | 0.0636 | 232 | 0.0636 | 196 | 0.0636 |
+| 16 | `baruch_document::new_node` | 82 | 0.0863 | 165.8 | 0.0863 | 128.8 | 0.0863 |
+| 17 | `baruch_document::clear_node` | 101 | 0.106 | 132.5 | 0.106 | 107 | 0.106 |
+| 18 | `baruch_inlines::map_lines` | 3152 | 0.00419 | 3279 | 0.00419 | 2293 | 0.00419 |
+| 19 | `baruch_document::set_literal` | 165 | 0.0517 | 255.2 | 0.0517 | 209.3 | 0.0517 |
+| 20 | `baruch_blocks::incorporate_line` | 457.7 | 0.023 | 386.9 | 0.023 | 544.2 | 0.023 |
+
+::: details The rendering and the tree writer
+
+The rendering:
+
+| # | Procedure | gfortran Ir/call | gfortran calls/B | nvfortran Ir/call | nvfortran calls/B | ifx Ir/call | ifx calls/B |
+|--:|---|--:|--:|--:|--:|--:|--:|
+| 1 | `baruch_html::escape_href` | 2546 | 0.00412 | 2749 | 0.00412 | 2.529e+04 | 0.00412 |
+| 2 | `baruch_html::escape_html` | 596 | 0.0346 | 1208 | 0.0346 | 924.6 | 0.0346 |
+| 3 | `baruch_document::literal` | 424.1 | 0.0316 | 1209 | 0.0316 | 812.1 | 0.0316 |
+| 4 | `baruch_html::render_core` | 190.7 | 0.0871 | 295.4 | 0.0871 | 310.3 | 0.0871 |
+| 5 | `baruch_document::get_string` | 110.9 | 0.043 | 583.3 | 0.043 | 254 | 0.043 |
+| 6 | `baruch_html::put` | 56.19 | 0.0862 | 285.5 | 0.0867 | 80.93 | 0.0867 |
+| 7 | `baruch_document::node_ok` | 36 | 0.364 | 51 | 0.364 | 36 | 0.364 |
+| 8 | `baruch_walk::walk_step` | 88.94 | 0.0877 | 98.14 | 0.0877 | 122.9 | 0.0877 |
+| 9 | `baruch_document::node_kind` | 41 | 0.18 | 48 | 0.18 | 37 | 0.18 |
+| 10 | `baruch_walkwalk_step::go_to` | - | 0 | - | 0 | 89 | 0.0861 |
+| 11 | `baruch_status::status_ok` | 5 | 0.364 | 21 | 0.364 | 19 | 0.364 |
+| 12 | `baruch_document::title` | 353.9 | 0.00706 | 1050 | 0.00706 | 757.1 | 0.00706 |
+| 13 | `baruch_html_is_alnum` | - | 0 | 29 | 0.2 | - | 0 |
+| 14 | `baruch_document::destination` | 476.7 | 0.00412 | 1296 | 0.00412 | 812.2 | 0.00412 |
+| 15 | `baruch_document::kind_ok` | 69.74 | 0.0525 | 83.03 | 0.0525 | 96.19 | 0.0525 |
+| 16 | `baruch_html::render_tree` | 5.059e+07 | 9.99e-08 | 3.871e+07 | 9.99e-08 | 4.773e+07 | 9.99e-08 |
+| 17 | `baruch_walk_walk_step_go_to` | - | 0 | 56 | 0.0861 | - | 0 |
+| 18 | `baruch_html::istr` | 9142 | 0.000468 | 2188 | 0.000468 | 2875 | 0.000468 |
+| 19 | `baruch_walk::default_class` | - | 0 | 11.26 | 0.0861 | 43.33 | 0.0861 |
+| 20 | `go_to` | 41.59 | 0.0861 | - | 0 | - | 0 |
+
+The tree writer:
+
+| # | Procedure | gfortran Ir/call | gfortran calls/B | nvfortran Ir/call | nvfortran calls/B | ifx Ir/call | ifx calls/B |
+|--:|---|--:|--:|--:|--:|--:|--:|
+| 1 | `baruch_writer::put` | 59.3 | 0.707 | 253.4 | 0.707 | 76.34 | 0.707 |
+| 2 | `baruch_document::source_slice` | 284.2 | 0.0948 | 942.5 | 0.163 | 603.4 | 0.0948 |
+| 3 | `baruch_writer::escape_text` | 2295 | 0.0286 | 4412 | 0.0286 | 3654 | 0.0286 |
+| 4 | `baruch_document::literal` | 406.2 | 0.0981 | 1201 | 0.0984 | 812.2 | 0.0984 |
+| 5 | `baruch_document::node_ok` | 36 | 2.12 | 51 | 2.14 | 36 | 2.24 |
+| 6 | `baruch_writer::put_raw` | 75.37 | 0.684 | 70.66 | 0.684 | 134.2 | 0.684 |
+| 7 | `baruch_document::get_string` | 108.7 | 0.144 | 564.8 | 0.145 | 251.6 | 0.145 |
+| 8 | `baruch_writer::inline_content` | 1351 | 0.00419 | 1.358e+04 | 0.00419 | 3307 | 0.00419 |
+| 9 | `baruch_writer::enter_inline` | 473.1 | 0.0552 | 978.6 | 0.0552 | 796.4 | 0.0552 |
+| 10 | `baruch_status::status_ok` | 5 | 2.22 | 21 | 2.31 | 19 | 2.34 |
+| 11 | `baruch_writer::emphasis_reads_back` | 4739 | 0.00419 | - | 0 | 1.016e+04 | 0.00419 |
+| 12 | `baruch_document::node_kind` | 41 | 0.814 | 48 | 0.825 | 37 | 0.861 |
+| 13 | `baruch_writer::column` | 1869 | 0.00563 | 3192 | 0.0113 | 3161 | 0.00563 |
+| 14 | `baruch_writer::offer` | 92 | 0.102 | 335 | 0.102 | 214 | 0.102 |
+| 15 | `baruch_writer::emit_line` | 614 | 0.0231 | 1404 | 0.0231 | 689.7 | 0.0231 |
+| 16 | `baruch_writer::title_text` | 4062 | 0.00294 | 8133 | 0.00354 | 3767 | 0.00354 |
+| 17 | `baruch_writer::match_brackets` | 414.5 | 0.0286 | - | 0 | 959.4 | 0.0286 |
+| 18 | `baruch_writer::emit_text` | 2217 | 0.00541 | 4641 | 0.00541 | 1267 | 0.00541 |
+| 19 | `baruch_document::next_sibling` | 41 | 0.499 | 48 | 0.503 | 37 | 0.502 |
+| 20 | `baruch_document::destination` | 504.8 | 0.0159 | 1303 | 0.0159 | 812.7 | 0.0159 |
+
+:::
+
+The calls per byte are the same on the three compilers for nearly every procedure: they inline the same procedures,
+and none inlines the accessors across modules. `node_ok`, the handle check every accessor makes, runs 0.97 times per
+input byte in the parse of the generated document, 0.36 in its rendering and 2.1-2.2 in its writing, on all three:
+
+| Corpus | Stage | gfortran node_ok calls/B | nvfortran node_ok calls/B | ifx node_ok calls/B |
+|---|---|--:|--:|--:|
+| spec | load | 0 (inlined or not called) | 0 (inlined or not called) | 0 (inlined or not called) |
+| spec | parse | 0.606 | 0.586 | 0.614 |
+| spec | render | 0.175 | 0.175 | 0.175 |
+| spec | write | 0.825 | 0.831 | 0.888 |
+| generated | load | 0 (inlined or not called) | 0 (inlined or not called) | 0 (inlined or not called) |
+| generated | parse | 0.968 | 0.966 | 0.981 |
+| generated | render | 0.364 | 0.364 | 0.364 |
+| generated | write | 2.12 | 2.14 | 2.24 |
+| docs | load | 0 (inlined or not called) | 0 (inlined or not called) | 0 (inlined or not called) |
+| docs | parse | 0.64 | 0.639 | 0.648 |
+| docs | render | 0.252 | 0.252 | 0.252 |
+| docs | write | 1.4 | 1.42 | 1.49 |
+| report | stream | 0 (inlined or not called) | 0 (inlined or not called) | 0 (inlined or not called) |
+
+What differs is the cost of a call: `node_ok` costs 36-37 instructions with gfortran, 36-51 with ifx, 51-70 with
+nvfortran;
+`get_string`, which returns a copy of a pooled string, 109-111 with gfortran, 252-254 with ifx, 565-583 with
+nvfortran; the writer's `put`, which appends to the output, 59, 76 and 253. Where the compilers do inline differently,
+it is within a module: nvfortran inlines `add_node` (77 instructions a call against 378 with gfortran) and the
+writer's `emphasis_reads_back` and `match_brackets` (absent from its profile), gfortran the compaction's
+`copy_string`.
+
+### Cross-module optimisation, a what-if
+
+Each module of BARUCH is a file, and a compiler inlines across files only with its link-time optimisation. Three
+scratch builds measure what it would give, not adopted (D5): gfortran `-flto=auto`, ifx `-ipo`, nvfortran
+`-Mipa=fast,inline`, each beside its mode (`bench.sh --mode MODE:FLAGS`, built into `build/bench/MODE+FLAGS/`), timed
+twice with the docs corpus (`scripts/bench/experiments/2026-11-29-flags.tsv`, `-flags-2.tsv`), and counted with
+callgrind on one repetition of each stage of the 1 MB generated document (`2026-11-29-flags-callgrind.tsv`). Speedups
+of each run, MB/s with the flags over MB/s without, the same run:
+
+| Run | Compiler | Flags | Corpus | parse | render | write |
+|---|---|---|---|--:|--:|--:|
+| 2026-11-29-flags | gfortran | `-flto=auto` | spec | 1.16 | 1.13 | 1.13 |
+| 2026-11-29-flags | gfortran | `-flto=auto` | generated | 1.15 | 1.27 | 1.35 |
+| 2026-11-29-flags | gfortran | `-flto=auto` | docs | 1.10 | 1.31 | 1.26 |
+| 2026-11-29-flags | gfortran | `-flto=auto` | docs+ext | 1.13 | 1.22 | 1.26 |
+| 2026-11-29-flags | gfortran | `-flto=auto` | stream | - | - | 1.06 |
+| 2026-11-29-flags | gfortran | `-flto=auto` | stream-null | - | - | 0.99 |
+| 2026-11-29-flags | nvfortran | `-Mipa=fast,inline` | spec | 1.00 | 1.09 | 0.92 |
+| 2026-11-29-flags | nvfortran | `-Mipa=fast,inline` | generated | 1.00 | 0.93 | 1.03 |
+| 2026-11-29-flags | nvfortran | `-Mipa=fast,inline` | docs | 0.90 | 0.99 | 0.98 |
+| 2026-11-29-flags | nvfortran | `-Mipa=fast,inline` | docs+ext | 1.11 | 0.95 | 0.99 |
+| 2026-11-29-flags | nvfortran | `-Mipa=fast,inline` | stream | - | - | 1.07 |
+| 2026-11-29-flags | nvfortran | `-Mipa=fast,inline` | stream-null | - | - | 1.02 |
+| 2026-11-29-flags | ifx | `-ipo` | spec | 1.08 | 1.05 | 0.82 |
+| 2026-11-29-flags | ifx | `-ipo` | generated | 1.07 | 1.01 | 1.06 |
+| 2026-11-29-flags | ifx | `-ipo` | docs | 1.03 | 1.20 | 1.15 |
+| 2026-11-29-flags | ifx | `-ipo` | docs+ext | 1.01 | 1.02 | 1.10 |
+| 2026-11-29-flags | ifx | `-ipo` | stream | - | - | 1.01 |
+| 2026-11-29-flags | ifx | `-ipo` | stream-null | - | - | 1.02 |
+| 2026-11-29-flags-2 | gfortran | `-flto=auto` | spec | 1.11 | 1.13 | 0.93 |
+| 2026-11-29-flags-2 | gfortran | `-flto=auto` | generated | 1.16 | 1.11 | 1.13 |
+| 2026-11-29-flags-2 | gfortran | `-flto=auto` | docs | 1.04 | 1.09 | 1.08 |
+| 2026-11-29-flags-2 | gfortran | `-flto=auto` | docs+ext | 1.07 | 1.29 | 1.11 |
+| 2026-11-29-flags-2 | gfortran | `-flto=auto` | stream | - | - | 1.00 |
+| 2026-11-29-flags-2 | gfortran | `-flto=auto` | stream-null | - | - | 0.95 |
+| 2026-11-29-flags-2 | nvfortran | `-Mipa=fast,inline` | spec | 1.07 | 0.59 | 0.98 |
+| 2026-11-29-flags-2 | nvfortran | `-Mipa=fast,inline` | generated | 1.07 | 1.05 | 0.97 |
+| 2026-11-29-flags-2 | nvfortran | `-Mipa=fast,inline` | docs | 1.00 | 0.99 | 1.13 |
+| 2026-11-29-flags-2 | nvfortran | `-Mipa=fast,inline` | docs+ext | 1.10 | 1.26 | 1.04 |
+| 2026-11-29-flags-2 | nvfortran | `-Mipa=fast,inline` | stream | - | - | 0.95 |
+| 2026-11-29-flags-2 | nvfortran | `-Mipa=fast,inline` | stream-null | - | - | 1.02 |
+| 2026-11-29-flags-2 | ifx | `-ipo` | spec | 1.04 | 1.01 | 1.05 |
+| 2026-11-29-flags-2 | ifx | `-ipo` | generated | 1.00 | 1.11 | 1.10 |
+| 2026-11-29-flags-2 | ifx | `-ipo` | docs | 1.06 | 1.08 | 1.09 |
+| 2026-11-29-flags-2 | ifx | `-ipo` | docs+ext | 1.11 | 1.10 | 1.07 |
+| 2026-11-29-flags-2 | ifx | `-ipo` | stream | - | - | 1.07 |
+| 2026-11-29-flags-2 | ifx | `-ipo` | stream-null | - | - | 0.99 |
+
+The instructions are the measure to read, as the times move by more than the gain: nvfortran 26.9 warns that `-Mipa`
+is deprecated and ignored, so its what-if runs the same instructions as the mode, and its timed "speedups" (0.59 to
+1.26, 0.90 to 1.13 on the generated and docs corpora) are the noise of the machine during these runs:
+
+| Compiler | Flags | Stage | Ir/B | with the flags | ratio | node_ok calls/B | with the flags | status_ok calls/B | with the flags |
+|---|---|---|--:|--:|--:|--:|--:|--:|--:|
+| gfortran | `-flto=auto` | parse | 484.2 | 423.4 | 0.875 | 0.963 | 0.963 | 1.173 | 0.000 |
+| gfortran | `-flto=auto` | render | 129.7 | 112.5 | 0.867 | 0.363 | 0.363 | 0.363 | 0.000 |
+| gfortran | `-flto=auto` | write | 716.7 | 619.6 | 0.865 | 2.121 | 2.121 | 2.214 | 0.000 |
+| nvfortran | `-Mipa=fast,inline` | parse | 748.6 | 748.6 | 1.000 | 0.960 | 0.960 | 1.171 | 1.171 |
+| nvfortran | `-Mipa=fast,inline` | render | 252.3 | 252.3 | 1.000 | 0.363 | 0.363 | 0.363 | 0.363 |
+| nvfortran | `-Mipa=fast,inline` | write | 1575.0 | 1575.0 | 1.000 | 2.142 | 2.142 | 2.301 | 2.301 |
+| ifx | `-ipo` | parse | 612.8 | 581.1 | 0.948 | 0.975 | 0.975 | 1.186 | 1.186 |
+| ifx | `-ipo` | render | 281.0 | 264.8 | 0.943 | 0.363 | 0.363 | 0.363 | 0.363 |
+| ifx | `-ipo` | write | 1122.8 | 1056.2 | 0.941 | 2.240 | 2.240 | 2.333 | 2.333 |
+
+gfortran's link-time optimisation removes 12.5-13.5 % of the instructions of every stage, and inlines `status_ok`
+across modules (0 calls left), but not `node_ok` (the same 0.96, 0.36 and 2.1 calls per input byte): its gain is the
+status reset, not the handle check. ifx's `-ipo` removes 5.2-5.9 % and inlines neither. Neither changes the
+ranking of the compilers: nvfortran runs 1.8 to 2.5 times the instructions of gfortran with `-flto`.

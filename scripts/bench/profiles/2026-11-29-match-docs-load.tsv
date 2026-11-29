@@ -1,0 +1,31 @@
+# mode: profile-gnu (GNU Fortran (GCC) 16.2.0), profile-nvf (nvfortran 26.9-0 64-bit target on x86-64 Linux -tp alderlake ), profile-intel (ifx (IFX) 2026.2.0 20261001)
+# corpus: docs, 6330965 bytes, sha256 5d648f0c4f0aa7dc
+# stage: load
+# extensions: none
+# profiler: valgrind-3.22.0
+# tool: match (callgrind, the instructions each compiled procedure owns: its own and those of the runtime and libc functions it calls), gfortran, nvfortran, ifx matched by procedure name; top 40 procedures by their largest cost
+# total: gfortran 839147447 Ir (132.5 per input byte); nvfortran 2201649127 Ir (347.8 per input byte); ifx 1361742181 Ir (215.1 per input byte) (6330965 bytes)
+# gap: nvfortran - gfortran: 1362501680 Ir (215.2 per input byte); the 2 procedures of largest difference explain 91.88 %; ifx - gfortran: 522594734 Ir (82.55 per input byte); the 2 procedures of largest difference explain 96.82 %
+procedure	key	gfortran own	gfortran calls	gfortran own/call	gfortran calls/byte	nvfortran own	nvfortran calls	nvfortran own/call	nvfortran calls/byte	ifx own	ifx calls	ifx own/call	ifx calls/byte	nvfortran - gfortran	ifx - gfortran
+stringifor_string_t::to_valid_utf8	stringifor_string_t_to_valid_utf8	372814885	1	3.728e+08	1.58e-07	1446963859	1	1.447e+09	1.58e-07	486621998	1	4.866e+08	1.58e-07	1074148974	113807113
+stringifor_utf8::utf8_subpart_len	stringifor_utf8_utf8_subpart_len	21671	660	32.83	0.0001042	49832	660	75.5	0.0001042	392177665	12637406	31.03	1.996	28161	392155994
+stringifor_utf8::utf8_unit_len	stringifor_utf8_utf8_unit_len	164552990	12636746	13.02	1.996	342236548	12636746	27.08	1.996	190022080	12636746	15.04	1.996	177683558	25469090
+baruch_input::index_lines	baruch_input_index_lines	222868629	1	2.229e+08	1.58e-07	260956376	1	2.61e+08	1.58e-07	251998804	1	2.52e+08	1.58e-07	38087747	29130175
+baruch_input::sanitize	baruch_input_sanitize	77368270	1	7.737e+07	1.58e-07	84286376	1	8.429e+07	1.58e-07	39382252	1	3.938e+07	1.58e-07	6918106	-37986018
+stringifor_utf8_byte	stringifor_utf8_byte	0	0	-	0	63409880	12681976	5	2.003	0	0	-	0	63409880	0
+stringifor_utf8::utf8_first_error	stringifor_utf8_utf8_first_error	121907	1	1.219e+05	1.58e-07	1747829	1	1.748e+06	1.58e-07	29975	1	2.998e+04	1.58e-07	1625922	-91932
+baruch_document::set_source	baruch_document_set_source	697501	1	6.975e+05	1.58e-07	990502	1	9.905e+05	1.58e-07	697544	1	6.975e+05	1.58e-07	293001	43
+stringifor_string_t::string_assign_string	stringifor_string_t_string_assign_string	696592	1	6.966e+05	1.58e-07	990214	1	9.902e+05	1.58e-07	697188	1	6.972e+05	1.58e-07	293622	596
+stringifor_utf8::ascii_run	stringifor_utf8_ascii_run	0	0	-	0	0	0	-	0	102671	638	160.9	0.0001008	0	102671
+baruch_document::allocate_pools	baruch_document_allocate_pools	3327	1	3327	1.58e-07	13305	1	1.33e+04	1.58e-07	9499	1	9499	1.58e-07	9978	6172
+baruch_document::clear_node	baruch_document_clear_node	906	1	906	1.58e-07	2274	1	2274	1.58e-07	107	1	107	1.58e-07	1368	-799
+stringifor_encodings::bom_kind	stringifor_encodings_bom_kind	0	0	-	0	0	0	-	0	1193	1	1193	1.58e-07	0	1193
+baruch_document::initialize	baruch_document_initialize	51	1	51	1.58e-07	715	1	715	1.58e-07	43	1	43	1.58e-07	664	-8
+stringifor_encodings::bom_encoding	stringifor_encodings_bom_encoding	214	1	214	1.58e-07	651	1	651	1.58e-07	346	1	346	1.58e-07	437	132
+baruch_status::status_ok	baruch_status_status_ok	402	2	201	3.159e-07	317	2	158.5	3.159e-07	554	2	277	3.159e-07	-85	152
+baruch_document::load_character	baruch_document_load_character	31	1	31	1.58e-07	225	1	225	1.58e-07	190	1	190	1.58e-07	194	159
+baruch_document::destroy_tree	baruch_document_destroy_tree	71	1	71	1.58e-07	224	1	224	1.58e-07	72	1	72	1.58e-07	153	1
+baruch_bench_ip_run_stage	baruch_bench_ip_run_stage	0	0	-	0	0	0	-	0	0	0	-	0	0	0
+main	main	0	0	-	0	0	0	-	0	0	0	-	0	0	0
+run_stage	run_stage	0	0	-	0	0	0	-	0	0	0	-	0	0	0
+other (0 procedures)	-	0	-	-	-	0	-	-	-	0	-	-	-	0	0

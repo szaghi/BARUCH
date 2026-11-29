@@ -293,7 +293,7 @@ phases_of() { # the --phase, --group and --count options of summarise.py for the
 
 # the corpus
 if [[ "$stage" == stream ]]; then
-  file=build/profile/out/$mode-report.md
+  file=build/profile/out/${mode:-profile-gnu}-report.md  # --match: the same report, written by each build
   name=report
   [[ "$sink" == file ]] || name+=+$sink
 elif [[ -f "$corpus" ]]; then

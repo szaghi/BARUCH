@@ -995,12 +995,14 @@ def compilers_figure(data: Data, colors: dict[str, str]) -> str:
                    'Instructions per input byte of each stage, load, parse, render, write and the streaming writer, on '
                    'the generated document for gfortran, nvfortran and ifx, split into the procedures that make the '
                    'largest nvfortran-gfortran differences (their own instructions and the runtime they call)',
-                   [p.split('::')[-1] for p in named] + ['other procedures'], bars, 'Ir/B')
+                   [p.replace('baruch_', '') for p in named] + ['other procedures'], bars, 'Ir/B')
 
 
 def flag_runs() -> list[Path]:
     """The flag what-if results (bench.sh with MODE:FLAGS rows), oldest first."""
-    return sorted(EXPERIMENTS.glob('*-flags*.tsv')) if EXPERIMENTS.is_dir() else []
+    runs = [p for p in EXPERIMENTS.glob('*-flags*.tsv') if 'callgrind' not in p.name] if EXPERIMENTS.is_dir() else []
+    return sorted(runs, key=lambda p: (p.stem[:10], int(p.stem.rpartition('-')[2]) if p.stem[-1].isdigit() and
+                                       p.stem.rpartition('-')[0].endswith('flags') else 1))
 
 
 def compilers_tables(data: Data) -> str:
@@ -1054,8 +1056,15 @@ def compilers_tables(data: Data) -> str:
                 if ref is None:
                     continue
                 out.append(f'| {path.stem} | {MODES[" ".join(tool[:2])]} | `{" ".join(tool[2:])}` | {r["corpus"]} | ' +
-                           ' | '.join(f'{float(r[st]) / float(ref[st]):.2f}' for st in ('parse', 'render', 'write'))
-                           + ' |')
+                           ' | '.join(f'{float(r[st]) / float(ref[st]):.2f}' if r[st] != '-' and ref[st] != '-' else '-'
+                                      for st in ('parse', 'render', 'write')) + ' |')
+    for path in sorted(EXPERIMENTS.glob('*-flags-callgrind.tsv')) if EXPERIMENTS.is_dir() else []:
+        data.used.add(path)
+        _, rows = read_baseline(path)
+        out += ['', f'{path.name}:', '', '| Compiler | Flags | Stage | Ir/B | with the flags | ratio | node_ok calls/B | '
+                'with the flags | status_ok calls/B | with the flags |', '|---|---|---|--:|--:|--:|--:|--:|--:|--:|']
+        for r in rows:
+            out.append('| ' + ' | '.join([r['compiler'], f'`{r["flags"]}`'] + [r[c] for c in list(r)[2:]]) + ' |')
     return '\n'.join(out)
 
 
@@ -1139,6 +1148,7 @@ FIGURES: dict[str, Figure] = {
     'perf-extensions': Figure(extensions_figure, extensions_tables, extensions_check),
     'perf-memory': Figure(memory_figure, memory_tables, memory_check),
     'perf-scaling': Figure(scaling_figure, scaling_tables, scaling_check),
+    'perf-compilers': Figure(compilers_figure, compilers_tables, compilers_check),
 }
 
 

@@ -27,6 +27,10 @@ kept in a static temporary that the threads share ([GCC PR 97977](https://gcc.gn
 [PR 113797](https://gcc.gnu.org/bugzilla/show_bug.cgi?id=113797)). nvfortran and ifx pass the threaded test
 ([Conventions](./conventions#mpi-and-openmp-agnostic)).
 
+gfortran builds the fastest library, on every stage and corpus of the [benchmark](/reference/performance): nvfortran's
+parse, rendering and writing run 1.5 to 2.2 times its instructions, ifx's 1.3 to 2.2 times
+([Compilers](/reference/performance-analysis#compilers)).
+
 ### Dependencies
 
 | Library | What for | Version |

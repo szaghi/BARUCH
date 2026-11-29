@@ -1,0 +1,50 @@
+# mode: profile-gnu (GNU Fortran (GCC) 16.2.0), profile-nvf (nvfortran 26.9-0 64-bit target on x86-64 Linux -tp alderlake ), profile-intel (ifx (IFX) 2026.2.0 20261001)
+# corpus: docs, 6330965 bytes, sha256 5d648f0c4f0aa7dc
+# stage: render
+# extensions: none
+# profiler: valgrind-3.22.0
+# tool: match (callgrind, the instructions each compiled procedure owns: its own and those of the runtime and libc functions it calls), gfortran, nvfortran, ifx matched by procedure name; top 40 procedures by their largest cost
+# total: gfortran 763635115 Ir (120.6 per input byte); nvfortran 1341818222 Ir (211.9 per input byte); ifx 1271897985 Ir (200.9 per input byte) (6330965 bytes)
+# gap: nvfortran - gfortran: 578183107 Ir (91.33 per input byte); the 4 procedures of largest difference explain 88.12 %; ifx - gfortran: 508262870 Ir (80.28 per input byte); the 3 procedures of largest difference explain 83.6 %
+procedure	key	gfortran own	gfortran calls	gfortran own/call	gfortran calls/byte	nvfortran own	nvfortran calls	nvfortran own/call	nvfortran calls/byte	ifx own	ifx calls	ifx own/call	ifx calls/byte	nvfortran - gfortran	ifx - gfortran
+baruch_html::escape_html	baruch_html_escape_html	148877192	212878	699.4	0.03362	294139193	212878	1382	0.03362	223055377	212878	1048	0.03362	145262001	74178185
+baruch_html::escape_href	baruch_html_escape_href	20783535	8638	2406	0.001364	22280089	8638	2579	0.001364	287037984	8638	3.323e+04	0.001364	1496554	266254449
+baruch_document::literal	baruch_document_literal	89786436	213735	420.1	0.03376	256571500	213735	1200	0.03376	174275210	213735	815.4	0.03376	166785064	84488774
+baruch_html::render_core	baruch_html_render_core	101359252	373382	271.5	0.05898	159389586	373382	426.9	0.05898	147469073	373382	395	0.05898	58030334	46109821
+baruch_document::get_string	baruch_document_get_string	26114321	232683	112.2	0.03675	133745102	232683	574.8	0.03675	59608415	232683	256.2	0.03675	107630781	33494094
+baruch_html::istr	baruch_html_istr	123845030	13575	9123	0.002144	30231969	13575	2227	0.002144	39038061	13575	2876	0.002144	-93613061	-84806969
+baruch_html::put	baruch_html_put	20695915	363922	56.87	0.05748	110519547	364160	303.5	0.05752	30244867	364160	83.05	0.05752	89823632	9548952
+baruch_document::node_ok	baruch_document_node_ok	57390264	1594174	36	0.2518	81302874	1594174	51	0.2518	57390264	1594174	36	0.2518	23912610	0
+baruch_walk::walk_step	baruch_walk_walk_step	33210074	373968	88.8	0.05907	36315743	373968	97.11	0.05907	45370355	373968	121.3	0.05907	3105669	12160281
+baruch_document::node_kind	baruch_document_node_kind	31199729	760969	41	0.1202	36526512	760969	48	0.1202	28155853	760969	37	0.1202	5326783	-3043876
+baruch_status::status_ok	baruch_status_status_ok	7970934	1594175	5	0.2518	33477949	1594175	21	0.2518	30289505	1594175	19	0.2518	25507015	22318571
+baruch_walkwalk_step::go_to	baruch_walkwalk_step_go_to	0	0	-	0	0	0	-	0	32959014	370326	89	0.05849	0	32959014
+baruch_document::kind_ok	baruch_document_kind_ok	19535031	267271	73.09	0.04222	22495247	267271	84.17	0.04222	26611608	267271	99.57	0.04222	2960216	7076577
+baruch_html::render_tree	baruch_html_render_tree	21400330	1	2.14e+07	1.58e-07	16175999	1	1.618e+07	1.58e-07	19939691	1	1.994e+07	1.58e-07	-5224331	-1460639
+baruch_walk_walk_step_go_to	baruch_walk_walk_step_go_to	0	0	-	0	20738256	370326	56	0.05849	0	0	-	0	20738256	0
+baruch_html_is_alnum	baruch_html_is_alnum	0	0	-	0	16106136	555384	29	0.08773	0	0	-	0	16106136	0
+baruch_walk::default_class	baruch_walk_default_class	0	0	-	0	3938227	370326	10.63	0.05849	16057755	370326	43.36	0.05849	3938227	16057755
+go_to	go_to	15345834	370326	41.44	0.05849	0	0	-	0	0	0	-	0	-15345834	-15345834
+baruch_document::next_sibling	baruch_document_next_sibling	12841241	313201	41	0.04947	15033648	313201	48	0.04947	11588437	313201	37	0.04947	2192407	-1252804
+baruch_document::destination	baruch_document_destination	3947446	8638	457	0.001364	10808565	8638	1251	0.001364	7029943	8638	813.8	0.001364	6861119	3082497
+baruch_document::parent	baruch_document_parent	7870688	191968	41	0.03032	9214464	191968	48	0.03032	7102816	191968	37	0.03032	1343776	-767872
+baruch_document::is_node	baruch_document_is_node	4861584	373968	13	0.05907	5983488	373968	16	0.05907	4861584	373968	13	0.05907	1121904	0
+baruch_html::code_block	baruch_html_code_block	2967205	1668	1779	0.0002635	5652162	1668	3389	0.0002635	3875837	1668	2324	0.0002635	2684957	908632
+baruch_html::in_tight_list	baruch_html_in_tight_list	2568796	44948	57.15	0.0071	2658740	44948	59.15	0.0071	5643712	44948	125.6	0.0071	89944	3074916
+baruch_document::title	baruch_document_title	1876262	8642	217.1	0.001365	4913384	8642	568.5	0.001365	4038598	8642	467.3	0.001365	3037122	2162336
+baruch_document::root	baruch_document_root	2243814	373969	6	0.05907	2991752	373969	8	0.05907	2243814	373969	6	0.05907	747938	0
+baruch_document::first_child	baruch_document_first_child	2491365	60765	41	0.009598	2916720	60765	48	0.009598	2248305	60765	37	0.009598	425355	-243060
+baruch_document::info	baruch_document_info	638104	1668	382.6	0.0002635	1892515	1668	1135	0.0002635	1344693	1668	806.2	0.0002635	1254411	706589
+baruch_document::list_tight	baruch_document_list_tight	947796	16628	57	0.002626	1313612	16628	79	0.002626	947796	16628	57	0.002626	365816	0
+baruch_html::render_html_document	baruch_html_render_html_document	825544	1	8.255e+05	1.58e-07	1170477	1	1.17e+06	1.58e-07	825622	1	8.256e+05	1.58e-07	344933	78
+baruch_document::heading_level	baruch_document_heading_level	773718	13574	57	0.002144	1004476	13574	74	0.002144	746570	13574	55	0.002144	230758	-27148
+baruch_html::cr	baruch_html_cr	315098	34694	9.082	0.00548	401574	36362	11.04	0.005744	748856	14394	52.03	0.002274	86476	433758
+baruch_kinds_nodes::is_core_block_kind	baruch_kinds_nodes_is_core_block_kind	497886	82981	6	0.01311	746829	82981	9	0.01311	497886	82981	6	0.01311	248943	0
+baruch_html::plain_text	baruch_html_plain_text	204190	585	349	9.24e-05	576388	585	985.3	9.24e-05	407723	585	697	9.24e-05	372198	203533
+baruch_document::list_type	baruch_document_list_type	241908	4244	57	0.0006704	314056	4244	74	0.0006704	233420	4244	55	0.0006704	72148	-8488
+baruch_html_heading_level	baruch_html_heading_level	0	0	-	0	257906	13574	19	0.002144	0	0	-	0	257906	0
+baruch_document::list_start	baruch_document_list_start	8094	142	57	2.243e-05	10508	142	74	2.243e-05	7810	142	55	2.243e-05	2414	-284
+baruch_options::render_html_character	baruch_options_render_html_character	493	1	493	1.58e-07	3005	1	3005	1.58e-07	1525	1	1525	1.58e-07	2512	1032
+baruch_document::source_length	baruch_document_source_length	6	1	6	1.58e-07	24	1	24	1.58e-07	6	1	6	1.58e-07	18	0
+baruch_bench_ip_run_stage	baruch_bench_ip_run_stage	0	0	-	0	0	0	-	0	0	0	-	0	0	0
+other (2 procedures)	-	0	-	-	-	0	-	-	-	0	-	-	-	0	0

@@ -1,0 +1,12 @@
+# corpus: generated-1MB, 1007940 bytes; one repetition of the stage = callgrind of `baruch_bench --repeat 2 --stage S` minus `--repeat 1` (whole runs, no toggle)
+# builds: build/bench/MODE (bench.sh) and build/bench/MODE+FLAGS (bench.sh MODE:FLAGS), 2026-11-29
+compiler	flags	stage	Ir/B	Ir/B with flags	ratio	node_ok calls/B	node_ok calls/B with flags	status_ok calls/B	status_ok calls/B with flags
+gfortran	-flto=auto	parse	484.2	423.4	0.875	0.963	0.963	1.173	0.000
+gfortran	-flto=auto	render	129.7	112.5	0.867	0.363	0.363	0.363	0.000
+gfortran	-flto=auto	write	716.7	619.6	0.865	2.121	2.121	2.214	0.000
+nvfortran	-Mipa=fast,inline	parse	748.6	748.6	1.000	0.960	0.960	1.171	1.171
+nvfortran	-Mipa=fast,inline	render	252.3	252.3	1.000	0.363	0.363	0.363	0.363
+nvfortran	-Mipa=fast,inline	write	1575.0	1575.0	1.000	2.142	2.142	2.301	2.301
+ifx	-ipo	parse	612.8	581.1	0.948	0.975	0.975	1.186	1.186
+ifx	-ipo	render	281.0	264.8	0.943	0.363	0.363	0.363	0.363
+ifx	-ipo	write	1122.8	1056.2	0.941	2.240	2.240	2.333	2.333
