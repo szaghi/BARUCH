@@ -107,7 +107,8 @@ space, a line ending).
 | an extension's characters | the trigger and delimiter characters of the enabled extensions (`inline_triggers`, `delimiter_chars`) |
 
 Text is never escaped by the bytes it holds alone: `snake_case`, `3 < 4`, `a * b`, `[x] (y)`, `AT&T` are written as they
-are.
+are. The bytes the table never escapes (letters, digits, the ASCII punctuation it does not list, white space inside a
+line) are appended to the output a run at a time, one append per run instead of one per byte.
 
 What is not text has its own rules:
 

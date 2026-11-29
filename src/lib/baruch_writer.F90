@@ -2550,9 +2550,11 @@ contains
    integer(I4P)                      :: i, k   !< Positions.
    integer(I4P)                      :: e      !< Position to escape at a line start, 0 if none.
    integer(I4P)                      :: l      !< Bytes of a character.
+   integer(I4P)                      :: b      !< A byte's code.
    integer(I4P)                      :: d      !< Index of a delimiter character (1 `*`, 2 `_`).
    integer(I4P)                      :: r      !< Length of a backtick string.
    integer(I4P)                      :: last_gt !< Position of the text's last `>`, 0 if none.
+   integer(I4P)                      :: last_solid !< Last byte that is not white space a line end would escape.
    integer(I4P), allocatable         :: mate(:) !< The bracket matching each bracket, 0 if none.
    integer(I4P)                      :: closer_after(2) !< Start of the text's last run of `*`, `_` that can close.
    logical                           :: line_end   !< A line end follows the run.
@@ -2593,6 +2595,8 @@ contains
    call match_brackets(text, mate)
    call last_closers(text, s%buf%last_char(), nc, closer_after)
    last_gt = index(text, '>', back=.true.)
+   last_solid = n
+   if (line_end .and. (s%mode == INLINE_LINES .or. s%mode == INLINE_ATX)) last_solid = verify(text, ' '//TAB, back=.true.)
    i = 1_I4P
    do while (i <= n)
       c = text(i:i)
@@ -2779,7 +2783,30 @@ contains
             if (index(w%ext_chars, c) > 0 .and. is_ascii_punctuation(c)) then
                call put_raw(s, BACKSLASH//c)
             else
-               call put_raw(s, c)
+               ! the bytes after it that the escaping leaves as they are, written with it by one call: letters,
+               ! digits, the punctuation of this branch that no extension declares, white space inside the text
+               k = i + 1_I4P
+               do while (k <= n)
+                  if (k == ref_first_at .or. k == ref_last_at .or. k == e) exit
+                  b = iachar(text(k:k), kind=I4P)
+                  select case(b)
+                  case(48_I4P:57_I4P, 65_I4P:90_I4P, 97_I4P:122_I4P)
+                  case(34_I4P:37_I4P, 39_I4P:41_I4P, 43_I4P:47_I4P, 58_I4P:59_I4P, 61_I4P:64_I4P, 94_I4P, &
+                       123_I4P:126_I4P) ! not `!&*<[\]_` and backtick: those have their own case
+                     if (len(w%ext_chars) > 0) then
+                        if (index(w%ext_chars, text(k:k)) > 0) exit
+                     endif
+                  case(9_I4P, 32_I4P) ! after a byte of the run: neither a line start nor the text's start
+                     if (k == n .and. next == NEXT_CLOSE) exit
+                     if (k > last_solid) exit ! trailing white space written as references
+                  case default
+                     exit
+                  endselect
+                  k = k + 1_I4P
+               enddo
+               call put_raw(s, text(i:k-1))
+               i = k
+               cycle
             endif
          else
             l = min(l, n - i + 1_I4P)
