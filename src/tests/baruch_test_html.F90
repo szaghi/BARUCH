@@ -7,8 +7,9 @@ program baruch_test_html
 !< `escape_href`, an image's alt text), the standalone document and its title, the four sinks (`character`, `string`,
 !< a unit formatted or unformatted stream, a file) giving the same bytes, their errors as statuses, the extensions'
 !< `write_html` hooks (an extension's container, a core kind written by an extension, an extension node with no hook,
-!< a hook failing, a disabled extension), and a 10^5-deep nesting of block quotes and of lists rendered with no
-!< recursion (the test runs under `ulimit -s 8192`).
+!< a hook failing, a disabled extension), a 10^5-deep nesting of block quotes and of lists rendered with no
+!< recursion (the test runs under `ulimit -s 8192`), and the integers the library writes as text at the limits of
+!< their kind (plan szaghi/BARUCH#6, step 3.4: the renderer's, the writer's and the document's own conversions).
 use baruch
 use baruch_test_extensions, only : percent_extension, note_extension, math_extension, rule_extension, KIND_MATH, &
                                    KIND_NOTE, KIND_PERCENT
@@ -25,6 +26,7 @@ call test_standalone
 call test_sinks
 call test_extension_defaults
 call test_deep
+call test_integers
 if (failures > 0) then
    print '(A,I0,A)', 'baruch_test_html: ', failures, ' failure(s)'
    error stop 1
@@ -262,6 +264,49 @@ contains
    call check(html == '<ul>'//LF//'<li>'//repeat(LF//'<ul>'//LF//'<li>', depth - 1)//'x'// &
                       repeat('</li>'//LF//'</ul>'//LF, depth), 'deep: lists')
    endsubroutine test_deep
+
+   subroutine test_integers()
+   !< Integers written as text at the limits of `I4P`: an ordered list's start in the HTML (`huge`, 0, 10) and in the
+   !< Markdown (the largest start CommonMark reads, 999999999, and 0), and the handles and values the document's
+   !< messages quote (`huge` and `-huge - 1`).
+   type(markdown_document)   :: doc      !< Document.
+   type(markdown_options)    :: options  !< No extension.
+   character(:), allocatable :: html     !< HTML.
+   character(:), allocatable :: markdown !< Markdown.
+   character(:), allocatable :: errmsg   !< Message.
+   integer(I4P)              :: list     !< The list.
+   integer(I4P)              :: n        !< Node.
+   integer(I4P)              :: stat     !< Status.
+   integer(I4P)              :: k        !< Case.
+   integer(I4P), parameter   :: STARTS(3) = [huge(1_I4P), 0_I4P, 10_I4P] !< Starts rendered.
+   character(*), parameter   :: TEXTS(3) = ['2147483647', '0         ', '10        '] !< Their text.
+
+   do k=1, size(STARTS, kind=I4P)
+      call doc%initialize()
+      list = add(doc, doc%root(), NODE_LIST)
+      call doc%set_list_type(list, LIST_ORDERED)
+      call doc%set_list_start(list, STARTS(k))
+      call doc%set_list_tight(list, .true.)
+      n = add(doc, list, NODE_ITEM)
+      n = add(doc, n, NODE_PARAGRAPH)
+      n = add(doc, n, NODE_TEXT, 'x')
+      call options%render_html(doc, html)
+      call check(html == '<ol start="'//trim(TEXTS(k))//'">'//LF//'<li>x</li>'//LF//'</ol>'//LF, &
+                 'integers: list start '//trim(TEXTS(k))//' in the HTML'//LF//html)
+   enddo
+   call doc%set_list_start(list, 999999999_I4P)
+   call options%write_markdown(doc, markdown)
+   call check(markdown == '999999999. x'//LF, 'integers: list start 999999999 in the Markdown'//LF//markdown)
+   call doc%set_list_start(list, 0_I4P)
+   call options%write_markdown(doc, markdown)
+   call check(markdown == '0. x'//LF, 'integers: list start 0 in the Markdown'//LF//markdown)
+   call doc%set_list_start(list, -huge(1_I4P) - 1_I4P, stat=stat, errmsg=errmsg)
+   call check(stat == BARUCH_ERR_ARGUMENT .and. index(errmsg, 'start -2147483648 is negative') > 0, &
+              'integers: -huge - 1 in a message "'//errmsg//'"')
+   call doc%set_list_start(huge(1_I4P), 1_I4P, stat=stat, errmsg=errmsg)
+   call check(stat == BARUCH_ERR_NODE .and. index(errmsg, ': 2147483647 is not a node') > 0, &
+              'integers: huge in a message "'//errmsg//'"')
+   endsubroutine test_integers
 
    function add(doc, parent, kind, literal) result(n)
    !< Append a new node of a kind to a parent, with a literal if given.

@@ -2279,13 +2279,31 @@ contains
    endsubroutine grow_ints_2d
 
    pure function istr(i) result(s)
-   !< An integer as text, no blanks.
-   integer(I4P), intent(in)  :: i   !< Integer.
-   character(:), allocatable :: s   !< Text.
-   character(16)             :: buf !< Buffer.
+   !< Return an integer as text, no blanks: the digits written from the last, with no internal `write` (a formatted
+   !< write is a runtime call and its unit set up, for a few bytes).
+   integer(I4P), intent(in)  :: i      !< Integer.
+   character(:), allocatable :: s      !< Text.
+   character(*), parameter   :: DIGITS = '0123456789' !< Decimal digits.
+   character(11)             :: buf    !< The text, from its end: -2147483648 at most.
+   integer(I4P)              :: v      !< The value left, kept <= 0 (-huge - 1 has no positive).
+   integer(I4P)              :: d      !< Digit.
+   integer                   :: p      !< First byte of the text in `buf`.
 
-   write(buf, '(I0)') i
-   s = trim(buf)
+   v = i
+   if (v > 0_I4P) v = -v
+   p = len(buf) + 1
+   do
+      d = -mod(v, 10_I4P)
+      p = p - 1
+      buf(p:p) = DIGITS(d+1:d+1)
+      v = v / 10_I4P
+      if (v == 0_I4P) exit
+   enddo
+   if (i < 0_I4P) then
+      p = p - 1
+      buf(p:p) = '-'
+   endif
+   s = buf(p:)
    endfunction istr
 
    pure function article(name) result(phrase)
