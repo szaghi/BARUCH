@@ -1,0 +1,51 @@
+# mode: cmark (cmark 0.31.2 - CommonMark converter)
+# corpus: spec, 205025 bytes, sha256 257c41ad946f7a14
+# stage: write (inside cmark_render_commonmark)
+# extensions: none
+# runtime: 
+# profiler: valgrind-3.22.0
+# driver: -----
+# tool: callgrind, event Ir, top 40 functions by exclusive Ir
+# total: 31238832 Ir collected, 152.4 per input byte (205025 bytes)
+function	object	exclusive	inclusive	calls	exclusive/byte	inclusive/byte	calls/byte
+S_out	cmark	6096686	29735069	11773	29.74	145	0.05742
+outc	cmark	5057473	14616296	97954	24.67	71.29	0.4778
+cmark_utf8proc_iterate	cmark	3853858	3853858	160338	18.8	18.8	0.782
+cmark_strbuf_put.part.0	cmark	3613760	8611377	173614	17.63	42	0.8468
+cmark_utf8proc_encode_char	cmark	3281698	12467268	156162	16.01	60.81	0.7617
+__memcpy_avx_unaligned_erms	libc.so.6	2617973	2617973	176273	12.77	12.77	0.8598
+cmark_strbuf_grow	cmark	2001070	2285093	192968	9.76	11.15	0.9412
+S_render_node	cmark	903031	30944773	7646	4.404	150.9	0.03729
+cmark_render_code_point	cmark	881586	8805569	97954	4.3	42.95	0.4778
+cmark_isdigit	cmark	739424	739424	105632	3.607	3.607	0.5152
+cmark_strbuf_put	cmark	661216	9243498	165304	3.225	45.08	0.8063
+0x0000000000109320	???	314240	2828259	173614	1.533	13.79	0.8468
+__strlen_avx2	libc.so.6	226036	226036	13944	1.102	1.102	0.06801
+cmark_strbuf_putc	cmark	201495	317230	9595	0.9828	1.547	0.0468
+cmark_iter_next	cmark	155833	155833	7647	0.7601	0.7601	0.0373
+malloc_consolidate	libc.so.6	115974	151821	2	0.5657	0.7405	9.755e-06
+cmark_render	cmark	114787	31238825	1	0.5599	152.4	4.877e-06
+cmark_node_get_literal	cmark	73808	73808	5272	0.36	0.36	0.02571
+__printf_buffer	libc.so.6	49446	101668	134	0.2412	0.4959	0.0006536
+unlink_chunk.isra.0	libc.so.6	35952	35952	2152	0.1754	0.1754	0.0105
+_int_malloc	libc.so.6	32434	184453	8887	0.1582	0.8997	0.04335
+0x0000000000109260	???	27350	249634	13675	0.1334	1.218	0.0667
+__printf_buffer_write	libc.so.6	25460	32964	938	0.1242	0.1608	0.004575
+cmark_iter_get_node	cmark	22938	22938	7646	0.1119	0.1119	0.03729
+S_cr	cmark	16417	16417	2755	0.08007	0.08007	0.01344
+__strchr_avx2	libc.so.6	14880	14880	708	0.07258	0.07258	0.003453
+S_blankline	cmark	10481	10481	2239	0.05112	0.05112	0.01092
+__strchrnul_avx2	libc.so.6	10184	10184	536	0.04967	0.04967	0.002614
+cmark_strbuf_puts	cmark	9299	47146	547	0.04536	0.23	0.002668
+cmark_render_ascii	cmark	8672	55284	542	0.0423	0.2696	0.002644
+cmark_isspace	cmark	8498	8498	1214	0.04145	0.04145	0.005921
+cmark_node_get_fence_info	cmark	7788	7788	708	0.03799	0.03799	0.003453
+__vsnprintf_internal	libc.so.6	5092	109306	134	0.02484	0.5331	0.0006536
+__snprintf_chk	libc.so.6	4154	113460	134	0.02026	0.5534	0.0006536
+cmark_ispunct	cmark	3794	3794	542	0.01851	0.01851	0.002644
+_itoa_word	libc.so.6	3714	3714	134	0.01811	0.01811	0.0006536
+_scan_scheme	cmark	2802	2802	232	0.01367	0.01367	0.001132
+_int_free	libc.so.6	2734	2915	16197	0.01333	0.01422	0.079
+__printf_buffer_done	libc.so.6	2546	2546	134	0.01242	0.01242	0.0006536
+cmark_node_get_list_type	cmark	2373	2373	339	0.01157	0.01157	0.001653
+other (45 functions)	-	21876	-	69988	0.1067	-	0.3414

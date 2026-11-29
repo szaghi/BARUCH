@@ -1341,3 +1341,46 @@ gfortran's link-time optimisation removes 12.5-13.5 % of the instructions of eve
 across modules (0 calls left), but not `node_ok` (the same 0.96, 0.36 and 2.1 calls per input byte): its gain is the
 status reset, not the handle check. ifx's `-ipo` removes 5.2-5.9 % and inlines neither. Neither changes the
 ranking of the compilers: nvfortran runs 1.8 to 2.5 times the instructions of gfortran with `-flto`.
+
+## Against cmark
+
+Where cmark's lead comes from. cmark 0.31.2 is built with `-O2 -g` (outside the repository, as the
+[benchmark](/reference/performance#what-is-measured) uses it: a measuring aid, never a dependency) and profiled stage by stage with
+the same tools (`profile.sh --cmark CMARK`): its command line parses with `cmark_parser_feed`, once per block of the
+file it reads, and `cmark_parser_finish`, in place of `cmark_parse_document`, so the parse is the instructions
+inside those two (the file already read, as BARUCH's load and parse take the bytes in memory); the rendering is
+`cmark_render_html` of the same run; the writing is `cmark_render_commonmark` of `cmark --to commonmark`. Its
+allocations come from DHAT's stacks: the blocks allocated with one of the stage's functions on the stack (the
+functions they tail-call included: a jump leaves no frame). BARUCH's parse is its load and its parse together.
+
+<figure class="baruch-figure wide">
+  <img class="baruch-day" :src="withBase('/infographics/perf-cmark.svg')" alt="Instructions per input byte of the parse (load included), the rendering and the writing of each corpus, BARUCH built with gfortran, nvfortran and ifx, and cmark 0.31.2 built with -O2">
+  <img class="baruch-night" :src="withBase('/infographics/perf-cmark-dark.svg')" alt="Instructions per input byte of the parse (load included), the rendering and the writing of each corpus, BARUCH built with gfortran, nvfortran and ifx, and cmark 0.31.2 built with -O2">
+</figure>
+
+Instructions per input byte, BARUCH over cmark (ratio), and heap blocks allocated per input byte:
+
+| Corpus | Stage | cmark Ir/B | gfortran Ir/B | ratio | nvfortran Ir/B | ratio | ifx Ir/B | ratio | cmark blocks/B | gfortran blocks/B | nvfortran blocks/B | ifx blocks/B |
+|---|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| spec | parse | 90.9 | 357.2 | 3.93 | 528.1 | 5.81 | 433.5 | 4.77 | 0.0899 | 0.327 | 0.327 | 0.288 |
+| spec | render | 22.7 | 79.2 | 3.48 | 152.0 | 6.68 | 119.0 | 5.23 | 0.000112 | 0.124 | 0.111 | 0.101 |
+| spec | write | 152.4 | 415.3 | 2.73 | 911.9 | 5.98 | 643.1 | 4.22 | 0.000268 | 0.829 | 0.784 | 0.655 |
+| generated | parse | 132.3 | 528.6 | 3.99 | 827.5 | 6.25 | 664.5 | 5.02 | 0.182 | 0.58 | 0.585 | 0.546 |
+| generated | render | 20.5 | 130.9 | 6.38 | 255.5 | 12.45 | 285.2 | 13.89 | 3.3e-06 | 0.19 | 0.178 | 0.169 |
+| generated | write | 195.1 | 724.1 | 3.71 | 1602.5 | 8.22 | 1149.3 | 5.89 | 0.000584 | 1.37 | 1.44 | 1.2 |
+| docs | parse | 99.5 | 481.6 | 4.84 | 894.6 | 8.99 | 655.0 | 6.58 | 0.128 | 0.41 | 0.411 | 0.389 |
+| docs | render | 19.8 | 120.6 | 6.10 | 211.9 | 10.72 | 200.9 | 10.16 | 4.74e-06 | 0.185 | 0.162 | 0.151 |
+| docs | write | 198.6 | 541.8 | 2.73 | 1162.4 | 5.85 | 870.5 | 4.38 | 0.000532 | 0.908 | 0.921 | 0.808 |
+
+Every stage costs BARUCH more instructions than cmark, and by different factors. Built with gfortran, the parse
+takes 3.9-4.8 times cmark's instructions, the rendering 3.5-6.4 times and the writing 2.7-3.7 times; with nvfortran
+5.8-9.0, 6.7-12.5 and 5.8-8.2; with ifx 4.8-6.6, 5.2-13.9 and 4.2-5.9. The writer is the stage where BARUCH is closest
+(cmark's commonmark renderer is itself its slowest stage, 150-200 instructions per byte against 91-132 for its parse
+and 20-23 for its HTML), the rendering the one where it is farthest: cmark writes HTML at 20-23 instructions per
+byte into one growing buffer and allocates nothing else (23-33 blocks for a whole document), where BARUCH's
+rendering allocates 0.15-0.19 blocks per input byte, copying each literal before escaping it ([Rendering](#rendering),
+[Memory](#memory)). The parse allocates 0.09-0.18 blocks per input byte in cmark, 0.29-0.58 in BARUCH; the writers
+0.0003-0.0006 against 0.65-1.44. The time ratios of the [benchmark](/reference/performance#reading-the-numbers) (cmark
+2.6-3.2 times faster than the gfortran build on parse + render) are smaller than the instruction ratios of the same
+stages (3.8 on the specification, 4.3 on the generated document, 5.0 on the docs corpus): BARUCH runs more
+instructions per second than cmark, its many short calls (the checks, the allocator's fast path) being cheap ones.

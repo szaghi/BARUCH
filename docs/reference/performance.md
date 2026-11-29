@@ -108,6 +108,10 @@ within 5% on the 6 and 10 MB corpora, within 18% on the 0.2 MB specification, ti
   times with ifx, 4.2 to 5.3 times with nvfortran; on parse + write 3.0 to 3.3, 4.1 to 4.4 and 5.9 to 6.5 times. A
   C library tuned for over a decade against a Fortran one written for conformance first: the gap is the starting
   point of the baseline, not a limit.
+  Stage by stage, in instructions per input byte, BARUCH built with gfortran runs 3.9 to 4.8 times cmark's in the
+  parse, 3.5 to 6.4 times in the rendering and 2.7 to 3.7 times in the writing; nvfortran's build 5.8 to 12.5 times,
+  ifx's 4.2 to 13.9 times; cmark's rendering allocates almost nothing, BARUCH's a block every 5 to 7 input bytes
+  ([Against cmark](/reference/performance-analysis#against-cmark)).
 - **The parse dominates the reading.** Rendering the tree runs at 80 to 180 MB/s, about three to four times the
   parse (CommonMark alone). Inline parsing is about half of the parse's instructions, and the checked accessors
   through which the library reads its own tree a sixth ([The parse](/reference/performance-analysis#the-parse)).

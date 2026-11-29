@@ -1,0 +1,51 @@
+# mode: cmark (cmark 0.31.2 - CommonMark converter)
+# corpus: spec, 205025 bytes, sha256 257c41ad946f7a14
+# stage: parse (inside cmark_parser_feed and cmark_parser_finish)
+# extensions: none
+# runtime: 
+# profiler: valgrind-3.22.0
+# driver: <hr />
+# tool: callgrind, event Ir, top 40 functions by exclusive Ir
+# total: 18646330 Ir collected, 90.95 per input byte (205025 bytes)
+function	object	exclusive	inclusive	calls	exclusive/byte	inclusive/byte	calls/byte
+__memset_avx2_unaligned_erms	libc.so.6	3469736	3469736	8638	16.92	16.92	0.04213
+S_parser_feed	cmark	2258028	9871941	51	11.01	48.15	0.0002488
+_int_malloc	libc.so.6	2038756	2105849	14636	9.944	10.27	0.07139
+S_process_line	cmark	1802429	7607424	9756	8.791	37.1	0.04758
+cmark_parse_inlines	cmark	1332968	7877903	814	6.501	38.42	0.00397
+S_find_first_nonspace.isra.0	cmark	939093	939093	22198	4.58	4.58	0.1083
+S_advance_offset.isra.0	cmark	683435	683435	4240	3.333	3.333	0.02068
+calloc	libc.so.6	607446	2003856	8521	2.963	9.774	0.04156
+_scan_at	cmark	449424	811924	18726	2.192	3.96	0.09134
+cmark_strbuf_grow	cmark	423898	1519019	58077	2.068	7.409	0.2833
+realloc	libc.so.6	397440	1800854	9940	1.938	8.784	0.04848
+cmark_strbuf_put.part.0	cmark	379362	1928108	28331	1.85	9.404	0.1382
+malloc	libc.so.6	333569	1167492	7305	1.627	5.694	0.03563
+__memcpy_avx_unaligned_erms	libc.so.6	327087	327087	49852	1.595	1.595	0.2432
+_int_free	libc.so.6	321862	338976	16167	1.57	1.653	0.07885
+make_str.isra.0	cmark	246797	2148555	4183	1.204	10.48	0.0204
+cmark_strbuf_putc	cmark	204939	322047	9759	0.9996	1.571	0.0476
+finalize	cmark	194786	736042	1675	0.9501	3.59	0.00817
+cmark_consolidate_text_nodes	cmark	186667	708244	1	0.9105	3.454	4.877e-06
+_scan_open_code_fence	cmark	175431	175431	4941	0.8557	0.8557	0.0241
+_int_realloc	libc.so.6	170265	235922	2593	0.8305	1.151	0.01265
+free	libc.so.6	139066	456470	13113	0.6783	2.226	0.06396
+add_line	cmark	131594	1288296	6926	0.6418	6.284	0.03378
+_scan_close_code_fence	cmark	116319	116319	794	0.5673	0.5673	0.003873
+cmark_strbuf_unescape	cmark	84282	84282	814	0.4111	0.4111	0.00397
+cmark_strbuf_clear	cmark	80034	80034	10071	0.3904	0.3904	0.04912
+cmark_strbuf_put	cmark	75568	2003676	18892	0.3686	9.773	0.09214
+cmark_node_free	cmark	73373	350583	1352	0.3579	1.71	0.006594
+cmark_iter_next	cmark	71019	71019	3672	0.3464	0.3464	0.01791
+xrealloc	cmark	69419	1890107	9940	0.3386	9.219	0.04848
+add_child	cmark	68923	480417	1674	0.3362	2.343	0.008165
+houdini_unescape_html	cmark	68056	68056	818	0.3319	0.3319	0.00399
+xcalloc	cmark	59612	2080500	8517	0.2908	10.15	0.04154
+alloc_perturb	libc.so.6	53652	53652	13425	0.2617	0.2617	0.06548
+cmark_isspace	cmark	45759	45759	6537	0.2232	0.2232	0.03188
+cmark_strbuf_trim	cmark	44708	71176	699	0.2181	0.3472	0.003409
+cmark_parser_finish	cmark	41104	8774236	1	0.2005	42.8	4.877e-06
+process_emphasis	cmark	37348	132691	929	0.1822	0.6472	0.004531
+0x0000000000109320	???	36830	299834	45316	0.1796	1.462	0.221
+cmark_isdigit	cmark	29673	29673	4239	0.1447	0.1447	0.02068
+other (53 functions)	-	376573	-	58863	1.837	-	0.2871

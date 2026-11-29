@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Draw the figures of the performance analysis from the committed profile summaries, and check them.
 
-Usage: python3 -I scripts/docs_perf_figures.py [--check] [--tables]
+Usage: python3 -I scripts/docs_perf_figures.py [--check] [--tables] [--inventory]
 
 The data are the summaries under scripts/bench/profiles/ (written by scripts/profile.sh --save, plan szaghi/BARUCH#5,
 D3): for each compiler, corpus, stage and tool the latest one (by date, then by its -N suffix). Every figure is drawn
@@ -1080,6 +1080,18 @@ def compilers_check(data: Data) -> list[str]:
     return short
 
 
+def cmark_check(data: Data) -> list[str]:
+    """cmark's stages whose functions (the listed ones and `other`) hold less than the threshold of the total."""
+    short = []
+    for corpus in CORPORA:
+        for st in ('parse', 'render', 'write'):
+            t = data.get('cmark', corpus, st)
+            held = 100.0 * sum(int(r['exclusive']) for r in t.rows) / t.total
+            if held < THRESHOLD:
+                short.append(f'cmark {corpus} {st}: {held:.2f} % of the instructions in the summary\'s rows')
+    return short
+
+
 # against cmark (step 2.8): instructions and allocations per input byte, stage by stage
 def cmark_rows(data: Data) -> list[dict[str, object]]:
     """Per corpus and stage: BARUCH's instructions and blocks per input byte (load + parse for the parse) on each
@@ -1149,7 +1161,45 @@ FIGURES: dict[str, Figure] = {
     'perf-memory': Figure(memory_figure, memory_tables, memory_check),
     'perf-scaling': Figure(scaling_figure, scaling_tables, scaling_check),
     'perf-compilers': Figure(compilers_figure, compilers_tables, compilers_check),
+    'perf-cmark': Figure(cmark_figure, cmark_tables, cmark_check),
 }
+
+
+def expected() -> dict[str, list[tuple[str, str, str, str]]]:
+    """The summaries phase 2 of the plan needs, by step: (compiler, corpus, stage, tool) keys of `latest()`."""
+    cases = [(c, st) for c in CORPORA for st in MEM_STAGES] + [('report', 'stream')]
+    exp: dict[str, list[tuple[str, str, str, str]]] = {}
+    exp['2.1-2.3 callgrind'] = [(k, c, st, '') for k in COMPILERS for c, st in cases]
+    exp['2.1-2.3 phases'] = [(k, c, st, 'phases') for k in COMPILERS for c, st in cases]
+    exp['2.4 extensions'] = ([(k, f'docs+{e}', st, '') for k in COMPILERS for e in EXTENSIONS
+                              for st in ('parse', 'render')]
+                             + [(k, ALL, st, '') for k in COMPILERS for st in ('parse', 'render')]
+                             + [(k, f'{c}+noop', st, 'phases') for k in COMPILERS for c in CORPORA
+                                for st in ('parse', 'render')])
+    exp['2.5 dhat'] = [(k, c, st, 'dhat') for k in COMPILERS for c, st in cases]
+    exp['2.5 massif'] = [(k, c, st, 'massif') for k in COMPILERS for c, st in cases]
+    exp['2.5 callers'] = [(k, c, st, 'callers') for k in COMPILERS for c, st in cases]
+    exp['2.6 cachegrind'] = ([(k, c, st, 'cachegrind') for k in COMPILERS for c, st in cases]
+                             + [(k, 'generated-1MB', st, 'cachegrind') for k in COMPILERS for st in MEM_STAGES])
+    exp['2.7 match'] = [('match', c, st, '') for c, st in cases]
+    exp['2.8 cmark'] = [('cmark', c, st, t) for c in CORPORA for st in ('parse', 'render', 'write') for t in ('', 'dhat')]
+    return exp
+
+
+def inventory() -> int:
+    """Print the summaries phase 2 needs against those present; return 1 when one is missing."""
+    found = latest()
+    total = missing = 0
+    for step, keys in expected().items():
+        absent = [k for k in keys if k not in found]
+        total += len(keys)
+        missing += len(absent)
+        print(f'{step:20s} expected {len(keys):4d}  present {len(keys) - len(absent):4d}')
+        for k in absent:
+            print(f'    missing {"-".join(x for x in k if x)}')
+    print(f'{"phase 2":20s} expected {total:4d}  present {total - missing:4d}  '
+          f'({len(found)} distinct summaries under {PROFILES.relative_to(ROOT)})')
+    return 1 if missing else 0
 
 
 def main() -> int:
@@ -1157,7 +1207,11 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--check', action='store_true', help='compare with the files on disk, write nothing')
     parser.add_argument('--tables', action='store_true', help="print the page's tables (Markdown)")
+    parser.add_argument('--inventory', action='store_true',
+                        help='count the summaries phase 2 needs (every stage x corpus x compiler x tool) and exit')
     args = parser.parse_args()
+    if args.inventory:
+        return inventory()
     tokens = json.loads(TOKENS.read_text(encoding='utf-8'))
     data = Data()
     stale: list[str] = []

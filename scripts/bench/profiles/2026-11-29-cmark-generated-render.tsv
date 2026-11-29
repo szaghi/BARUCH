@@ -1,0 +1,51 @@
+# mode: cmark (cmark 0.31.2 - CommonMark converter)
+# corpus: generated, 10009780 bytes, sha256 903bb3011adc2f5f
+# stage: render (inside cmark_render_html)
+# extensions: none
+# runtime: 
+# profiler: valgrind-3.22.0
+# driver: <h1>debug stack</h1>
+# tool: callgrind, event Ir, top 40 functions by exclusive Ir
+# total: 205490227 Ir collected, 20.53 per input byte (10009780 bytes)
+function	object	exclusive	inclusive	calls	exclusive/byte	inclusive/byte	calls/byte
+houdini_escape_html	cmark	73538459	95406037	348913	7.347	9.531	0.03486
+cmark_render_html	cmark	27563750	205490227	1	2.754	20.53	9.99e-08
+cmark_strbuf_put.part.0	cmark	20737099	49372665	1452384	2.072	4.932	0.1451
+cmark_iter_next	cmark	17106213	17106213	852661	1.709	1.709	0.08518
+__memcpy_avx_unaligned_erms	libc.so.6	13803809	13803809	1505802	1.379	1.379	0.1504
+cmark_strbuf_grow	cmark	13126458	16213270	2035487	1.311	1.62	0.2033
+houdini_escape_href	cmark	8878541	11400276	41272	0.887	1.139	0.004123
+cmark_strbuf_puts	cmark	8485788	43916881	499164	0.8477	4.387	0.04987
+__strlen_avx2	libc.so.6	7979612	7979612	616553	0.7972	0.7972	0.0616
+cmark_strbuf_putc	cmark	4036368	6343190	192208	0.4032	0.6337	0.0192
+cmark_iter_get_node	cmark	2557980	2557980	852660	0.2555	0.2555	0.08518
+_int_malloc	libc.so.6	2226979	2227416	1048845	0.2225	0.2225	0.1048
+0x0000000000109320	???	1803226	14729118	1452384	0.1801	1.471	0.1451
+cmark_strbuf_put	cmark	1609796	23537992	402449	0.1608	2.351	0.04021
+0x0000000000109260	???	1139736	9119348	569868	0.1139	0.911	0.05693
+cmark_node_parent	cmark	791720	791720	158344	0.07909	0.07909	0.01582
+cmark_isspace	cmark	56196	56196	8028	0.005614	0.005614	0.000802
+__strncmp_avx2	libc.so.6	36870	36870	53357	0.003683	0.003683	0.00533
+0x0000000000109220	???	2808	39678	1404	0.0002805	0.003964	0.0001403
+realloc	libc.so.6	2696	3086524	778342	0.0002693	0.3084	0.07776
+_int_realloc	libc.so.6	1820	3083660	86220	0.0001818	0.3081	0.008614
+_int_free_merge_chunk	libc.so.6	1092	2039	37565	0.0001091	0.0002037	0.003753
+_int_free	libc.so.6	1004	3043	1734378	0.0001003	0.000304	0.1733
+_int_free_maybe_consolidate	libc.so.6	568	923	37565	5.674e-05	9.221e-05	0.003753
+unlink_chunk.isra.0	libc.so.6	414	414	110758	4.136e-05	4.136e-05	0.01106
+xrealloc	cmark	224	3086812	279689	2.238e-05	0.3084	0.02794
+malloc_consolidate	libc.so.6	194	215	2	1.938e-05	2.148e-05	1.998e-07
+mremap	libc.so.6	126	126	6	1.259e-05	1.259e-05	5.994e-07
+calloc	libc.so.6	80	26757	1041217	7.992e-06	0.002673	0.104
+sbrk	libc.so.6	77	88	152	7.692e-06	8.791e-06	1.519e-05
+systrim.constprop.0	libc.so.6	74	140	3	7.393e-06	1.399e-05	2.997e-07
+0x0000000000109300	???	64	3086588	778342	6.394e-06	0.3084	0.07776
+sysmalloc_mmap.isra.0	libc.so.6	63	110	1	6.294e-06	1.099e-05	9.99e-08
+sysmalloc_mmap_fallback.constprop.0	libc.so.6	54	101	86	5.395e-06	1.009e-05	8.592e-06
+mmap	libc.so.6	52	52	87	5.195e-06	5.195e-06	8.691e-06
+__set_vma_name	libc.so.6	42	42	87	4.196e-06	4.196e-06	8.691e-06
+malloc	libc.so.6	42	42	685474	4.196e-06	4.196e-06	0.06848
+__glibc_morecore	libc.so.6	31	119	151	3.097e-06	1.189e-05	1.509e-05
+free	libc.so.6	31	104	2	3.097e-06	1.039e-05	1.998e-07
+cmark_iter_new	cmark	21	26787	1	2.098e-06	0.002676	9.99e-08
+other (11 functions)	-	50	-	2093497	4.995e-06	-	0.2091

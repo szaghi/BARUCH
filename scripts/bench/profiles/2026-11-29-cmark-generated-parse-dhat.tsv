@@ -1,0 +1,14 @@
+# mode: cmark (cmark 0.31.2 - CommonMark converter)
+# corpus: generated, 10009780 bytes, sha256 903bb3011adc2f5f
+# stage: parse (inside cmark_parser_feed and cmark_parser_finish)
+# extensions: none
+# runtime: 
+# profiler: valgrind-3.22.0
+# driver: <h1>debug stack</h1>
+# tool: dhat, the run, the blocks allocated with a function matching (cmark_parser_feed|S_parser_feed|cmark_parser_finish) on their stack; the top 40 allocation sites by bytes allocated and the top 40 by blocks, by bytes
+# total: 129497081 bytes allocated in 1819522 blocks, 0.1818 blocks and 12.94 bytes per input byte (10009780 bytes); 28225 blocks at short-lived sites (mean lifetime under 500 instructions); 206830671 bytes read and 147567022 written in heap blocks
+site	blocks	bytes	mean size	mean lifetime	short-lived blocks	blocks/byte	bytes/byte
+xcalloc (cmark.c:14)	1041212	94389672	90.65	4.334e+08	28225	0.104	9.43
+xrealloc (cmark.c:23)	778309	35014041	44.99	3.719e+08	0	0.07775	3.498
+qsort_r (qsort.c:361)	1	93368	9.337e+04	1.041e+07	0	9.99e-08	0.009328
+other (0 sites)	0	0	-	-	0	0	0

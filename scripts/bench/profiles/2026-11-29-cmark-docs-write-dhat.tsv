@@ -1,0 +1,13 @@
+# mode: cmark (cmark 0.31.2 - CommonMark converter)
+# corpus: docs, 6330965 bytes, sha256 5d648f0c4f0aa7dc
+# stage: write (inside cmark_render_commonmark)
+# extensions: none
+# runtime: 
+# profiler: valgrind-3.22.0
+# driver: -----
+# tool: dhat, the run, the blocks allocated with a function matching (cmark_render_commonmark|cmark_render) on their stack; the top 40 allocation sites by bytes allocated and the top 40 by blocks, by bytes
+# total: 25356528 bytes allocated in 3370 blocks, 0.0005323 blocks and 4.005 bytes per input byte (6330965 bytes); 3334 blocks at short-lived sites (mean lifetime under 500 instructions); 44323803 bytes read and 38481287 written in heap blocks
+site	blocks	bytes	mean size	mean lifetime	short-lived blocks	blocks/byte	bytes/byte
+xrealloc (cmark.c:23)	35	25196448	7.199e+05	8.314e+07	0	5.528e-06	3.98
+xcalloc (cmark.c:14)	3335	160080	48	4.335e+05	3334	0.0005268	0.02529
+other (0 sites)	0	0	-	-	0	0	0
