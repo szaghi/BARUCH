@@ -52,7 +52,9 @@ module baruch_blocks
 use penf,                      only : I4P
 use baruch_document,           only : markdown_document, node_kind_trusted, parent_trusted, first_child_trusted, &
                                       last_child_trusted, next_sibling_trusted, prev_sibling_trusted, &
-                                      int_slot_trusted, line_first_trusted, line_last_trusted
+                                      int_slot_trusted, line_first_trusted, line_last_trusted, insert_before_trusted, &
+                                      new_node_trusted, append_child_trusted, set_span_trusted, set_int_slot_trusted, &
+                                      set_string_trusted
 use baruch_extension,          only : extension_slot, BLOCK_UNMATCHED, BLOCK_MATCHED, BLOCK_FINISHED, &
                                       CONTENT_NONE, CONTENT_BLOCKS, CONTENT_LINES
 use baruch_kinds_nodes,        only : NODE_DOCUMENT, NODE_BLOCK_QUOTE, NODE_LIST, NODE_ITEM, NODE_CODE_BLOCK,         &
@@ -61,7 +63,8 @@ use baruch_kinds_nodes,        only : NODE_DOCUMENT, NODE_BLOCK_QUOTE, NODE_LIST
                                       SLOT_HEADING_FORM, SLOT_HEADING_CLOSING, SLOT_LIST_TYPE, SLOT_LIST_START,       &
                                       SLOT_LIST_MARKER, SLOT_CODE_FORM, SLOT_CODE_FENCE_CHAR, SLOT_CODE_FENCE_LENGTH, &
                                       SLOT_BREAK_CHAR, HEADING_ATX, HEADING_SETEXT, LIST_BULLET, LIST_ORDERED,        &
-                                      CODE_INDENTED, CODE_FENCED
+                                      CODE_INDENTED, CODE_FENCED, SLOT_HEADING_LEVEL, SLOT_LIST_TIGHT, STRING_LITERAL, &
+                                      STRING_INFO, STRING_DESTINATION, STRING_TITLE, STRING_LABEL
 use baruch_blocks_scan,        only : is_space_or_tab, scan_thematic_break, scan_atx_start,    &
                                       scan_open_fence, scan_close_fence, scan_setext_underline, scan_list_marker, &
                                       scan_html_block_start, html_block_end
@@ -100,7 +103,7 @@ contains
       if (ierr /= BARUCH_OK) exit
    enddo
    if (ierr == BARUCH_OK) call close_blocks(p, doc, slots, 2_I4P, ierr, msg)
-   if (ierr == BARUCH_OK) call doc%set_span(doc%root(), 1_I4P, len(p%src, kind=I4P))
+   if (ierr == BARUCH_OK) call set_span_trusted(doc, doc%root(), 1_I4P, len(p%src, kind=I4P))
    if (ierr /= BARUCH_OK) then
       if (ln > doc%lines_number()) then
          call status_error(ierr, parse_message(msg, 'the blocks closed at the end of the source'), stat, errmsg)
@@ -487,8 +490,8 @@ contains
          call p%advance_bytes(ns + matched - p%offset)
          call open_core(p, doc, slots, NODE_HEADING, CONTENT_LINES, first, 0_I4P, 0_I4P, cont, all_matched, node, &
                         ierr, msg)
-         if (ierr == BARUCH_OK) call doc%set_heading_level(node, level, stat=ierr)
-         if (ierr == BARUCH_OK) call doc%set_int_slot(node, SLOT_HEADING_FORM, HEADING_ATX, stat=ierr)
+         if (ierr == BARUCH_OK) call set_int_slot_trusted(doc, node, SLOT_HEADING_LEVEL, level)
+         if (ierr == BARUCH_OK) call set_int_slot_trusted(doc, node, SLOT_HEADING_FORM, HEADING_ATX)
          claimed = ierr == BARUCH_OK
          leaf = .true.
          return
@@ -498,10 +501,9 @@ contains
       if (matched > 0_I4P) then
          call open_core(p, doc, slots, NODE_CODE_BLOCK, CONTENT_LINES, first, ns - p%offset, 0_I4P, cont, &
                         all_matched, node, ierr, msg)
-         if (ierr == BARUCH_OK) call doc%set_int_slot(node, SLOT_CODE_FORM, CODE_FENCED, stat=ierr)
-         if (ierr == BARUCH_OK) call doc%set_int_slot(node, SLOT_CODE_FENCE_CHAR,                    &
-                                                     iachar(p%src(first:first), kind=I4P), stat=ierr)
-         if (ierr == BARUCH_OK) call doc%set_int_slot(node, SLOT_CODE_FENCE_LENGTH, matched, stat=ierr)
+         if (ierr == BARUCH_OK) call set_int_slot_trusted(doc, node, SLOT_CODE_FORM, CODE_FENCED)
+         if (ierr == BARUCH_OK) call set_int_slot_trusted(doc, node, SLOT_CODE_FENCE_CHAR, iachar(p%src(first:first), kind=I4P))
+         if (ierr == BARUCH_OK) call set_int_slot_trusted(doc, node, SLOT_CODE_FENCE_LENGTH, matched)
          call p%advance_bytes(ns + matched - p%offset)
          claimed = ierr == BARUCH_OK
          leaf = .true.
@@ -532,7 +534,7 @@ contains
          if (break_char > 0_I4P) then
             call open_core(p, doc, slots, NODE_THEMATIC_BREAK, CONTENT_NONE, first, 0_I4P, 0_I4P, cont, all_matched, &
                            node, ierr, msg)
-            if (ierr == BARUCH_OK) call doc%set_int_slot(node, SLOT_BREAK_CHAR, break_char, stat=ierr)
+            if (ierr == BARUCH_OK) call set_int_slot_trusted(doc, node, SLOT_BREAK_CHAR, break_char)
             call p%advance_bytes(p%remaining())
             claimed = ierr == BARUCH_OK
             leaf = .true.
@@ -564,9 +566,9 @@ contains
          if (.not. lists_match(p, doc, cont, ordered, marker)) then
             call open_core(p, doc, slots, NODE_LIST, CONTENT_BLOCKS, first, 0_I4P, 0_I4P, cont, all_matched, node, &
                            ierr, msg)
-            if (ierr == BARUCH_OK) call doc%set_list_type(node, merge(LIST_ORDERED, LIST_BULLET, ordered), stat=ierr)
-            if (ierr == BARUCH_OK .and. ordered) call doc%set_list_start(node, number, stat=ierr)
-            if (ierr == BARUCH_OK) call doc%set_int_slot(node, SLOT_LIST_MARKER, marker, stat=ierr)
+            if (ierr == BARUCH_OK) call set_int_slot_trusted(doc, node, SLOT_LIST_TYPE, merge(LIST_ORDERED, LIST_BULLET, ordered))
+            if (ierr == BARUCH_OK .and. ordered) call set_int_slot_trusted(doc, node, SLOT_LIST_START, number)
+            if (ierr == BARUCH_OK) call set_int_slot_trusted(doc, node, SLOT_LIST_MARKER, marker)
             if (ierr /= BARUCH_OK) return
          endif
          call open_core(p, doc, slots, NODE_ITEM, CONTENT_BLOCKS, first, marker_offset + padding, p%ln, cont, &
@@ -579,7 +581,7 @@ contains
       call p%advance_columns(CODE_INDENT)
       call open_core(p, doc, slots, NODE_CODE_BLOCK, CONTENT_LINES, first, 0_I4P, 0_I4P, cont, all_matched, node, &
                      ierr, msg)
-      if (ierr == BARUCH_OK) call doc%set_int_slot(node, SLOT_CODE_FORM, CODE_INDENTED, stat=ierr)
+      if (ierr == BARUCH_OK) call set_int_slot_trusted(doc, node, SLOT_CODE_FORM, CODE_INDENTED)
       claimed = ierr == BARUCH_OK
       leaf = .true.
    endif
@@ -608,7 +610,7 @@ contains
       if (ierr /= BARUCH_OK) return
       all_matched = .true.
    endif
-   node = doc%new_node(kind, stat=ierr)
+   node = new_node_trusted(doc, kind, ierr)
    if (ierr /= BARUCH_OK) return
    call add_block(p, doc, slots, node, 0_I4P, content, first, a, b, ierr, msg)
    endsubroutine open_core
@@ -650,11 +652,11 @@ contains
    call extract_definitions(p, doc, para, ierr)
    if (ierr /= BARUCH_OK .or. p%tip_lines == 0_I4P) return
    first = first_nonspace(p, 1_I4P)
-   h = doc%new_node(NODE_HEADING, stat=ierr)
-   if (ierr == BARUCH_OK) call doc%insert_before(para, h, stat=ierr)
-   if (ierr == BARUCH_OK) call doc%set_heading_level(h, level, stat=ierr)
-   if (ierr == BARUCH_OK) call doc%set_int_slot(h, SLOT_HEADING_FORM, HEADING_SETEXT, stat=ierr)
-   if (ierr == BARUCH_OK) call doc%set_span(h, first, p%ll, stat=ierr)
+   h = new_node_trusted(doc, NODE_HEADING, ierr)
+   if (ierr == BARUCH_OK) call insert_before_trusted(doc, para, h)
+   if (ierr == BARUCH_OK) call set_int_slot_trusted(doc, h, SLOT_HEADING_LEVEL, level)
+   if (ierr == BARUCH_OK) call set_int_slot_trusted(doc, h, SLOT_HEADING_FORM, HEADING_SETEXT)
+   if (ierr == BARUCH_OK) call set_span_trusted(doc, h, first, p%ll)
    if (ierr == BARUCH_OK) call add_text_node(doc, h, paragraph_text(p), first, p%tip_last(p%tip_lines), ierr)
    if (ierr == BARUCH_OK) call doc%unlink(para, stat=ierr)
    if (ierr /= BARUCH_OK) return
@@ -756,7 +758,7 @@ contains
    character(:), allocatable, intent(inout) :: msg      !< Message.
    integer(I4P)                             :: node     !< Paragraph.
 
-   node = doc%new_node(NODE_PARAGRAPH, stat=ierr)
+   node = new_node_trusted(doc, NODE_PARAGRAPH, ierr)
    if (ierr /= BARUCH_OK) return
    call p%advance_bytes(p%nonspace - p%offset)
    call add_block(p, doc, slots, node, 0_I4P, CONTENT_PARAGRAPH, p%lf + p%nonspace - 1_I4P, 0_I4P, 0_I4P, ierr, msg)
@@ -783,7 +785,7 @@ contains
       call close_blocks(p, doc, slots, p%depth, ierr, msg)
       if (ierr /= BARUCH_OK) return
    enddo
-   call doc%append_child(p%open_node(p%depth), node, stat=ierr)
+   call append_child_trusted(doc, p%open_node(p%depth), node)
    if (ierr /= BARUCH_OK) return
    call p%push(node, owner, content, first, a, b)
    if (content == CONTENT_LINES .or. content == CONTENT_PARAGRAPH) p%tip_lines = 0_I4P
@@ -835,7 +837,7 @@ contains
       d = p%depth
       n = p%open_node(d)
       o = p%open_owner(d)
-      call doc%set_span(n, p%open_first(d), max(p%open_last(d), p%open_first(d) - 1_I4P))
+      call set_span_trusted(doc, n, p%open_first(d), max(p%open_last(d), p%open_first(d) - 1_I4P))
       lines = 0_I4P
       if (p%open_content(d) == CONTENT_LINES .or. p%open_content(d) == CONTENT_PARAGRAPH) lines = p%tip_lines
       if (o > 0_I4P) then
@@ -857,9 +859,9 @@ contains
          case(NODE_CODE_BLOCK)
             call finish_code_block(p, doc, n, ierr)
          case(NODE_HTML_BLOCK)
-            call doc%set_literal(n, lines_text(p, 1_I4P, p%tip_lines), stat=ierr)
+            call set_string_trusted(doc, n, STRING_LITERAL, lines_text(p, 1_I4P, p%tip_lines), ierr)
          case(NODE_LIST)
-            call doc%set_list_tight(n, list_is_tight(p, doc, n), stat=ierr)
+            call set_int_slot_trusted(doc, n, SLOT_LIST_TIGHT, merge(1_I4P, 0_I4P, list_is_tight(p, doc, n)))
          endselect
          if (ierr /= BARUCH_OK) return
       endif
@@ -885,7 +887,7 @@ contains
       return
    endif
    first = first_nonspace(p, 1_I4P)
-   call doc%set_span(n, first, p%tip_last(p%tip_lines), stat=ierr)
+   call set_span_trusted(doc, n, first, p%tip_last(p%tip_lines))
    if (ierr == BARUCH_OK) call add_text_node(doc, n, paragraph_text(p), first, p%tip_last(p%tip_lines), ierr)
    endsubroutine finish_paragraph
 
@@ -926,7 +928,7 @@ contains
       endif
       if (b >= a) call add_text_node(doc, n, p%src(a:b), a, b, ierr)
    endif
-   if (ierr == BARUCH_OK) call doc%set_int_slot(n, SLOT_HEADING_CLOSING, closing, stat=ierr)
+   if (ierr == BARUCH_OK) call set_int_slot_trusted(doc, n, SLOT_HEADING_CLOSING, closing)
    endsubroutine finish_atx_heading
 
    subroutine finish_code_block(p, doc, n, ierr)
@@ -953,9 +955,9 @@ contains
             if (.not. is_space_or_tab(p%src(b:b))) exit
             b = b - 1_I4P
          enddo
-         if (b >= a) call doc%set_info(n, unescape_string(p%src(a:b)), stat=ierr)
+         if (b >= a) call set_string_trusted(doc, n, STRING_INFO, unescape_string(p%src(a:b)), ierr)
       endif
-      if (ierr == BARUCH_OK) call doc%set_literal(n, lines_text(p, 2_I4P, p%tip_lines), stat=ierr)
+      if (ierr == BARUCH_OK) call set_string_trusted(doc, n, STRING_LITERAL, lines_text(p, 2_I4P, p%tip_lines), ierr)
    else
       last = p%tip_lines
       do while (last > 0_I4P)
@@ -967,7 +969,7 @@ contains
          if (k <= p%tip_last(last)) exit
          last = last - 1_I4P
       enddo
-      call doc%set_literal(n, lines_text(p, 1_I4P, last), stat=ierr)
+      call set_string_trusted(doc, n, STRING_LITERAL, lines_text(p, 1_I4P, last), ierr)
    endif
    endsubroutine finish_code_block
 
@@ -1059,12 +1061,12 @@ contains
       do j=pos, next - 1_I4P
          if (text(j:j) == LF) lines = lines + 1_I4P
       enddo
-      def = doc%new_node(NODE_LINK_REFERENCE_DEFINITION, stat=ierr)
-      if (ierr == BARUCH_OK) call doc%insert_before(para, def, stat=ierr)
-      if (ierr == BARUCH_OK) call doc%set_label(def, text(label_first:label_last), stat=ierr)
-      if (ierr == BARUCH_OK) call doc%set_destination(def, destination, stat=ierr)
-      if (ierr == BARUCH_OK) call doc%set_title(def, title, stat=ierr)
-      if (ierr == BARUCH_OK) call doc%set_span(def, first_nonspace(p, k), p%tip_last(k + lines - 1_I4P), stat=ierr)
+      def = new_node_trusted(doc, NODE_LINK_REFERENCE_DEFINITION, ierr)
+      if (ierr == BARUCH_OK) call insert_before_trusted(doc, para, def)
+      if (ierr == BARUCH_OK) call set_string_trusted(doc, def, STRING_LABEL, text(label_first:label_last), ierr)
+      if (ierr == BARUCH_OK) call set_string_trusted(doc, def, STRING_DESTINATION, destination, ierr)
+      if (ierr == BARUCH_OK) call set_string_trusted(doc, def, STRING_TITLE, title, ierr)
+      if (ierr == BARUCH_OK) call set_span_trusted(doc, def, first_nonspace(p, k), p%tip_last(k + lines - 1_I4P))
       if (ierr /= BARUCH_OK) return
       k = k + lines
       pos = next
@@ -1082,10 +1084,10 @@ contains
    integer(I4P),              intent(inout) :: ierr   !< Status.
    integer(I4P)                             :: t      !< Text node.
 
-   t = doc%new_node(NODE_TEXT, stat=ierr)
-   if (ierr == BARUCH_OK) call doc%set_literal(t, text, stat=ierr)
-   if (ierr == BARUCH_OK) call doc%set_span(t, first, last, stat=ierr)
-   if (ierr == BARUCH_OK) call doc%append_child(parent, t, stat=ierr)
+   t = new_node_trusted(doc, NODE_TEXT, ierr)
+   if (ierr == BARUCH_OK) call set_string_trusted(doc, t, STRING_LITERAL, text, ierr)
+   if (ierr == BARUCH_OK) call set_span_trusted(doc, t, first, last)
+   if (ierr == BARUCH_OK) call append_child_trusted(doc, parent, t)
    endsubroutine add_text_node
 
    function paragraph_text(p) result(text)

@@ -66,13 +66,16 @@ use penf,                only : I4P
 use baruch_document,     only : markdown_document, insert_after_trusted, insert_before_trusted, node_kind_trusted, &
                                 parent_trusted, first_child_trusted, next_sibling_trusted, span_first_trusted, &
                                 span_last_trusted, literal_trusted, destination_trusted, title_trusted, &
-                                line_first_trusted, line_last_trusted, detach_trusted, renew_trusted
+                                line_first_trusted, line_last_trusted, detach_trusted, renew_trusted, &
+                                new_node_trusted, append_child_trusted, set_span_trusted, set_int_slot_trusted, &
+                                set_string_trusted
 use baruch_extension,    only : extension_slot
 use baruch_kinds_nodes,  only : NODE_PARAGRAPH, NODE_HEADING, NODE_TEXT, NODE_SOFTBREAK, NODE_LINEBREAK, NODE_CODE, &
                                 NODE_HTML_INLINE, NODE_EMPH, NODE_STRONG, NODE_LINK, NODE_IMAGE, SLOT_EMPHASIS_CHAR,  &
                                 SLOT_LINK_FORM, LINK_INLINE, LINK_FULL, LINK_COLLAPSED, LINK_SHORTCUT, LINK_AUTOLINK, &
                                 NODE_EXTENSION_FIRST, SLOT_LINEBREAK_FORM, SLOT_LINEBREAK_SPACES, LINEBREAK_BACKSLASH,  &
-                                LINEBREAK_SPACES, SLOT_CODE_TICKS, STRING_RAW
+                                LINEBREAK_SPACES, SLOT_CODE_TICKS, STRING_RAW, STRING_LITERAL, STRING_DESTINATION,    &
+                                STRING_TITLE, STRING_LABEL
 use baruch_blocks_scan,  only : BACKSLASH, is_ascii_punctuation, is_ascii_letter
 use baruch_blocks_definitions, only : scan_destination, scan_title, LABEL_MAX
 use baruch_inlines_scan, only : scan_reference, decode_references, unescape_string, scan_autolink_uri,            &
@@ -580,9 +583,8 @@ contains
       return
    endif
    call flush_text(p, doc, ierr)
-   if (ierr == BARUCH_OK) call doc%set_span(node, source_byte(p, p%pos), source_byte(p, p%pos + consumed - 1_I4P), &
-                                            stat=ierr)
-   if (ierr == BARUCH_OK) call doc%append_child(p%block, node, stat=ierr)
+   if (ierr == BARUCH_OK) call set_span_trusted(doc, node, source_byte(p, p%pos), source_byte(p, p%pos + consumed - 1_I4P))
+   if (ierr == BARUCH_OK) call append_child_trusted(doc, p%block, node)
    if (ierr /= BARUCH_OK) return
    p%pos = p%pos + consumed
    claimed = .true.
@@ -638,8 +640,8 @@ contains
    if (ierr /= BARUCH_OK) return
    if (p%pos - first >= 2_I4P) then
       node = add_node(p, doc, NODE_LINEBREAK, first, p%pos, ierr)
-      if (ierr == BARUCH_OK) call doc%set_int_slot(node, SLOT_LINEBREAK_FORM, LINEBREAK_SPACES, stat=ierr)
-      if (ierr == BARUCH_OK) call doc%set_int_slot(node, SLOT_LINEBREAK_SPACES, p%pos - first, stat=ierr)
+      if (ierr == BARUCH_OK) call set_int_slot_trusted(doc, node, SLOT_LINEBREAK_FORM, LINEBREAK_SPACES)
+      if (ierr == BARUCH_OK) call set_int_slot_trusted(doc, node, SLOT_LINEBREAK_SPACES, p%pos - first)
    else
       node = add_node(p, doc, NODE_SOFTBREAK, p%pos, p%pos, ierr)
    endif
@@ -664,7 +666,7 @@ contains
          call flush_text(p, doc, ierr)
          if (ierr /= BARUCH_OK) return
          node = add_node(p, doc, NODE_LINEBREAK, p%pos, p%pos + 1_I4P, ierr)
-         if (ierr == BARUCH_OK) call doc%set_int_slot(node, SLOT_LINEBREAK_FORM, LINEBREAK_BACKSLASH, stat=ierr)
+         if (ierr == BARUCH_OK) call set_int_slot_trusted(doc, node, SLOT_LINEBREAK_FORM, LINEBREAK_BACKSLASH)
          if (ierr /= BARUCH_OK) return
          p%pos = p%pos + 2_I4P
          call skip_spaces(p)
@@ -699,11 +701,11 @@ contains
    call flush_text(p, doc, ierr)
    if (ierr /= BARUCH_OK) return
    node = add_node(p, doc, NODE_CODE, first, closer + length - 1_I4P, ierr)
-   if (ierr == BARUCH_OK) call doc%set_literal(node, code_content(p%subj(p%pos:closer-1)), stat=ierr)
-   if (ierr == BARUCH_OK) call doc%set_int_slot(node, SLOT_CODE_TICKS, length, stat=ierr)
+   if (ierr == BARUCH_OK) call set_string_trusted(doc, node, STRING_LITERAL, code_content(p%subj(p%pos:closer-1)), ierr)
+   if (ierr == BARUCH_OK) call set_int_slot_trusted(doc, node, SLOT_CODE_TICKS, length)
    if (ierr == BARUCH_OK) then ! as written, when it is not the content: line endings, padding
       if (len(literal_trusted(doc, node)) /= closer - p%pos .or. index(p%subj(p%pos:closer-1), LF) > 0) &
-         call doc%set_string_slot(node, STRING_RAW, p%subj(p%pos:closer-1), stat=ierr)
+         call set_string_trusted(doc, node, STRING_RAW, p%subj(p%pos:closer-1), ierr)
    endif
    p%pos = closer + length
    endsubroutine handle_backticks
@@ -796,7 +798,7 @@ contains
       call flush_text(p, doc, ierr)
       if (ierr /= BARUCH_OK) return
       node = add_node(p, doc, NODE_HTML_INLINE, p%pos, p%pos + length - 1_I4P, ierr)
-      if (ierr == BARUCH_OK) call doc%set_literal(node, p%subj(p%pos:p%pos+length-1), stat=ierr)
+      if (ierr == BARUCH_OK) call set_string_trusted(doc, node, STRING_LITERAL, p%subj(p%pos:p%pos+length-1), ierr)
       p%pos = p%pos + length
       return
    endif
@@ -821,19 +823,18 @@ contains
    if (ierr /= BARUCH_OK) return
    content = decode_references(p%subj(p%pos+1:p%pos+length-2))
    link = add_node(p, doc, NODE_LINK, p%pos, p%pos + length - 1_I4P, ierr)
-   if (ierr == BARUCH_OK) call doc%set_int_slot(link, SLOT_LINK_FORM, LINK_AUTOLINK, stat=ierr)
+   if (ierr == BARUCH_OK) call set_int_slot_trusted(doc, link, SLOT_LINK_FORM, LINK_AUTOLINK)
    if (ierr == BARUCH_OK) then
       if (email) then
-         call doc%set_destination(link, 'mailto:'//content, stat=ierr)
+         call set_string_trusted(doc, link, STRING_DESTINATION, 'mailto:'//content, ierr)
       else
-         call doc%set_destination(link, content, stat=ierr)
+         call set_string_trusted(doc, link, STRING_DESTINATION, content, ierr)
       endif
    endif
    if (ierr == BARUCH_OK) t = make_node(p, doc, NODE_TEXT, ierr)
-   if (ierr == BARUCH_OK) call doc%set_literal(t, content, stat=ierr)
-   if (ierr == BARUCH_OK) call doc%set_span(t, source_byte(p, p%pos + 1_I4P), source_byte(p, p%pos + length - 2_I4P), &
-                                            stat=ierr)
-   if (ierr == BARUCH_OK) call doc%append_child(link, t, stat=ierr)
+   if (ierr == BARUCH_OK) call set_string_trusted(doc, t, STRING_LITERAL, content, ierr)
+   if (ierr == BARUCH_OK) call set_span_trusted(doc, t, source_byte(p, p%pos + 1_I4P), source_byte(p, p%pos + length - 2_I4P))
+   if (ierr == BARUCH_OK) call append_child_trusted(doc, link, t)
    p%pos = p%pos + length
    endsubroutine add_autolink
 
@@ -1016,9 +1017,8 @@ contains
       call keep_spare(p, doc, node)
    elseif (k < p%delim_original(d)) then
       c = achar(p%delim_char(d))
-      call doc%set_literal(node, repeat(c, k), stat=ierr)
-      if (ierr == BARUCH_OK) call doc%set_span(node, source_byte(p, a), source_byte(p, a + k - 1_I4P), &
-                                               stat=ierr)
+      call set_string_trusted(doc, node, STRING_LITERAL, repeat(c, k), ierr)
+      if (ierr == BARUCH_OK) call set_span_trusted(doc, node, source_byte(p, a), source_byte(p, a + k - 1_I4P))
    endif
    call remove_delimiter(p, d)
    endsubroutine retire_delimiter
@@ -1224,13 +1224,13 @@ contains
       else
          emph = make_node(p, doc, NODE_EMPH, ierr)
       endif
-      if (ierr == BARUCH_OK) call doc%set_int_slot(emph, SLOT_EMPHASIS_CHAR, p%delim_char(opener), stat=ierr)
+      if (ierr == BARUCH_OK) call set_int_slot_trusted(doc, emph, SLOT_EMPHASIS_CHAR, p%delim_char(opener))
    endif
-   if (ierr == BARUCH_OK) call doc%set_span(emph, source_byte(p, first), source_byte(p, last), stat=ierr)
+   if (ierr == BARUCH_OK) call set_span_trusted(doc, emph, source_byte(p, first), source_byte(p, last))
    t = next_sibling_trusted(doc, onode) ! the new node is linked after its children: no ancestor walk per child
    do while (ierr == BARUCH_OK .and. t /= cnode .and. t /= 0_I4P)
       next = next_sibling_trusted(doc, t)
-      call doc%append_child(emph, t, stat=ierr)
+      call append_child_trusted(doc, emph, t)
       t = next
    enddo
    if (ierr /= BARUCH_OK) return
@@ -1435,16 +1435,15 @@ contains
    else
       link = make_node(p, doc, NODE_LINK, ierr)
    endif
-   if (ierr == BARUCH_OK) call doc%set_span(link, source_byte(p, first), source_byte(p, p%pos - 1_I4P), &
-                                            stat=ierr)
-   if (ierr == BARUCH_OK) call doc%set_int_slot(link, SLOT_LINK_FORM, form, stat=ierr)
-   if (ierr == BARUCH_OK) call doc%set_destination(link, destination, stat=ierr)
-   if (ierr == BARUCH_OK .and. len(title) > 0) call doc%set_title(link, title, stat=ierr)
-   if (ierr == BARUCH_OK .and. len(label) > 0) call doc%set_label(link, label, stat=ierr)
+   if (ierr == BARUCH_OK) call set_span_trusted(doc, link, source_byte(p, first), source_byte(p, p%pos - 1_I4P))
+   if (ierr == BARUCH_OK) call set_int_slot_trusted(doc, link, SLOT_LINK_FORM, form)
+   if (ierr == BARUCH_OK) call set_string_trusted(doc, link, STRING_DESTINATION, destination, ierr)
+   if (ierr == BARUCH_OK .and. len(title) > 0) call set_string_trusted(doc, link, STRING_TITLE, title, ierr)
+   if (ierr == BARUCH_OK .and. len(label) > 0) call set_string_trusted(doc, link, STRING_LABEL, label, ierr)
    t = next_sibling_trusted(doc, opener) ! the new node is linked after its children: no ancestor walk per child
    do while (ierr == BARUCH_OK .and. t /= 0_I4P)
       next = next_sibling_trusted(doc, t)
-      call doc%append_child(link, t, stat=ierr)
+      call append_child_trusted(doc, link, t)
       t = next
    enddo
    if (ierr /= BARUCH_OK) return
@@ -1553,7 +1552,7 @@ contains
 
    if (p%text_used == 0_I4P) return
    node = add_node(p, doc, NODE_TEXT, p%text_first, p%text_last, ierr)
-   if (ierr == BARUCH_OK) call doc%set_literal(node, p%text(1:p%text_used), stat=ierr)
+   if (ierr == BARUCH_OK) call set_string_trusted(doc, node, STRING_LITERAL, p%text(1:p%text_used), ierr)
    p%text_used = 0_I4P
    endsubroutine flush_text
 
@@ -1570,7 +1569,7 @@ contains
    node = 0_I4P
    call flush_text(p, doc, ierr)
    if (ierr == BARUCH_OK) node = add_node(p, doc, NODE_TEXT, first, last, ierr)
-   if (ierr == BARUCH_OK) call doc%set_literal(node, p%subj(first:last), stat=ierr)
+   if (ierr == BARUCH_OK) call set_string_trusted(doc, node, STRING_LITERAL, p%subj(first:last), ierr)
    endfunction add_text_node
 
    function add_node(p, doc, kind, first, last, ierr) result(node)
@@ -1584,8 +1583,8 @@ contains
    integer(I4P)                             :: node  !< New node.
 
    node = make_node(p, doc, kind, ierr)
-   if (ierr == BARUCH_OK) call doc%set_span(node, source_byte(p, first), source_byte(p, last), stat=ierr)
-   if (ierr == BARUCH_OK) call doc%append_child(p%block, node, stat=ierr)
+   if (ierr == BARUCH_OK) call set_span_trusted(doc, node, source_byte(p, first), source_byte(p, last))
+   if (ierr == BARUCH_OK) call append_child_trusted(doc, p%block, node)
    endfunction add_node
 
    function make_node(p, doc, kind, ierr) result(node)
@@ -1602,7 +1601,7 @@ contains
       p%spares = p%spares - 1_I4P
       call renew_trusted(doc, node, kind)
    else
-      node = doc%new_node(kind, stat=ierr)
+      node = new_node_trusted(doc, kind, ierr)
    endif
    endfunction make_node
 
@@ -1657,9 +1656,8 @@ contains
                   after = s
                   s = next_sibling_trusted(doc, s)
                enddo
-               call doc%set_literal(n, text, stat=ierr)
-               if (ierr == BARUCH_OK) call doc%set_span(n, span_first_trusted(doc, n), span_last_trusted(doc, after), &
-                                                        stat=ierr)
+               call set_string_trusted(doc, n, STRING_LITERAL, text, ierr)
+               if (ierr == BARUCH_OK) call set_span_trusted(doc, n, span_first_trusted(doc, n), span_last_trusted(doc, after))
                deallocate(text)
                do while (ierr == BARUCH_OK) ! the others go
                   s = next_sibling_trusted(doc, n)

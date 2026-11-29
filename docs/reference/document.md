@@ -231,6 +231,12 @@ table when the caller gives one (`byte_escapes`: HTML text, an `href`); `string_
 `source_byte_trusted` answer a question about a string without copying it. A literal goes from the pool to the HTML
 in one pass, with no allocated copy.
 
+The parsers write the tree they build the same way, through internal **trusted writes** (`new_node_trusted`,
+`append_child_trusted`, `set_span_trusted`, `set_int_slot_trusted`, `set_string_trusted`, with `insert_before_trusted`):
+the values the public methods would accept, without the handle, kind and cycle checks and without the status, which
+fail only when memory does (`BARUCH_ERR_ALLOCATION`). A node an extension's hook returns is linked only after the
+parser's contract has checked it ([Extensions](/reference/extensions#the-contract)).
+
 | Code | |
 |---|---|
 | `BARUCH_OK` | success |

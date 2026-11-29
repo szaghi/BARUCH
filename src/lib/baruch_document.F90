@@ -37,6 +37,8 @@ public :: markdown_document
 public :: insert_before_trusted, insert_after_trusted ! the library's own parsers only, not exported by `baruch`
 public :: reserve_for_source                         ! the parse only, not exported by `baruch`
 public :: detach_trusted, renew_trusted              ! the inline parser's spare nodes, not exported by `baruch`
+public :: new_node_trusted, append_child_trusted, set_span_trusted, set_int_slot_trusted, &
+          set_string_trusted                         ! trusted writes, the library's own parsers: not exported by `baruch`
 public :: node_kind_trusted, parent_trusted, first_child_trusted, last_child_trusted, next_sibling_trusted, &
           prev_sibling_trusted, span_first_trusted, span_last_trusted, int_slot_trusted, string_slot_trusted,  &
           heading_level_trusted, list_type_trusted, list_start_trusted, list_tight_trusted, literal_trusted,  &
@@ -1728,6 +1730,92 @@ contains
       self%last_(p) = node
    endif
    endsubroutine insert_after_trusted
+
+   function new_node_trusted(self, kind, ierr) result(n)
+   !< `new_node` without the checks of the kind and without the status: a detached node of a kind the caller knows is
+   !< a core kind (not the document) or a registered one; 0 and `ierr` `BARUCH_ERR_ALLOCATION` when the arrays cannot
+   !< grow, else `ierr` `BARUCH_OK`.
+   type(markdown_document), intent(inout) :: self !< Document.
+   integer(I4P),            intent(in)    :: kind !< Kind.
+   integer(I4P),            intent(out)   :: ierr !< Status.
+   integer(I4P)                           :: n    !< New node.
+
+   n = 0_I4P
+   call self%ensure_ready(ierr)
+   if (ierr == 0) call self%reserve_nodes(self%nodes_last + 1_I4P, ierr)
+   if (ierr /= 0) then
+      ierr = BARUCH_ERR_ALLOCATION
+      return
+   endif
+   ierr = BARUCH_OK
+   self%nodes_last = self%nodes_last + 1_I4P
+   self%nodes_live = self%nodes_live + 1_I4P
+   n = self%nodes_last
+   call clear_node(self, n, kind)
+   endfunction new_node_trusted
+
+   pure subroutine append_child_trusted(self, parent, child)
+   !< `append_child` without the checks: the caller knows both are live nodes and that the link makes no cycle (a new
+   !< node, or a node moved under a new one); a node linked elsewhere is moved, with its subtree.
+   type(markdown_document), intent(inout) :: self   !< Document.
+   integer(I4P),            intent(in)    :: parent !< Parent.
+   integer(I4P),            intent(in)    :: child  !< Node to link.
+   integer(I4P)                           :: l      !< Last child of the parent.
+
+   call self%detach(child)
+   l = self%last_(parent)
+   self%parent_(child) = parent
+   self%prev_(child) = l
+   self%next_(child) = 0_I4P
+   if (l /= 0_I4P) then
+      self%next_(l) = child
+   else
+      self%first_(parent) = child
+   endif
+   self%last_(parent) = child
+   endsubroutine append_child_trusted
+
+   pure subroutine set_span_trusted(self, n, first, last)
+   !< `set_span` without the checks: a live node and a byte range the caller knows.
+   type(markdown_document), intent(inout) :: self  !< Document.
+   integer(I4P),            intent(in)    :: n     !< Node.
+   integer(I4P),            intent(in)    :: first !< First byte.
+   integer(I4P),            intent(in)    :: last  !< Last byte.
+
+   self%span_(1, n) = first
+   self%span_(2, n) = last
+   endsubroutine set_span_trusted
+
+   pure subroutine set_int_slot_trusted(self, n, slot, value)
+   !< `set_int_slot` (and the typed integer setters) without the checks: a live node, a slot of its kind and a value in
+   !< its range, as the caller knows them.
+   type(markdown_document), intent(inout) :: self  !< Document.
+   integer(I4P),            intent(in)    :: n     !< Node.
+   integer(I4P),            intent(in)    :: slot  !< Slot, 1 to `NODE_INT_SLOTS`.
+   integer(I4P),            intent(in)    :: value !< Value.
+
+   self%ints_(slot, n) = value
+   endsubroutine set_int_slot_trusted
+
+   pure subroutine set_string_trusted(self, n, slot, value, ierr)
+   !< `set_literal`, `set_info`, `set_destination`, `set_title`, `set_label`, `set_string_slot` without the checks: a
+   !< live node and a slot of its kind, as the caller knows them; `ierr` `BARUCH_ERR_ALLOCATION` when the pool cannot
+   !< grow, else `BARUCH_OK` (the previous value stays in the pool until `compact`).
+   type(markdown_document), intent(inout) :: self  !< Document.
+   integer(I4P),            intent(in)    :: n     !< Node.
+   integer(I4P),            intent(in)    :: slot  !< Slot, 1 to `NODE_STRING_SLOTS`.
+   character(*),            intent(in)    :: value !< Value.
+   integer(I4P),            intent(out)   :: ierr  !< Status.
+   integer(I4P)                           :: id    !< String id.
+
+   call self%put_string(value, id, ierr)
+   if (ierr /= 0) then
+      ierr = BARUCH_ERR_ALLOCATION
+      return
+   endif
+   ierr = BARUCH_OK
+   self%strs_(slot, n) = id
+   endsubroutine set_string_trusted
 
    pure subroutine detach_trusted(self, n)
    !< Take a live node out of its parent's children without a check (it stays a live node, detached): the inline
