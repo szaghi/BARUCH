@@ -40,7 +40,7 @@ SANS_EM = 0.56  # mean advance of a sans character, in em: for sizing boxes arou
 COMPILERS = ('gfortran', 'nvfortran', 'ifx')
 CORPORA = ('spec', 'generated', 'docs')
 STAGES = ('load', 'parse', 'render', 'write', 'stream', 'all')
-TOOLS = ('cachegrind', 'dhat', 'massif', 'nsys', 'vtune', 'phases', 'callers')
+TOOLS = ('cachegrind', 'dhat', 'massif', 'nsys', 'vtune', 'phases', 'callers', 'tree')
 NAME = re.compile(r'^(?P<date>\d{4}-\d{2}-\d{2})-(?P<compiler>gfortran|nvfortran|ifx|cmark|match)-(?P<corpus>.+?)-'
                   rf'(?P<stage>{"|".join(STAGES)})(?:-(?P<tool>{"|".join(TOOLS)}))?(?:-(?P<n>\d+))?\.tsv$')
 THRESHOLD = 95.0  # % of a stage's instructions its parts must attribute (plan szaghi/BARUCH#5, phase 2)
@@ -1143,6 +1143,137 @@ def cmark_tables(data: Data) -> str:
     return '\n'.join(out)
 
 
+# the call trees (step 3.2): icicle charts of the stage's call graph, from the `tree` summaries (gfortran)
+TREE_LEGEND = ('block parsing', 'inline parsing and references', 'document: tree and accessors', 'status', 'writer',
+               'HTML and walk',
+               'runtime and libc', 'other')
+TREE_FILLS = (('link', 0.45), ('mesh', 1.0), ('acc', 1.0), ('ink', 0.85), ('ink', 0.6), ('link', 0.45),
+              ('muted', 0.55), ('line', 1.0))
+
+
+def tree_group(symbol: str) -> int:
+    """The legend entry of a call tree's node, by its symbol."""
+    m = re.match(r'__baruch_(\w+?)_MOD_', symbol)
+    module = m.group(1) if m else ''
+    if module.startswith('blocks'):
+        return 0
+    if module.startswith('inlines') or module == 'references':
+        return 1
+    if module == 'document' or symbol.startswith('copy_string'):
+        return 2
+    if module == 'status':
+        return 3
+    if module in ('writer', 'stream'):
+        return 4
+    if module in ('html', 'walk'):
+        return 5
+    if symbol.startswith(('_gfortran', 'malloc', 'free', '_int_', '__mem', 'mem', 'realloc', '__strlen', 'str')):
+        return 6
+    return 7
+
+
+def short_symbol(symbol: str) -> str:
+    """A symbol without its compiler's mangling (gfortran's __MODULE_MOD_PROC)."""
+    m = re.match(r'__baruch_(\w+?)_MOD_(\w+)', symbol)
+    return m.group(2) if m else symbol
+
+
+def icicle(colors: dict[str, str], title: str, label: str, t: Table, levels: int = 9) -> str:
+    """An icicle chart: the stage's procedure on top, each row the calls of the row above, widths the inclusive
+    instructions (the nodes the summary lists: at least its --min share of the stage). A node that passes all its
+    instructions on to its one listed child (99.5 % or more) is drawn with it, `parent › child`, in one row."""
+    margin, width_all, row_h, gap = 24, 840, 30, 3
+    listed = [(tuple(r['path'].split(';')), int(r['inclusive'])) for r in t.rows]
+    if not listed or len(listed[0][0]) != 1:
+        raise DataError(f'{t.path.name}: no root row')
+    kids: dict[tuple[str, ...], list[tuple[str, ...]]] = {}
+    inc_of = dict(listed)
+    for path, _ in listed[1:]:
+        kids.setdefault(path[:-1], []).append(path)
+    # the rows of the chart: (drawn row, path, label); a pass-through node shares its child's row
+    drawn: list[tuple[int, tuple[str, ...], str]] = []
+    def place(path: tuple[str, ...], row: int, prefix: str) -> None:
+        name = prefix + short_symbol(path[-1])
+        ks = kids.get(path, [])
+        if len(ks) == 1 and inc_of[ks[0]] >= 0.995 * inc_of[path]:
+            place(ks[0], row, name + ' › ')
+            return
+        if row >= levels:
+            return
+        drawn.append((row, path, name))
+        for k in ks:
+            place(k, row + 1, '')
+    place(listed[0][0], 0, '')
+    legend_y = margin + 34
+    x, y, items = margin, legend_y, []
+    shown = sorted({tree_group(p[-1]) for _, p, _ in drawn})
+    for k in shown:
+        name = TREE_LEGEND[k]
+        w = 18 + sans_width(name, 12) + 18
+        if x + w > width_all - margin:
+            x, y = margin, y + 22
+        items.append((x, y, k, name))
+        x += w
+    top = y + 22
+    depth = max(row for row, _, _ in drawn) + 1
+    svg = Svg(width_all, round(top + depth * (row_h + gap) + 36), colors, label)
+    svg.text(margin, margin + 12, title, size=12, color='muted', weight=600)
+    for x, y, k, name in items:
+        role, op = TREE_FILLS[k]
+        svg.rect(x, y - 10, 12, 12, role, op, rx=2)
+        svg.text(x + 18, y, name, size=12, color='ink')
+    total = listed[0][1]
+    per = (width_all - 2 * margin) / total
+    cursor: dict[tuple[str, ...], float] = {}  # the next free x under each node (its own path or its chain's)
+    for row, path, name in drawn:
+        inc = inc_of[path]
+        parent = next((path[:i] for i in range(len(path) - 1, 0, -1) if path[:i] in cursor), None)
+        x0 = margin if parent is None else cursor[parent]
+        cursor[path] = x0
+        if parent is not None:
+            cursor[parent] = x0 + inc * per
+        w = inc * per
+        y0 = top + row * (row_h + gap)
+        role, op = TREE_FILLS[tree_group(path[-1])]
+        svg.rect(x0, y0, max(w - 1, 0.5), row_h, role, op, rx=2)
+        share = f' {100 * inc / total:.0f} %'
+        for text in (name + share, name):
+            if sans_width(text, 11) * 0.92 + 8 <= w:
+                ink = 'ground' if role in ('acc', 'ink') and op > 0.8 else 'ink'
+                svg.text(x0 + 4, y0 + row_h * 0.65, text, size=11, color=ink)
+                break
+    svg.text(margin, top + depth * (row_h + gap) + 18, f'width: inclusive instructions, {total / t.nbytes:.1f} per '
+             f'input byte in all; nodes under {t.meta.get("tool", "").split("nodes of at least ")[-1].split(" %")[0]} % '
+             'of the stage left out', size=11, color='muted')
+    return svg.render()
+
+
+def icicle_figure(stage: str, title: str, label: str) -> object:
+    """The icicle chart of a stage of the generated document, gfortran."""
+    def draw(data: Data, colors: dict[str, str]) -> str:
+        return icicle(colors, title, label, data.get('gfortran', 'generated', stage, 'tree'))
+    return draw
+
+
+def icicle_tables(stage: str) -> object:
+    """The nodes of a call tree holding 3 % of the stage or more, to 8 levels, as a table (a node that passes 99.5 %
+    of its instructions on to one child is left out: the child stands for it)."""
+    def tables(data: Data) -> str:
+        t = data.get('gfortran', 'generated', stage, 'tree')
+        inc = {tuple(r['path'].split(';')): int(r['inclusive']) for r in t.rows}
+        out = ['| Depth | Procedure | Called from | Inclusive | Ir/B |', '|--:|---|---|--:|--:|']
+        for r in t.rows:
+            path = tuple(r['path'].split(';'))
+            kids = [k for k in inc if len(k) == len(path) + 1 and k[:-1] == path]
+            if len(kids) == 1 and inc[kids[0]] >= 0.995 * inc[path]:
+                continue
+            if 2 <= len(path) <= 8 and float(r['share %']) >= 3.0:
+                out.append(f'| {len(path)} | `{short_symbol(path[-1])}` | `{short_symbol(path[-2])}` | '
+                           f'{float(r["share %"]):.1f} % | {float(r["inclusive/byte"]):.1f} |')
+        return '\n'.join(out)
+    return tables
+
+
 # the what-if experiments (step 3.1) and the backlog (step 3.3): scripts/bench/experiments/NN-NAME.tsv
 WHATIF = re.compile(r'^(?P<n>\d\d)-(?P<name>[a-z0-9-]+)\.tsv$')
 WHATIF_STAGES = ('load+parse', 'render', 'write', 'stream')
@@ -1255,6 +1386,14 @@ FIGURES: dict[str, Figure] = {
     'perf-scaling': Figure(scaling_figure, scaling_tables, scaling_check),
     'perf-compilers': Figure(compilers_figure, compilers_tables, compilers_check),
     'perf-cmark': Figure(cmark_figure, cmark_tables, cmark_check),
+    'perf-tree-parse': Figure(icicle_figure('parse', 'THE PARSE OF THE GENERATED DOCUMENT, CALL TREE (GFORTRAN)',
+                                            'Icicle chart of the call tree of the parse of the generated document, '
+                                            'gfortran: each row the calls of the row above, widths the inclusive '
+                                            'instructions'), icicle_tables('parse'), lambda data: []),
+    'perf-tree-write': Figure(icicle_figure('write', 'THE TREE WRITER ON THE GENERATED DOCUMENT, CALL TREE (GFORTRAN)',
+                                            'Icicle chart of the call tree of the tree writer on the generated '
+                                            'document, gfortran: each row the calls of the row above, widths the '
+                                            'inclusive instructions'), icicle_tables('write'), lambda data: []),
     'perf-whatif': Figure(whatif_figure, whatif_tables, whatif_check),
 }
 

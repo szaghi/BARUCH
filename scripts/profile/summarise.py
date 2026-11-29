@@ -5,6 +5,8 @@ Usage: python3 -I scripts/profile/summarise.py --tool TOOL --bytes N [--top K] [
        [--phase LABEL=REGEX]... [--group LABEL=REGEX]... [--count LABEL=CALLER>CALLEE]... [--depth D] INPUT OUTPUT
        python3 -I scripts/profile/summarise.py --tool callers --bytes N [--entry LABEL=REGEX]... INPUT OUTPUT
        python3 -I scripts/profile/summarise.py --tool match --bytes N --label NAME... INPUT... OUTPUT
+       python3 -I scripts/profile/summarise.py --tool tree --bytes N --root REGEX [--min PCT] [--levels L] --depth D INPUT
+       OUTPUT
 
 Every table has header lines (`# key: value`: the --meta pairs, the tool, the totals and the totals per input byte,
 N being the bytes of the input document), then a header row and one row per entry, the top K (default 40) and a row
@@ -69,6 +71,18 @@ instructions add up to the total collected (checked within 0.1 %: a runtime func
 count twice).
 
     function  object  exclusive  charged  own  own %  calls  LABEL calls...  own/byte  calls/byte  own/call
+
+tree (the run of phases, `--separate-callers=DEPTH`): the stage's call tree, for an icicle chart. Each function
+context's chain of callers, from the stage's procedure (`--root REGEX`, matched whole: the outermost match on the
+chain) down to the function, is a path; a path's exclusive instructions add up into every prefix, so that a node's
+inclusive instructions are those of its subtree (exact to DEPTH frames: a chain cut there with no root on it is
+counted apart, `truncated`, to be 0). The nodes holding at least `--min` % of the stage (default 0.5) and at most
+`--levels` deep (default 12) are listed, in depth-first order, the larger child first:
+
+    path  depth  inclusive  exclusive  share %  inclusive/byte
+
+path: the symbols from the root, joined by `;`; exclusive: the instructions of the node's own contexts. The root's
+inclusive is the total collected (checked).
 
 match (several callgrind outputs of the same stage and input, one per compiler, each named by --label, the first
 the reference): the instructions each procedure owns (as callers counts them) matched by procedure name across the
@@ -721,6 +735,66 @@ def summarise_phases(args: argparse.Namespace) -> int:
     return 0
 
 
+def summarise_tree(args: argparse.Namespace) -> int:
+    """Write the stage's call tree from a callgrind run with --separate-callers; return the exit status."""
+    events, total, functions = read_callgrind(args.input)
+    k = 0
+    if not args.root:
+        raise FormatError('tree needs --root')
+    root = re.compile(args.root)
+    inclusive: dict[tuple[str, ...], int] = {}
+    exclusive: dict[tuple[str, ...], int] = {}
+    truncated = outside = 0
+    for fn in functions.values():
+        excl = fn.exclusive[k]
+        if not excl:
+            continue
+        chain = list(reversed(fn.name.split("'")))  # outermost first
+        start = next((i for i, frame in enumerate(chain) if root.fullmatch(frame)), None)
+        if start is None:
+            if len(chain) > args.depth:
+                truncated += excl
+            else:
+                outside += excl
+            continue
+        path = tuple(chain[start:])
+        exclusive[path] = exclusive.get(path, 0) + excl
+        for i in range(1, len(path) + 1):
+            inclusive[path[:i]] = inclusive.get(path[:i], 0) + excl
+    roots = [p for p in inclusive if len(p) == 1]
+    nbytes = args.bytes
+    floor = args.min / 100 * total[k]
+    lines = header(args, f'tree (callgrind --separate-callers={args.depth}), event {events[k]}; the call tree of the '
+                         f'stage from {args.root}, nodes of at least {args.min:g} % to {args.levels} levels',
+                   f'{total[k]} {events[k]} collected, {per_byte(total[k], nbytes)} per input byte ({nbytes} bytes); '
+                   f'{sum(inclusive[r] for r in roots)} under the root, {outside} outside it, {truncated} on '
+                   'truncated chains')
+    lines.append('path\tdepth\tinclusive\texclusive\tshare %\tinclusive/byte')
+    children: dict[tuple[str, ...], list[tuple[str, ...]]] = {}
+    for p in inclusive:
+        if len(p) > 1:
+            children.setdefault(p[:-1], []).append(p)
+
+    def visit(p: tuple[str, ...]) -> None:
+        if inclusive[p] < floor or len(p) > args.levels:
+            return
+        lines.append('\t'.join((';'.join(p), str(len(p)), str(inclusive[p]), str(exclusive.get(p, 0)),
+                                f'{100 * inclusive[p] / total[k]:.4g}', per_byte(inclusive[p], nbytes))))
+        for c in sorted(children.get(p, []), key=lambda c: (-inclusive[c], c)):
+            visit(c)
+
+    for r in sorted(roots, key=lambda r: -inclusive[r]):
+        visit(r)
+    write_table(args, lines)
+    under = sum(inclusive[r] for r in roots)
+    print(f'summarise.py: {args.output}: {total[k]} {events[k]}, {under} under the root, {outside} outside, '
+          f'{truncated} truncated, {len(lines) - len(args.meta) - 3} nodes listed')
+    if total[k] == 0 or under + outside + truncated != total[k] or len(roots) != 1 or outside or truncated:
+        print('summarise.py: nothing collected, not one root, or instructions outside the root', file=sys.stderr)
+        return 1
+    return 0
+
+
 def owned(path: Path, compiled_rx: str, entries: list[tuple[str, re.Pattern[str]]]
           ) -> tuple[list[str], list[int], dict[tuple[str, str], Function], dict[tuple[str, str], int],
                      dict[tuple[str, str], int], dict[tuple[str, str], dict[str, int]]]:
@@ -916,7 +990,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('--tool', required=True,
                     choices=('callgrind', 'cachegrind', 'dhat', 'massif', 'vtune', 'nsys', 'phases', 'callers',
-                             'match'))
+                             'match', 'tree'))
     ap.add_argument('--bytes', required=True, type=int, help='bytes of the input document')
     ap.add_argument('--top', type=int, default=40, help='functions listed before "other" (default 40)')
     ap.add_argument('--minus', type=Path, help='dhat: the run to subtract (one repetition less)')
@@ -934,6 +1008,9 @@ def main() -> int:
                     help='callers: LABEL=REGEX of runtime entry points whose calls are counted per caller')
     ap.add_argument('--depth', type=int, default=30, help='phases: the --separate-callers depth of the run')
     ap.add_argument('--label', action='append', default=[], help='match: the name of each input, in order')
+    ap.add_argument('--root', help='tree: REGEX of the stage procedure (whole symbol), the root of the tree')
+    ap.add_argument('--min', type=float, default=0.5, help='tree: the smallest node listed, %% of the stage')
+    ap.add_argument('--levels', type=int, default=12, help='tree: the deepest node listed (the root is 1)')
     ap.add_argument('paths', type=Path, nargs='+', metavar='INPUT... OUTPUT',
                     help='the profile (several for match, the first the reference) and the summary to write')
     args = ap.parse_args()
@@ -946,7 +1023,8 @@ def main() -> int:
     try:
         tools = {'callgrind': summarise_callgrind, 'cachegrind': summarise_cachegrind, 'dhat': summarise_dhat,
                  'massif': summarise_massif, 'vtune': summarise_vtune, 'nsys': summarise_nsys,
-                 'phases': summarise_phases, 'callers': summarise_callers, 'match': summarise_match}
+                 'phases': summarise_phases, 'callers': summarise_callers, 'match': summarise_match,
+                 'tree': summarise_tree}
         return tools[args.tool](args)
     except (OSError, FormatError, ValueError) as e:
         print(f'summarise.py: {e}', file=sys.stderr)

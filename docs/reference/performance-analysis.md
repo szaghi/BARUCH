@@ -6,9 +6,52 @@ import { withBase } from 'vitepress'
 
 Where BARUCH spends its time and its memory: each stage (load, parse, render, tree writer, streaming writer,
 extensions) broken down to the functions it runs, with gfortran 16.2, nvfortran 26.9 and ifx 2026.2, on the corpora
-of the [benchmark](/reference/performance#the-corpora). [Performance](/reference/performance) gives the throughput of
-each stage; this page gives the reasons behind it. Every number here comes from a summary committed under
-`scripts/bench/profiles/` and the script that wrote it, so that the analysis can be run again and checked.
+of the [benchmark](/reference/performance#the-corpora); what removing each of the largest bottlenecks gains,
+measured on patched copies of the library ([What-if](#what-if)); and the optimisations ranked by that gain
+(Backlog). [Performance](/reference/performance) gives the throughput of each stage; this page gives the
+reasons behind it. Every number here comes from a summary committed under `scripts/bench/profiles/`, a baseline under
+`scripts/bench/baselines/` or an experiment under `scripts/bench/experiments/`, and the script that wrote it, so that
+the analysis can be run again and checked (`scripts/docs_perf_trace.py` finds each number of the page in them).
+
+## Summary
+
+The findings, the largest first; each section below gives the measurements behind its line.
+
+1. **The tree writer is the slowest stage.** It runs 724.1 instructions per input byte on the generated document
+   with gfortran (1602.5 with nvfortran, 1149.3 with ifx), against 528.6 for the load and the parse together and
+   130.9 for the rendering. No phase of it dominates: the inline pass is 71.7 % of it, and inside that pass entering
+   the inline nodes (escaping included) is 38.7 % and the pre-pass that chooses the emphasis delimiters 20.9 %
+   ([Writing](#writing)).
+2. **The library reads its own tree through the public checks.** The handle and status checks and the typed
+   accessors are 12-20 % of the parse, 24-30 % of the gfortran rendering and 19-28 % of the gfortran writer;
+   `node_ok` runs 0.97, 0.36 and 2.1-2.2 times per input byte in these three stages, and no compiler inlines it
+   ([The parse](#the-parse), [Compilers](#compilers)). Without the checks and their dynamic dispatch the parse, the
+   rendering and the writer together run 15.4 % fewer instructions with gfortran and 8.0 % fewer with nvfortran
+   (what-if 02, [What-if](#what-if)): the largest bound of the backlog.
+3. **One line makes 77 % of the parse's heap blocks.** `status_ok` sets the caller's optional `errmsg` to `''` on
+   success, and the parser asks for it in its own calls: 0.446 blocks per input byte, 6.7 % of the gfortran parse,
+   19.3 % of the nvfortran one and 16.7 % of the ifx one ([Memory](#memory)). Without it the load and the parse run
+   1.146 times fewer instructions with gfortran and 1.303 times fewer with nvfortran (what-if 01).
+4. **The allocator and the copies are a fifth to a third of every stage**: 19-29 % of the parse, 18-34 % of the
+   rendering, 27-33 % of the tree writer and 33-45 % of the streaming writer, for blocks that are small and
+   short-lived (24 bytes on average in the gfortran writer). The string accessors allocate their result twice:
+   allocating it once makes the writer run 1.056 times fewer instructions with gfortran, 1.084 with nvfortran
+   (what-if 03).
+5. **The compilers differ in the cost of a call, not in the calls.** Every procedure is called as often with the three
+   compilers; nvfortran's parse runs 281.5 more instructions per input byte than gfortran's, 41 % of them in
+   `status_ok`, through its runtime's allocation and string copies; ifx's rendering runs 154.2 more, 61 % of them in
+   `escape_href`, whose comparisons of characters ifx compiles into calls of its runtime: comparing the bytes as
+   integers makes its rendering run 1.327 times fewer instructions (what-if 06, [Compilers](#compilers)).
+6. **cmark runs 3.9-4.8 times fewer instructions in the parse**, 3.5-6.4 times fewer in the rendering and 2.7-3.7 times
+   fewer in the writing than the gfortran build, and allocates 0.09-0.18 heap blocks per input byte in its parse
+   against 0.29-0.58 ([Against cmark](#against-cmark)).
+7. **The work is linear in the size; the memory hierarchy is not.** The instructions per byte stay put from 1 to
+   10 MB, but the parse loses 17-20 % of its throughput from 10 to 100 MB, as its heap of 14-15 bytes per input byte
+   outgrows the 36 MiB last-level cache ([Scaling](#scaling)).
+8. **Six of the experiments together** (01-05 and 08, all on the library alone, conformance unchanged) make the load
+   and the parse run 1.615 times fewer instructions with gfortran (1.625 with nvfortran), the rendering 1.278 (1.159)
+   and the tree writer 1.446 (1.322). In time, where the two rounds repeat within 5 %: gfortran's rendering 1.32 times faster and its tree writer 1.33 on the generated document, nvfortran's parse 1.31, rendering 1.29 and writer 1.29 on the docs corpus. The backlog ranks them, with the candidates no experiment
+   measured yet.
 
 ## How it is measured
 
@@ -84,18 +127,22 @@ run.
 | `vtune` | CPU time by function | Intel VTune hotspots, user-mode sampling | nothing here: it does not start under WSL2, where `kernel.yama.ptrace_scope` is 1 (VTune 2026.6 asks for 0) |
 | `phases` | instructions by phase of the stage, and by group of functions | callgrind with `--separate-callers=40`: each function is counted apart for each chain of its callers, and its instructions go to the phase of the innermost phase root on the chain | what callgrind cannot see; a chain deeper than 40 frames with no root on it (counted apart, `truncated`: 0 in every run of this page) |
 | `callers` | instructions by compiled function, each with the runtime and libc functions it calls, and its calls of the allocation and copy entry points | callgrind's call graph: a function with a Fortran source file owns its instructions and the inclusive instructions of its calls of functions without one | the runtime's own split: a `malloc` and a string copy both charged to the function that asked for them |
+| `tree` | the call tree of the stage: each procedure with its inclusive instructions under each chain of callers | the run of `phases`; each chain's instructions added into every procedure on it, from the stage's procedure down (the nodes of 0.5 % or more, 12 levels) | what callgrind cannot see; the procedures under the 0.5 % floor (listed in no row) |
 
 The allocation site of `dhat` and `massif` is the first frame of a stack that is neither an allocator nor a compiler's
 runtime (`malloc`, libgfortran's `_gfortran_*`, nvfortran's `pgf90*`, ifx's `for_*`): the line of BARUCH that
 allocates, whatever runtime routine it goes through.
 
 Instructions, cache misses and allocations are exact counts: the same run counted twice gives the same numbers on
-the same build, in the same environment. The size of the environment moves the stack, and with it the alignment of a
-few copies inside libc: the parse of the specification counts 61988383 instructions with a short environment and
-61988404 with 5000 more bytes of it, a difference of 3 in 10<sup>7</sup>. Between two shells the totals of this page
-moved by at most 7 in 10<sup>6</sup> (the nvfortran parse of the generated document, 7623028468 and 7622978552
-instructions), far below any difference the page reads. Sampled time is not, and it is there to check that the instruction counts rank the functions as the
-clock does.
+the same build, in the same environment. The environment matters: it sits on the stack the program starts with, its
+size moves the stack's alignment, and with it the instructions of a few copies inside libc. The gfortran parse of
+the specification counts 61988383 instructions run from the repository and from a copy of it at a path of 103
+bytes, 61988404 from a copy at a path of 99 bytes; the streaming writer's report counts 5171536415 instructions from
+the repository and 5172172008 from both copies (1.2 in 10<sup>4</sup>). Between two shells the nvfortran parse of the
+generated document counted 7622962090 and 7622978552 instructions (2 in 10<sup>6</sup>). All of it is far below any
+difference the page reads, and the summaries of the page were collected from the repository's directory, where
+[the sweep](#the-sweep) reproduces them exactly. Sampled time is not exact, and it is there to check that the
+instruction counts rank the functions as the clock does.
 
 ### The summary
 
@@ -139,6 +186,21 @@ it, whatever their phase: `validation` (the handle checks `node_ok`, `kind_ok`, 
 nvfortran's libnvf and libnvc, ifx's `for_*` routines), `libc`, `allocator` (`malloc`, `free`, `realloc` and the
 compilers' wrappers around them) and `copies` (`memcpy`, `memmove`, `memset` and the compilers' versions). The
 groups overlap: the allocator is in libc, its wrappers in the runtime; the copies are in libc or the runtime.
+
+### The sweep
+
+```bash
+# every stage of the three corpora and the streaming writer, gfortran, against the committed summaries
+bash scripts/profile.sh --all --mode profile-gnu
+```
+
+`profile.sh --all` runs callgrind on every stage (load, parse, render, write) of the specification, the generated
+document and the docs corpus, and on the streaming writer, four runs at a time, and compares each total with the
+committed summary it reproduces (the latest `DATE-COMPILER-CORPUS-STAGE.tsv`): `same`, `DIFFERS` (exit status 1),
+or `other corpus` when the input is not the summary's (its SHA-256: the docs corpus is made from repositories that
+change, and the committed summaries read the one of SHA-256 `5d648f0c`, kept in `build/bench/corpus/docs.md`). Run
+from the repository's directory with that docs corpus, it reproduces the 13 gfortran totals exactly; from a copy of
+the repository at another path, the totals that depend on the stack's alignment can move by the amounts above.
 
 ## The parse
 
@@ -294,6 +356,57 @@ node and copies every string into a new pool after each phase that left tombston
 not with the number of nodes removed. `grow_ints_2d` (3 % with gfortran, 42 calls) is the growth of the tree's integer arrays, copied at each
 doubling.
 
+### The call tree
+
+`profile.sh --tool tree` keeps, for each function, the chain of its callers (callgrind `--separate-callers=40`, as
+the phases do), and adds each chain's instructions into every procedure on it, from the stage's procedure down: the
+call tree of the stage, exact (every chain of the parse reaches `parse`; none is cut). The icicle draws it, each row
+the calls of the row above, the width of a box its inclusive instructions; the generated document, gfortran:
+
+<figure class="baruch-figure wide">
+  <img class="baruch-day" :src="withBase('/infographics/perf-tree-parse.svg')" alt="Icicle chart of the call tree of the parse of the generated document, gfortran: each row the calls of the row above, widths the inclusive instructions">
+  <img class="baruch-night" :src="withBase('/infographics/perf-tree-parse-dark.svg')" alt="Icicle chart of the call tree of the parse of the generated document, gfortran: each row the calls of the row above, widths the inclusive instructions">
+</figure>
+
+The procedures holding 3 % of the parse or more, with their caller:
+
+| Depth | Procedure | Called from | Inclusive | Ir/B |
+|--:|---|---|--:|--:|
+| 2 | `parse_inlines` | `parse` | 71.6 % | 343.5 |
+| 3 | `parse_block` | `parse_inlines` | 59.3 % | 284.6 |
+| 4 | `parse_inline` | `parse_block` | 41.5 % | 199.5 |
+| 5 | `handle_delim` | `parse_inline` | 9.8 % | 47.3 |
+| 6 | `add_text_node` | `handle_delim` | 8.9 % | 42.9 |
+| 7 | `add_node` | `add_text_node` | 6.0 % | 28.9 |
+| 5 | `handle_newline` | `parse_inline` | 9.8 % | 47.0 |
+| 6 | `add_node` | `handle_newline` | 8.4 % | 40.1 |
+| 7 | `new_node` | `add_node` | 3.6 % | 17.5 |
+| 5 | `_gfortran_string_scan` | `parse_inline` | 7.5 % | 36.1 |
+| 5 | `handle_close_bracket` | `parse_inline` | 6.6 % | 31.8 |
+| 6 | `add_link` | `handle_close_bracket` | 4.0 % | 19.4 |
+| 5 | `push_bracket` | `parse_inline` | 3.1 % | 14.9 |
+| 4 | `merge_texts` | `parse_block` | 4.6 % | 22.1 |
+| 4 | `map_lines` | `parse_block` | 4.6 % | 22.0 |
+| 4 | `process_emphasis` | `parse_block` | 4.5 % | 21.6 |
+| 5 | `insert_emph` | `process_emphasis` | 4.1 % | 19.8 |
+| 3 | `compact` | `parse_inlines` | 9.3 % | 44.7 |
+| 2 | `parse_blocks` | `parse` | 28.4 % | 136.5 |
+| 3 | `incorporate_line` | `parse_blocks` | 26.0 % | 124.8 |
+| 4 | `try_core_starts` | `incorporate_line` | 8.4 % | 40.2 |
+| 5 | `open_core` | `try_core_starts` | 5.9 % | 28.2 |
+| 6 | `close_blocks` | `open_core` | 3.2 % | 15.2 |
+| 4 | `add_text` | `incorporate_line` | 7.9 % | 37.8 |
+| 5 | `close_blocks` | `add_text` | 4.1 % | 19.9 |
+| 6 | `finish_paragraph` | `close_blocks` | 3.9 % | 18.5 |
+
+The inline parsing is 71.6 % of the parse, and `parse_inline`, the loop over the bytes of a paragraph, 41.5 %. Its
+largest calls are not the inline syntax but the tree being built: the text runs cut at each delimiter
+(`handle_delim`) and each line ending (`handle_newline`), 9.8 % each, are mostly `add_node` (6.0 and 8.4 %), the
+node appended to the tree through the checked edits; libgfortran's `scan`, which finds the next special byte of a
+text run, is 7.5 %. The compaction after the inlines is 9.3 % and the one after the blocks 2.0 %. The block parsing
+(28.4 %) is the line loop, `incorporate_line`, split between opening blocks (`try_core_starts`, 8.4 %) and adding
+the text of paragraphs (`add_text`, 7.9 %), each closing the blocks a line ends.
+
 ## Rendering
 
 `render_html` walks the tree once (`walk_step`, the same iterator as [the walk](/reference/walk), events entering
@@ -328,8 +441,8 @@ by `put`:
 | docs | ifx | 200.9 | 27.4 | 87.9 | 80.6 | 4.9 | 0.0 | 0.1 | 99.93 % | 0.0590 | 3406 | 0 | 0.00 |
 
 The walk and the per-node code are 57-75 % of the rendering (ifx on the generated document: 50 %), the escaping
-22-48 %, the buffer 2-10 %; the copy of the result is under 1.5 %. An event costs 1500-2050 instructions with
-gfortran, 2900-3700 with nvfortran and ifx. The buffer never grows: its first
+22-48 %, the buffer 2-10 %; the copy of the result is under 1.5 %. An event costs 1504-2045 instructions with
+gfortran, 2918-3728 with nvfortran and ifx. The buffer never grows: its first
 capacity, twice the source, holds every HTML of the three corpora (1.11-1.18 bytes of HTML per input byte), so 0
 reallocations per MB of output on the three compilers. The hooks cost nothing here, no extension being registered
 ([Extensions](#extensions) measures them).
@@ -523,6 +636,44 @@ The 10 functions of the tree writer with the most exclusive instructions, genera
 
 :::
 
+#### The call tree
+
+The tree writer on the generated document, gfortran, drawn as the parse's call tree above (a procedure that calls
+one other with all its instructions shares its box: `write_markdown_character › write_markdown_document`):
+
+<figure class="baruch-figure wide">
+  <img class="baruch-day" :src="withBase('/infographics/perf-tree-write.svg')" alt="Icicle chart of the call tree of the tree writer on the generated document, gfortran: each row the calls of the row above, widths the inclusive instructions">
+  <img class="baruch-night" :src="withBase('/infographics/perf-tree-write-dark.svg')" alt="Icicle chart of the call tree of the tree writer on the generated document, gfortran: each row the calls of the row above, widths the inclusive instructions">
+</figure>
+
+| Depth | Procedure | Called from | Inclusive | Ir/B |
+|--:|---|---|--:|--:|
+| 2 | `write_markdown_document` | `write_markdown_character` | 100.0 % | 724.1 |
+| 3 | `enter_block` | `write_markdown_document` | 94.0 % | 680.6 |
+| 4 | `write_inline_lines` | `enter_block` | 78.9 % | 571.2 |
+| 5 | `inline_content` | `write_inline_lines` | 75.6 % | 547.5 |
+| 6 | `inline_pass` | `inline_content` | 71.7 % | 519.1 |
+| 7 | `enter_inline` | `inline_pass` | 38.7 % | 280.2 |
+| 8 | `escape_text` | `enter_inline` | 25.2 % | 182.7 |
+| 7 | `prepass` | `inline_pass` | 20.9 % | 151.4 |
+| 8 | `next_in_range` | `prepass` | 6.0 % | 43.3 |
+| 8 | `literal` | `prepass` | 3.1 % | 22.8 |
+| 7 | `leave_inline` | `inline_pass` | 9.6 % | 69.7 |
+| 8 | `finish_link` | `leave_inline` | 4.9 % | 35.6 |
+| 6 | `emphasis_reads_back` | `inline_content` | 3.1 % | 22.1 |
+| 5 | `emit_text` | `write_inline_lines` | 3.2 % | 22.9 |
+| 4 | `item_padding` | `enter_block` | 4.8 % | 35.0 |
+| 5 | `column` | `item_padding` | 3.9 % | 28.2 |
+| 3 | `build` | `write_markdown_document` | 4.5 % | 32.6 |
+
+The inline content of the paragraphs and headings is 75.6 % of the writer, and its pass over the inline nodes,
+`inline_pass`, 71.7 %: entering each inline node (`enter_inline`, 38.7 %, of which the escaping of texts,
+`escape_text`, 25.2 %), the pre-pass that chooses the emphasis delimiters of a block before it is written
+(`prepass`, 20.9 %) and leaving each node (`leave_inline`, 9.6 %: the links' destinations and titles,
+`finish_link`). The read-back checks of the emphasis (`emphasis_reads_back`) are 3.1 %. At the block level, the
+padding of list items (`item_padding`, 4.8 %, most of it `column`, which measures the line written so far) and the
+reference map rebuilt for the writer (`build`, 4.5 %) are the rest.
+
 ### The streaming writer
 
 The [streaming writer](/reference/stream) writes the driver's report (9.49 MB: 4602 headings, 27600 paragraphs, 23000
@@ -561,8 +712,8 @@ calls `output` only then, nvfortran and ifx also 55200 times with nothing to wri
 | ifx | file | 27365 | 75019 | 4786 | 67595 | 57428 | 2814 |
 | ifx | null | 27365 | 75019 | 4786 | 67595 | 57428 | 2814 |
 
-The table is 57-64 % of the instructions: 100000 rows at 29000 instructions each with gfortran (69000 with
-nvfortran, 57000 with ifx), each row's 4 cells escaped and joined; a paragraph costs 44000, a heading 15000. Each
+The table is 57-64 % of the instructions: 100000 rows at 29424 instructions each with gfortran (69203 with
+nvfortran, 57428 with ifx), each row's 4 cells escaped and joined; a paragraph costs 44293, a heading 15438. Each
 text goes through the tree writer's escaping (`escape_markdown`), whose own code is 19-29 % of the instructions, and
 the allocator is 29-36 %:
 
@@ -667,7 +818,7 @@ rendering's extra by the `write_html` calls:
 | docs | ifx | 259.5 | 263.6 | 1077.3 | 425.2 | 100.0 % | +4.65 % | +12.48 % |
 
 The dispatch costs about 195 instructions per `block_start` offered with gfortran (260-270 with ifx, 315-325 with
-nvfortran), 990-1270 per trigger byte (the text run is cut there and resumed after the hook declines), and 195 per
+nvfortran), 989-1268 per trigger byte (the text run is cut there and resumed after the hook declines), and 195 per
 rendered event with gfortran, 425 with ifx and 570 with nvfortran: a polymorphic call with its arguments, and the
 hook's assignment of its empty result. With no extension
 the loops run zero times; one extension that claims nothing adds 2-5 % to the parse and 9.5-19 % to the rendering.
@@ -1518,7 +1669,7 @@ Reading the experiments, by their instructions (exact) and by their times where 
   writer, ifx 1.059-1.073. Its counts are whole-run differences, which include the driver's loop around the stage:
   the reference counts 528.8 instructions per byte for gfortran's load and parse, against 528.6 inside the stage's
   procedure. In time, gfortran's tree writer ran 1.16 times faster and its streaming writer 1.14, ifx's load and parse 1.04; nvfortran, built without flags in this copy too, 0.997-1.027.
-- **08, one compaction**: 1.018 and 1.010. The compaction after the blocks is the smaller of the
-  two; the one after the inlines stays.
+- **08, one compaction**: 1.018 and 1.010. The compaction after the blocks is the small one (2.0 % of the parse in
+  [the call tree](#the-call-tree)); the one after the inlines (9.3 %) stays.
 - **09, together**: load and parse 1.615 and 1.625, rendering 1.278 and 1.159, tree writer 1.446 and 1.322,
   streaming writer 1.161 and 1.173. In time, gfortran's rendering ran 1.32 times faster and its tree writer 1.33 on the generated document, nvfortran's load and parse 1.31, rendering 1.29 and writer 1.29 on the docs corpus.

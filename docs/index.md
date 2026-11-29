@@ -148,6 +148,14 @@ public interface a client's own would use, registered in the options and enabled
 </figure>
 </div>
 
+## How fast
+
+<p class="baruch-lead">Each stage, the parse, the HTML, the Markdown written back and the streaming writer, is timed
+against cmark on the CommonMark specification, a 10 MB generated document and a corpus of real documentation pages
+(<a href="./reference/performance">Performance</a>), and broken down to the functions it runs on the three compilers,
+with what each bottleneck is worth when removed (<a href="./reference/performance-analysis">Performance
+analysis</a>).</p>
+
 ## Quick start
 
 <p class="baruch-lead">A Markdown text read into a document and written back as HTML, a fragment ready to embed in a

@@ -5,6 +5,7 @@
 # Usage: bash scripts/profile.sh --mode MODE --corpus CORPUS --stage STAGE [OPTIONS]
 #        bash scripts/profile.sh --cmark CMARK --corpus CORPUS --stage parse|render|write [--tool callgrind|dhat] [OPTIONS]
 #        bash scripts/profile.sh --match --corpus CORPUS --stage STAGE [--save] [--date DATE]
+#        bash scripts/profile.sh --all --mode MODE [--docs ROOT] [--no-build]
 #
 # Options
 #   --mode MODE      profile-gnu, profile-nvf or profile-intel: the fobos mode that builds the benchmark driver
@@ -15,7 +16,7 @@
 #                    is generated), or the path of a file (not with the stage stream, whose input is the driver's
 #                    report).
 #   --stage STAGE    load, parse, render, write, stream or all: what is collected (see below).
-#   --tool TOOL      callgrind (default), cachegrind, dhat, massif, nsys, vtune, phases or callers (see below).
+#   --tool TOOL      callgrind (default), cachegrind, dhat, massif, nsys, vtune, phases, callers or tree (see below).
 #   --repeat N       repetitions of the stage under a sampling profiler, nsys or vtune (default 10).
 #   --sink SINK      stream: write the report into its file (file, default) or into /dev/null (null: the summary's
 #                    corpus is report+null).
@@ -23,7 +24,8 @@
 #   --docs ROOT      make the docs corpus from ROOT/*/docs, as scripts/bench.sh --docs does.
 #   --exclude NAME   leave the repository ROOT/NAME out of the docs corpus (repeatable).
 #   --top K          functions listed before "other" in the summary (default 40).
-#   --depth D        phases: the chain of callers kept for each function (callgrind --separate-callers, default 40).
+#   --depth D        phases, tree: the chain of callers kept for each function (callgrind --separate-callers, default
+#                    40).
 #   --save           also store the summary as scripts/bench/profiles/DATE-COMPILER-CORPUS-STAGE[-TOOL].tsv (DATE-2,
 #                    DATE-3... when the name is taken: a summary is never overwritten).
 #   --date DATE      the date in the name of a saved summary (default today: a sweep crossing midnight keeps one).
@@ -36,6 +38,13 @@
 #   --match          no run: match the procedures of the stage built by the three compilers (summarise.py --tool
 #                    match on the raw outputs of --tool callers of profile-gnu, profile-nvf and profile-intel, run
 #                    before), into build/profile/summaries/match-CORPUS-STAGE.tsv (saved as DATE-match-...).
+#   --all            the documented sweep (plan szaghi/BARUCH#5, G3): callgrind on every stage (load, parse, render,
+#                    write) of spec, generated and docs, and the streaming writer, with --mode, four runs at a time;
+#                    each total compared with the committed summary it reproduces (scripts/bench/profiles/, the latest
+#                    DATE-COMPILER-CORPUS-STAGE.tsv): `same`, `DIFFERS` (exit 1), or `other corpus` when the input's
+#                    SHA-256 is not the summary's (the docs corpus is made from repositories that change: the
+#                    committed summaries read build/bench/corpus/docs.md of sha256 5d648f0c). With --save, each
+#                    summary is also saved (as --save does), and compared with the one saved before it.
 #   -h, --help       this text.
 #
 # The driver runs the stage once (--stage STAGE --repeat 1, after the stage's untimed setup) under valgrind. Each
@@ -65,6 +74,9 @@
 #               callers taking its instructions; with the groups (validation, accessors, the compiler's runtime, libc,
 #               the allocator, the copies: exclusive instructions, whatever the phase) and the counts of calls the
 #               stage names (the output buffer's reallocations). Exact, like callgrind.
+#   tree        the run of phases (callgrind --separate-callers=D): the stage's call tree from its procedure, the
+#               nodes of at least 0.5 % of the stage to 12 levels, each with its inclusive instructions (exact): the
+#               data of the icicle charts of the performance analysis.
 #   callers     callgrind's call graph: each function of the compiled code (the library, its dependencies, the
 #               driver) with the inclusive instructions of the runtime and libc functions it calls, and its calls of
 #               the allocation and copy entry points (the runtime map below): who pays for the allocator and the
@@ -85,6 +97,7 @@ die() { printf 'profile.sh: %s\n' "$1" >&2; exit 2; }
 mode=''
 cmark=''
 match=0
+all=0
 corpus=''
 stage=''
 tool=callgrind
@@ -116,10 +129,70 @@ while [[ $# -gt 0 ]]; do
     --no-build ) build=0; shift ;;
     --cmark ) [[ $# -ge 2 && -x "$2" ]] || die '--cmark needs the cmark executable'; cmark=$2; shift 2 ;;
     --match ) match=1; shift ;;
+    --all ) all=1; shift ;;
     -h | --help ) usage; exit 0 ;;
     * ) die "unknown argument $1 (--help)" ;;
   esac
 done
+if [[ $all -eq 1 ]]; then
+  # the documented sweep: every stage of every corpus with one mode, totals against the committed summaries
+  [[ -n "$mode" && -z "$stage" && -z "$corpus" ]] || die '--all takes --mode and no --stage or --corpus'
+  case "$mode" in profile-gnu ) compiler=gfortran ;; profile-nvf ) compiler=nvfortran ;; profile-intel ) compiler=ifx ;;
+                  * ) die "unknown mode $mode" ;; esac
+  if [[ $build -eq 1 ]]; then
+    log=$(fobis build --mode "$mode" 2>&1) || { printf '%s\n' "$log" >&2; die "the driver does not build with --mode $mode"; }
+  fi
+  # the corpora once, before the parallel runs (docs: --docs ROOT, or the corpus already in build/bench/corpus)
+  source scripts/bench/corpora.sh
+  make_corpora build/bench/corpus "$docs" "${excludes[@]}" > /dev/null || die 'the corpora cannot be made'
+  [[ -s build/bench/corpus/docs.md ]] || die 'no docs corpus: --docs ROOT, or build/bench/corpus/docs.md'
+  mkdir -p build/profile/all || die 'cannot create build/profile/all'
+  runs=()
+  for c in spec generated docs; do for s in load parse render write; do runs+=("$c $s"); done; done
+  runs+=("- stream")
+  status=0
+  for ((i = 0; i < ${#runs[@]}; i += 4)); do
+    pids=()
+    for r in "${runs[@]:i:4}"; do
+      read -r c s <<< "$r"
+      args=(--mode "$mode" --stage "$s" --no-build)
+      [[ "$c" == - ]] || args+=(--corpus "$c")
+      [[ $save -eq 1 ]] && args+=(--save --date "$day")
+      bash "${BASH_SOURCE[0]}" "${args[@]}" > "build/profile/all/$mode-$c-$s.log" 2>&1 &
+      pids+=($!)
+    done
+    for p in "${pids[@]}"; do wait "$p" || status=1; done
+  done
+  printf '%-10s %-6s %15s %15s  %s\n' corpus stage collected committed result
+  for r in "${runs[@]}"; do
+    read -r c s <<< "$r"
+    name=$c; [[ "$c" == - ]] && name=report
+    got=$(awk '$1 == "total" { print $6 }' "build/profile/all/$mode-$c-$s.log")
+    sum=$(python3 -I - "$compiler" "$name" "$s" <<'PY'
+import re, sys
+from pathlib import Path
+compiler, corpus, stage = sys.argv[1:]
+rx = re.compile(rf'^(\d{{4}}-\d{{2}}-\d{{2}})-{re.escape(compiler)}-{re.escape(corpus)}-{stage}(?:-(\d+))?\.tsv$')
+found = sorted((m.group(1), int(m.group(2) or 1), p) for p in Path('scripts/bench/profiles').glob('*.tsv')
+               if (m := rx.match(p.name)))
+print(found[-1][2] if found else '')
+PY
+)
+    if [[ -z "$got" ]]; then result='FAILED (see build/profile/all/)'; status=1; committed='-'
+    elif [[ -z "$sum" ]]; then result='no committed summary'; committed='-'; status=1
+    else
+      committed=$(sed -n 's/^# total: \([0-9]*\) .*/\1/p' "$sum")
+      want=$(sed -n 's/^# corpus: .*sha256 \([0-9a-f]*\).*/\1/p' "$sum")
+      file=build/bench/corpus/$name.md; [[ "$name" == report ]] && file=build/profile/out/$mode-report.md
+      have=$(sha256sum "$file" | cut -c1-16)
+      if [[ "$have" != "$want" ]]; then result="other corpus ($have, summary $want)"
+      elif [[ "$got" == "$committed" ]]; then result="same ($(basename "$sum"))"
+      else result="DIFFERS ($(basename "$sum"))"; status=1; fi
+    fi
+    printf '%-10s %-6s %15s %15s  %s\n' "$name" "$s" "${got:--}" "$committed" "$result"
+  done
+  exit $status
+fi
 [[ -n "$stage" ]] || die '--stage is required (--help)'
 [[ -n "$mode" || -n "$cmark" || $match -eq 1 ]] || die '--mode, --cmark or --match is required (--help)'
 if [[ -n "$cmark" ]]; then
@@ -143,8 +216,8 @@ case "$mode" in
   * ) die "unknown mode $mode (profile-gnu, profile-nvf, profile-intel)" ;;
 esac
 case "$tool" in
-  callgrind | cachegrind | dhat | massif | nsys | vtune | phases | callers ) ;;
-  * ) die "unknown tool $tool (callgrind, cachegrind, dhat, massif, nsys, vtune, phases, callers)" ;;
+  callgrind | cachegrind | dhat | massif | nsys | vtune | phases | callers | tree ) ;;
+  * ) die "unknown tool $tool (callgrind, cachegrind, dhat, massif, nsys, vtune, phases, callers, tree)" ;;
 esac
 
 # the procedure of each stage, by compiler: gfortran __MODULE_MOD_PROC, nvfortran MODULE_PROC_, ifx MODULE_MP_PROC_
@@ -172,7 +245,7 @@ if [[ "$compiler" == cmark ]]; then
     write ) toggle=cmark_render_commonmark ;;
   esac
 fi
-[[ "$tool" != phases || "$stage" != all ]] || die 'the tool phases needs a stage (not all)'
+[[ ( "$tool" != phases && "$tool" != tree ) || "$stage" != all ]] || die "the tool $tool needs a stage (not all)"
 
 # the phases of a stage (--tool phases): LABEL=REGEX of the root procedures, by compiler through `symbol`
 alt() { # alt MODULE PROCEDURE... : the symbols of the procedures, as one alternation
@@ -398,11 +471,12 @@ failed() { tail -5 "$1" >&2; printf 'profile.sh: the run failed (%s)\n' "$1" >&2
 extra=()  # summarise.py options of the tool
 rm -f "$out/$stem.stdout"  # the driver's line of this run only (the sampling tools leave it in their log)
 case "$tool" in
-  callgrind | cachegrind | phases | callers )
+  callgrind | cachegrind | phases | callers | tree )
     vg=(--tool=callgrind)
     [[ "$tool" == callers ]] && extra=(--entry "alloc=$alloc_rx" --entry "copy=$copy_rx")
     [[ "$tool" == cachegrind ]] && vg+=(--cache-sim=yes --branch-sim=yes)
     if [[ "$tool" == phases ]]; then vg+=("--separate-callers=$depth"); mapfile -t extra < <(phases_of); extra+=(--depth "$depth"); fi
+    [[ "$tool" == tree ]] && { vg+=("--separate-callers=$depth"); extra=(--depth "$depth" --root "$toggle"); }
     if [[ -n "$toggle" && "$compiler" != cmark ]]; then
       # the stage's procedure runs once: its counters are zeroed when it is entered and dumped when it returns, so that
       # the dump holds its instructions and its calls alone (a --toggle-collect restricts the instructions, but the

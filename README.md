@@ -36,7 +36,7 @@
 </tr>
 <tr>
 <td><b>📝 Reports while the run runs</b><br><sub>The streaming writer emits Markdown block by block as a program produces it, with no tree in memory, and flushes after each block: the report of a run that dies is a document of the blocks written so far. <a href="https://szaghi.github.io/BARUCH/reference/stream">Streaming writer</a> · <a href="https://szaghi.github.io/BARUCH/manual/tutorial/06-report">A run report</a></sub></td>
-<td><b>🧰 Pure Fortran, three compilers</b><br><sub>Fortran 2018 and nothing else; gfortran 16.2, nvfortran 26.9 and ifx 2026.2, tested on every push, and in debug builds with every runtime check on. Errors come back as <code>stat</code> and <code>errmsg</code>, never as a stop; no module state. 1134 Markdown pages of real documentation round-trip with every extension on. Built with FoBiS or fpm. <a href="https://szaghi.github.io/BARUCH/guide/installation">Installation</a></sub></td>
+<td><b>🧰 Pure Fortran, three compilers</b><br><sub>Fortran 2018 and nothing else; gfortran 16.2, nvfortran 26.9 and ifx 2026.2, tested on every push, and in debug builds with every runtime check on. Errors come back as <code>stat</code> and <code>errmsg</code>, never as a stop; no module state. 1134 Markdown pages of real documentation round-trip with every extension on. Built with FoBiS or fpm. Its speed against cmark, and where every instruction of each stage goes on the three compilers, is measured. <a href="https://szaghi.github.io/BARUCH/guide/installation">Installation</a> · <a href="https://szaghi.github.io/BARUCH/reference/performance">Performance</a> · <a href="https://szaghi.github.io/BARUCH/reference/performance-analysis">Performance analysis</a></sub></td>
 </tr>
 </table>
 </div>
