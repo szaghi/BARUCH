@@ -1,0 +1,51 @@
+# mode: profile-gnu (GNU Fortran (GCC) 16.2.0)
+# corpus: generated, 10009780 bytes, sha256 903bb3011adc2f5f
+# stage: render (inside __baruch_options_MOD_render_html_character)
+# extensions: none
+# runtime: /opt/gcc/bin/16.2.0/lib64/libgfortran.so.5
+# profiler: valgrind-3.22.0
+# driver: stage render bytes 10009780 repeat 1 best  2.54138E+00 total  2.54138E+00 lines 230294 nodes 662040 texts 292550 text 6628509 output 11509814
+# tool: callgrind, event Ir, top 40 functions by exclusive Ir
+# total: 603693161 Ir collected, 60.31 per input byte (10009780 bytes)
+function	object	exclusive	inclusive	calls	exclusive/byte	inclusive/byte	calls/byte
+__baruch_html_MOD_put_escaped	baruch_bench	81432012	101008602	346535	8.135	10.09	0.03462
+__baruch_walk_MOD_walk_step	baruch_bench	70277249	130322902	877337	7.021	13.02	0.08765
+_int_free	libc.so.6	54236401	54236502	1004378	5.418	5.418	0.1003
+__baruch_html_MOD_render_tree	baruch_bench	50110782	602423620	1	5.006	60.18	9.99e-08
+malloc	libc.so.6	44120180	44122931	1004380	4.408	4.408	0.1003
+__baruch_html_MOD_render_core	baruch_bench	43776083	413247195	871304	4.373	41.28	0.08705
+__baruch_html_MOD_put	baruch_bench	40926270	54924990	974435	4.089	5.487	0.09735
+free	libc.so.6	31135723	85372117	1004378	3.111	8.529	0.1003
+go_to.1	baruch_bench	30039903	38945034	861953	3.001	3.891	0.08611
+__baruch_html_MOD_escape_href	baruch_bench	29067760	30925000	41272	2.904	3.089	0.004123
+__memcpy_avx_unaligned_erms	libc.so.6	28994106	28994106	1999960	2.897	2.897	0.1998
+__baruch_document_MOD_get_string	baruch_bench	23291485	47758903	430806	2.327	4.771	0.04304
+__baruch_document_MOD_literal_trusted	baruch_bench	18976260	99562666	316271	1.896	9.947	0.0316
+__baruch_document_MOD_node_kind_trusted	baruch_bench	16205211	16205211	1800579	1.619	1.619	0.1799
+__baruch_document_MOD_is_node	baruch_bench	11405381	11405381	877337	1.139	1.139	0.08765
+__baruch_document_MOD_next_sibling_trusted	baruch_bench	5958351	5958351	662039	0.5953	0.5953	0.06614
+__baruch_document_MOD_root	baruch_bench	5264028	5264028	877338	0.5259	0.5259	0.08765
+__baruch_document_MOD_title_trusted	baruch_bench	4041632	21300372	70704	0.4038	2.128	0.007063
+__baruch_document_MOD_parent_trusted	baruch_bench	3224313	3224313	358257	0.3221	0.3221	0.03579
+_gfortran_concat_string	libgfortran.so.5.0.0	2450474	5353521	94249	0.2448	0.5348	0.009416
+__baruch_document_MOD_destination_trusted	baruch_bench	2393776	12813884	41272	0.2391	1.28	0.004123
+__baruch_document_MOD_first_child_trusted	baruch_bench	1937664	1937664	215296	0.1936	0.1936	0.02151
+__baruch_kinds_nodes_MOD_is_core_block_kind	baruch_bench	1147554	1147554	191259	0.1146	0.1146	0.01911
+__baruch_document_MOD_list_tight_trusted	baruch_bench	964002	964002	56706	0.09631	0.09631	0.005665
+__baruch_html_MOD_cr	baruch_bench	641282	641282	64662	0.06407	0.06407	0.00646
+__baruch_document_MOD_list_type_trusted	baruch_bench	464790	464790	30986	0.04643	0.04643	0.003096
+0x00000000048668d0	???	376996	2903047	188498	0.03766	0.29	0.01883
+_gfortran_string_scan	libgfortran.so.5.0.0	316692	316692	1404	0.03164	0.03164	0.0001403
+__baruch_html_MOD_code_block	baruch_bench	255672	8160792	2559	0.02554	0.8153	0.0002556
+__baruch_document_MOD_info_trusted	baruch_bench	146610	726141	2559	0.01465	0.07254	0.0002556
+__baruch_document_MOD_heading_level_trusted	baruch_bench	70230	70230	4682	0.007016	0.007016	0.0004677
+__baruch_document_MOD_list_start_trusted	baruch_bench	41295	41295	2753	0.004125	0.004125	0.000275
+_int_malloc	libc.so.6	2091	2751	2	0.0002089	0.0002748	1.998e-07
+malloc_consolidate	libc.so.6	204	246	1	2.038e-05	2.458e-05	9.99e-08
+__baruch_options_MOD_render_html_character	baruch_bench	112	603693161	1	1.119e-05	60.31	9.99e-08
+__baruch_html_MOD_render_html_document	baruch_bench	110	603692604	1	1.099e-05	60.31	9.99e-08
+_int_free_merge_chunk	libc.so.6	65	101	1	6.494e-06	1.009e-05	9.99e-08
+sysmalloc_mmap.isra.0	libc.so.6	63	110	1	6.294e-06	1.099e-05	9.99e-08
+mmap	libc.so.6	52	52	2	5.195e-06	5.195e-06	1.998e-07
+sysmalloc_mmap_fallback.constprop.0	libc.so.6	52	99	1	5.195e-06	9.89e-06	9.99e-08
+other (11 functions)	-	245	-	14	2.448e-05	-	1.399e-06

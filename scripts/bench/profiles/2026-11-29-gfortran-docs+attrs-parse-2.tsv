@@ -1,0 +1,51 @@
+# mode: profile-gnu (GNU Fortran (GCC) 16.2.0)
+# corpus: docs+attrs, 6330965 bytes, sha256 5d648f0c4f0aa7dc
+# stage: parse (inside __baruch_options_MOD_parse)
+# extensions: attrs
+# runtime: /opt/gcc/bin/16.2.0/lib64/libgfortran.so.5
+# profiler: valgrind-3.22.0
+# driver: stage parse bytes 6330965 repeat 1 best  5.95731E+00 total  5.95731E+00 lines 111958 nodes 315475 texts 149993 text 4321134 output 0
+# tool: callgrind, event Ir, top 40 functions by exclusive Ir
+# total: 1698951415 Ir collected, 268.4 per input byte (6330965 bytes)
+function	object	exclusive	inclusive	calls	exclusive/byte	inclusive/byte	calls/byte
+__baruch_document_MOD_compact	baruch_bench	387957600	429295148	2	61.28	67.81	3.159e-07
+__baruch_document_MOD_node_ok	baruch_bench	106665690	123699463	2962310	16.85	19.54	0.4679
+_gfortran_string_index	libgfortran.so.5.0.0	96382373	96382373	220749	15.22	15.22	0.03487
+_int_free	libc.so.6	47080034	50294752	846765	7.436	7.944	0.1337
+__baruch_inlines_MOD_parse_inline	baruch_bench	46008337	473604341	339077	7.267	74.81	0.05356
+__baruch_document_MOD_node_kind	baruch_bench	44854369	89708738	1094009	7.085	14.17	0.1728
+__memcpy_avx_unaligned_erms	libc.so.6	40049899	40049899	1842354	6.326	6.326	0.291
+malloc	libc.so.6	34089428	36578734	782713	5.385	5.778	0.1236
+__baruch_document_MOD_clear_node	baruch_bench	33590326	44060038	436238	5.306	6.959	0.06891
+copy_string.1.isra.0	baruch_bench	32983484	39785397	1891453	5.21	6.284	0.2988
+__baruch_blocks_MOD_incorporate_line	baruch_bench	30936765	311299524	111958	4.887	49.17	0.01768
+__baruch_document_MOD_link_ok	baruch_bench	30203944	62449475	377269	4.771	9.864	0.05959
+__baruch_ext_attrs_MOD_attrs_post_process	baruch_bench	28697590	247204180	1	4.533	39.05	1.58e-07
+__baruch_document_MOD_new_node	baruch_bench	28605585	79503016	375855	4.518	12.56	0.05937
+__baruch_blocks_MOD_try_extension_starts	baruch_bench	27531838	28634098	201743	4.349	4.523	0.03187
+__baruch_inlines_MOD_flush_text.part.0	baruch_bench	26757152	151359146	138078	4.226	23.91	0.02181
+__baruch_document_MOD_append_child	baruch_bench	26554142	101091284	374002	4.194	15.97	0.05908
+__baruch_inlines_MOD_add_node	baruch_bench	25463531	109988426	144487	4.022	17.37	0.02282
+__baruch_document_MOD_set_span	baruch_bench	24877252	41682287	401246	3.929	6.584	0.06338
+free	libc.so.6	24264144	67404636	782714	3.833	10.65	0.1236
+__baruch_document_MOD_put_string	baruch_bench	22017754	31388815	295623	3.478	4.958	0.04669
+__baruch_blocks_state_MOD_find_nonspace	baruch_bench	21037114	25395850	337984	3.323	4.011	0.05339
+__baruch_document_MOD_set_literal	baruch_bench	20141208	94720788	279739	3.181	14.96	0.04419
+__baruch_document_MOD_kind_ok.constprop.0	baruch_bench	20041039	32686165	301193	3.166	5.163	0.04757
+__baruch_blocks_MOD_try_core_starts	baruch_bench	19107087	84460427	110226	3.018	13.34	0.01741
+__baruch_status_MOD_status_ok	baruch_bench	18884152	19471312	3343151	2.983	3.076	0.5281
+_gfortran_string_len_trim	libgfortran.so.5.0.0	16969485	16969485	1393876	2.68	2.68	0.2202
+__baruch_document_MOD_detach	baruch_bench	15756851	15756851	434383	2.489	2.489	0.06861
+__baruch_blocks_MOD_add_text	baruch_bench	14747387	122188051	109544	2.329	19.3	0.0173
+__baruch_document_MOD_store_string	baruch_bench	14510100	45598477	290202	2.292	7.202	0.04584
+__memset_avx2_unaligned_erms	libc.so.6	13569391	13569391	888337	2.143	2.143	0.1403
+__baruch_inlines_MOD_parse_block	baruch_bench	13097121	688812239	29261	2.069	108.8	0.004622
+realloc	libc.so.6	12229677	32575699	169542	1.932	5.145	0.02678
+__baruch_inlines_MOD_map_lines	baruch_bench	12087288	90043774	29261	1.909	14.22	0.004622
+__baruch_document_MOD_get_string	baruch_bench	11028232	24678909	200515	1.742	3.898	0.03167
+__baruch_inlines_MOD_handle_backticks	baruch_bench	10314646	205241689	59159	1.629	32.42	0.009344
+__baruch_document_MOD_node_kind_trusted	baruch_bench	10099143	10099143	1122127	1.595	1.595	0.1772
+__baruch_document_MOD_is_node	baruch_bench	10044632	10044632	772664	1.587	1.587	0.122
+__baruch_document_MOD_literal	baruch_bench	9903390	47355817	101055	1.564	7.48	0.01596
+__baruch_document_MOD_line_first_trusted	baruch_bench	9857696	9857696	616106	1.557	1.557	0.09732
+other (211 functions)	-	259954539	-	6348354	41.06	-	1.003

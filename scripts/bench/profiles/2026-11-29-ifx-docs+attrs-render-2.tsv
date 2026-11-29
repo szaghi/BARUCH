@@ -1,0 +1,51 @@
+# mode: profile-intel (ifx (IFX) 2026.2.0 20261001)
+# corpus: docs+attrs, 6330965 bytes, sha256 5d648f0c4f0aa7dc
+# stage: render (inside baruch_options_MP_render_html_character_)
+# extensions: attrs
+# runtime: /opt/intel/oneapi/compiler/2026.2/lib/libimf.so
+# profiler: valgrind-3.22.0
+# driver: stage render bytes 6330965 repeat 1 best  3.41320E+00 total  3.41320E+00 lines 111958 nodes 315475 texts 149993 text 4321134 output 7476015
+# tool: callgrind, event Ir, top 40 functions by exclusive Ir
+# total: 896628672 Ir collected, 141.6 per input byte (6330965 bytes)
+function	object	exclusive	inclusive	calls	exclusive/byte	inclusive/byte	calls/byte
+for_allocate_handle	baruch_bench	61599819	136630563	892751	9.73	21.58	0.141
+baruch_document_MP_node_ok_	baruch_bench	60168564	91924195	1671349	9.504	14.52	0.264
+baruch_ext_attrs_MP_attrs_write_html_	baruch_bench	50571975	419387657	378780	7.988	66.24	0.05983
+_int_free	libc.so.6	48217249	48229958	892933	7.616	7.618	0.141
+baruch_html_MP_put_escaped_	baruch_bench	44821738	65079741	212012	7.08	10.28	0.03349
+baruch_document_MP_node_kind_	baruch_bench	43532572	108243152	1176556	6.876	17.1	0.1858
+malloc	libc.so.6	40181883	40221645	892933	6.347	6.353	0.141
+baruch_walk_MP_walk_step_	baruch_bench	38970047	84377205	378948	6.155	13.33	0.05986
+baruch_ext_attrs_MP_in_marked_image_	baruch_bench	35665507	100684313	286744	5.634	15.9	0.04529
+baruch_ext_attrs_MP_marked_	baruch_bench	34013232	93440690	373366	5.373	14.76	0.05897
+for_deallocate_handle	baruch_bench	33924500	124996486	892750	5.359	19.74	0.141
+baruch_status_MP_status_ok_	baruch_bench	31755674	31755830	1671350	5.016	5.016	0.264
+baruch_html_MP_render_tree_	baruch_bench	31591987	895801871	1	4.99	141.5	1.58e-07
+baruch_html_MP_render_core_	baruch_bench	30709259	356959471	367630	4.851	56.38	0.05807
+baruch_document_MP_literal_trusted_	baruch_bench	29804996	159794798	212869	4.708	25.24	0.03362
+free	libc.so.6	27680892	75910706	892932	4.372	11.99	0.141
+baruch_html_MP_put_	baruch_bench	25406402	43537976	518498	4.013	6.877	0.0819
+_mm_malloc	baruch_bench	24997028	65210483	892751	3.948	10.3	0.141
+for_cpystr	baruch_bench	21853398	36256102	1001747	3.452	5.727	0.1582
+unset_signal_ops	baruch_bench	19644515	19644515	1785865	3.103	3.103	0.2821
+baruch_walk_MP_default_class_	baruch_bench	16246127	16876656	372599	2.566	2.666	0.05885
+baruch_document_MP_get_string_	baruch_bench	15457695	60771660	237669	2.442	9.599	0.03754
+baruch_walkwalk_step_MP_go_to_	baruch_bench	15349648	36120128	372599	2.425	5.705	0.05885
+__memcpy_avx_unaligned_erms	libc.so.6	14429859	14429859	910236	2.279	2.279	0.1438
+baruch_document_MP_parent_	baruch_bench	11468853	28517148	309969	1.812	4.504	0.04896
+baruch_document_MP_kind_is_inline_	baruch_bench	10718829	14806425	681266	1.693	2.339	0.1076
+for_dealloc_allocatable_handle	baruch_bench	10279400	82246646	513970	1.624	12.99	0.08118
+baruch_html_MP_escape_href_	baruch_bench	8027430	9755206	8638	1.268	1.541	0.001364
+baruch_document_MP_node_kind_trusted_	baruch_bench	7570720	7570720	757072	1.196	1.196	0.1196
+_mm_free	baruch_bench	5356500	81251736	892750	0.8461	12.83	0.141
+baruch_document_MP_is_node_	baruch_bench	4926324	4926324	378948	0.7781	0.7781	0.05986
+for_concat	baruch_bench	4719180	6618121	31772	0.7454	1.045	0.005019
+baruch_kinds_nodes_MP_is_core_inline_kind_	baruch_bench	4087596	4087596	681266	0.6457	0.6457	0.1076
+baruch_document_MP_next_sibling_	baruch_bench	3511374	8730984	94902	0.5546	1.379	0.01499
+baruch_html_MP_escape_html_	baruch_bench	3287806	3916206	3142	0.5193	0.6186	0.0004963
+baruch_document_MP_attributes_number_	baruch_bench	3183162	7460347	77767	0.5028	1.178	0.01228
+baruch_document_MP_next_sibling_trusted_	baruch_bench	3154740	3154740	315474	0.4983	0.4983	0.04983
+for_alloc_allocatable_handle	baruch_bench	2678253	139308816	892751	0.423	22	0.141
+baruch_document_MP_root_	baruch_bench	2289936	2289936	381656	0.3617	0.3617	0.06028
+baruch_document_MP_parent_trusted_	baruch_bench	1788940	1788940	178894	0.2826	0.2826	0.02826
+other (80 functions)	-	12985063	-	474491	2.051	-	0.07495

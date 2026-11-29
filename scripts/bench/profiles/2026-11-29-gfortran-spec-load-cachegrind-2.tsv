@@ -1,0 +1,51 @@
+# mode: profile-gnu (GNU Fortran (GCC) 16.2.0)
+# corpus: spec, 205025 bytes, sha256 257c41ad946f7a14
+# stage: load (inside __baruch_document_MOD_load_character)
+# extensions: none
+# runtime: /opt/gcc/bin/16.2.0/lib64/libgfortran.so.5
+# profiler: valgrind-3.22.0
+# driver: stage load bytes 205025 repeat 1 best  1.26550E-01 total  1.26550E-01 lines 9756
+# tool: cachegrind (callgrind --cache-sim=yes --branch-sim=yes), top 40 functions by exclusive Ir
+# total: 7225752 Ir, 2961245 data references, 46487 D1 misses (1.57 %), 17434 LL misses (0.171 % of all references), 2671357 branches, 36732 mispredicted (1.38 %); per input byte (205025 bytes): 35.24 Ir, 0.2267 D1 misses, 0.08503 LL misses, 0.1792 mispredicted
+function	object	Ir	data refs	D1 misses	LL misses	branches	mispredicted	D1 miss %	LL miss %	mispredict %	D1 misses/byte
+__baruch_input_MOD_index_lines	baruch_bench	3617284	468629	7636	1235	994767	35729	1.63	0.0302	3.59	0.03724
+_gfortran_string_index	libgfortran.so.5.0.0	2460318	410051	3204	3	615079	10	0.781	0.000105	0.00163	0.01563
+__memcpy_avx_unaligned_erms	libc.so.6	1025093	2049906	32056	16019	1024973	47	1.56	0.521	0.00459	0.1564
+__stringifor_utf8_MOD_utf8_first_error	baruch_bench	105936	27628	3205	15	33109	672	11.6	0.0112	2.03	0.01563
+__stringifor_utf8_MOD_utf8_subpart_len	baruch_bench	7475	1213	3	7	1918	69	0.247	0.0806	3.6	1.463e-05
+_int_malloc	libc.so.6	3343	922	71	19	496	41	7.7	0.445	8.27	0.0003463
+malloc	libc.so.6	1314	498	30	0	263	34	6.02	0	12.9	0.0001463
+do_lookup_x	ld-linux-x86-64.so.2	1037	492	64	2	168	7	13	0.131	4.17	0.0003122
+_dl_lookup_symbol_x	ld-linux-x86-64.so.2	513	187	15	0	70	4	8.02	0	5.71	7.316e-05
+__baruch_document_MOD_allocate_pools	baruch_bench	362	230	7	41	56	4	3.04	6.93	7.14	3.414e-05
+_dl_fixup	ld-linux-x86-64.so.2	309	148	37	3	41	8	25	0.656	19.5	0.0001805
+strcmp	ld-linux-x86-64.so.2	302	56	7	1	36	10	12.5	0.279	27.8	3.414e-05
+check_match	ld-linux-x86-64.so.2	258	114	14	3	32	3	12.3	0.806	9.38	6.828e-05
+_int_free	libc.so.6	205	84	6	1	33	3	7.14	0.346	9.09	2.926e-05
+free	libc.so.6	196	100	18	0	26	5	18	0	19.2	8.779e-05
+__baruch_input_MOD_sanitize	baruch_bench	189	94	18	19	37	11	19.1	6.71	29.7	8.779e-05
+sysmalloc_mmap.isra.0	libc.so.6	124	43	2	2	21	3	4.65	1.2	14.3	9.755e-06
+_dl_runtime_resolve_xsave	ld-linux-x86-64.so.2	123	294	22	0	3	3	7.48	0	100	0.0001073
+__baruch_document_MOD_set_source	baruch_bench	114	57	14	9	15	4	24.6	5.26	26.7	6.828e-05
+_gfortran_compare_string	libgfortran.so.5.0.0	114	31	1	2	17	3	3.23	1.38	17.6	4.877e-06
+alloc_perturb	libc.so.6	92	46	0	0	23	2	0	0	8.7	0
+realloc	libc.so.6	83	23	0	0	18	6	0	0	33.3	0
+__baruch_document_MOD_clear_node	baruch_bench	81	52	5	11	5	2	9.62	8.27	40	2.439e-05
+_gfortran_select_string	libgfortran.so.5.0.0	72	28	3	0	7	2	10.7	0	28.6	1.463e-05
+__baruch_document_MOD_destroy_tree	baruch_bench	71	30	20	11	19	17	66.7	10.9	89.5	9.755e-05
+_int_free_merge_chunk	libc.so.6	70	30	3	6	12	4	10	6	33.3	1.463e-05
+munmap_chunk	libc.so.6	60	20	4	0	8	0	20	0	0	1.951e-05
+sbrk	libc.so.6	60	26	7	0	12	3	26.9	0	25	3.414e-05
+_int_realloc	libc.so.6	58	18	0	0	8	1	0	0	12.5	0
+__baruch_document_MOD_initialize	baruch_bench	52	21	1	5	4	2	4.76	6.85	50	4.877e-06
+mmap	libc.so.6	52	14	1	0	8	0	7.14	0	0	4.877e-06
+__set_vma_name	libc.so.6	42	28	1	0	4	0	3.57	0	0	4.877e-06
+__stringifor_string_t_MOD_to_valid_utf8	baruch_bench	42	19	6	5	5	3	31.6	8.2	60	2.926e-05
+_int_free_maybe_consolidate	libc.so.6	36	21	1	4	5	3	4.76	7.02	60	4.877e-06
+__memcmp_avx2_movbe	libc.so.6	35	5	0	0	10	6	0	0	60	0
+__baruch_document_MOD_load_character	baruch_bench	31	14	2	3	3	1	14.3	6.67	33.3	9.755e-06
+__stringifor_encodings_MOD_bom_encoding	baruch_bench	30	14	0	3	7	2	0	6.82	28.6	0
+__baruch_status_MOD_status_ok	baruch_bench	28	15	1	3	6	2	6.67	6.98	33.3	4.877e-06
+__memset_avx2_unaligned_erms	libc.so.6	24	6	0	0	5	3	0	0	60	0
+memset	libc.so.6	24	4	1	0	6	0	25	0	0	4.877e-06
+other (6 functions)	-	100	34	1	2	22	3	2.94	1.49	13.6	4.877e-06

@@ -1,0 +1,51 @@
+# mode: profile-nvf (nvfortran 26.9-0 64-bit target on x86-64 Linux -tp alderlake )
+# corpus: docs+fence_title, 6330965 bytes, sha256 5d648f0c4f0aa7dc
+# stage: parse (inside baruch_options_parse_)
+# extensions: fence_title
+# runtime: /opt/nvidia/hpc_sdk/Linux_x86_64/26.9/compilers/lib/libnvf.so
+# profiler: valgrind-3.22.0
+# driver: stage parse bytes 6330965 repeat 1 best  1.13688E+01 total  1.13688E+01 lines 111958 nodes 313202 texts 150427 text 4346165 output 0
+# tool: callgrind, event Ir, top 40 functions by exclusive Ir
+# total: 2014579261 Ir collected, 318.2 per input byte (6330965 bytes)
+function	object	exclusive	inclusive	calls	exclusive/byte	inclusive/byte	calls/byte
+pgf90_str_copy_klen	libnvf.so	281339985	338832020	1272286	44.44	53.52	0.201
+baruch_document_compact_	baruch_bench	111179883	194179554	1	17.56	30.67	1.58e-07
+pgf90_alloc04a_i8	libnvf.so	104224470	158893612	847786	16.46	25.1	0.1339
+pgf90_str_index_klen	libnvf.so	101052614	101052614	207205	15.96	15.96	0.03273
+baruch_document_node_ok_	baruch_bench	92011890	139583688	1916910	14.53	22.05	0.3028
+__builtin_va_gparg1	libnvc.so	57492035	57492035	2395520	9.081	9.081	0.3784
+baruch_inlines_parse_inline_	baruch_bench	53944460	796876901	339077	8.521	125.9	0.05356
+baruch_status_status_ok_	baruch_bench	50023650	50031966	2290065	7.901	7.903	0.3617
+_int_free	libc.so.6	47854274	48246077	886873	7.559	7.621	0.1401
+pgf90_dealloc03a_i8	libnvf.so	46549745	126452474	846359	7.353	19.97	0.1337
+baruch_inlines_source_byte_	baruch_bench	46080306	46080306	600038	7.279	7.279	0.09478
+malloc	libc.so.6	39905693	41170012	886858	6.303	6.503	0.1401
+baruch_document_clear_node_	baruch_bench	37679439	57384595	433097	5.952	9.064	0.06841
+baruch_document_link_ok_	baruch_bench	35583966	91393704	374562	5.621	14.44	0.05916
+baruch_blocks_try_extension_starts_	baruch_bench	33870185	44027658	201743	5.35	6.954	0.03187
+baruch_ext_fence_title_titled_	baruch_bench	30581146	191336964	313202	4.83	30.22	0.04947
+baruch_document_new_node_	baruch_bench	29478692	108772642	373148	4.656	17.18	0.05894
+baruch_document_append_child_	baruch_bench	28050150	132555214	374002	4.431	20.94	0.05908
+free	libc.so.6	27492639	75736484	886859	4.343	11.96	0.1401
+baruch_blocks_incorporate_line_	baruch_bench	25664865	466487312	111958	4.054	73.68	0.01768
+baruch_document_set_span_	baruch_bench	24992289	55098963	396703	3.948	8.703	0.06266
+baruch_document_kind_ok_	baruch_bench	24169923	46807211	297881	3.818	7.393	0.04705
+pgf90_alloc04_chka_i8	libnvf.so	22466143	162826963	748849	3.549	25.72	0.1183
+baruch_document_put_string_	baruch_bench	21835778	101852131	285282	3.449	16.09	0.04506
+baruch_document_set_literal_	baruch_bench	21156443	175616245	274759	3.342	27.74	0.0434
+baruch_inlines_add_node_	baruch_bench	20344680	285792780	282565	3.214	45.14	0.04463
+baruch_blocks_state_find_nonspace_	baruch_bench	19140860	25379848	337984	3.023	4.009	0.05339
+baruch_blocks_try_core_starts_	baruch_bench	18595627	130335490	110226	2.937	20.59	0.01741
+__c_mset4_avx	libnvc.so	17975239	18201955	866296	2.839	2.875	0.1368
+baruch_document_line_first_trusted_	baruch_bench	17867074	32037512	616106	2.822	5.06	0.09732
+baruch_document_node_kind_trusted_	baruch_bench	17480974	17480974	1248641	2.761	2.761	0.1972
+pgf90_allocated_i8	libnvf.so	16853975	16853975	3370795	2.662	2.662	0.5324
+baruch_document_compact_copy_string	baruch_bench	16761734	76550719	939606	2.648	12.09	0.1484
+baruch_document_detach_	baruch_bench	16649132	16649132	451957	2.63	2.63	0.07139
+__fort_gmalloc_without_abort	libnvf.so	15281082	54742390	848949	2.414	8.647	0.1341
+baruch_document_store_string_	baruch_bench	15116766	114706838	285222	2.388	18.12	0.04505
+baruch_document_node_kind_	baruch_bench	15033696	37584240	313202	2.375	5.937	0.04947
+baruch_document_lines_number_	baruch_bench	14381280	18376080	798960	2.272	2.903	0.1262
+baruch_inlines_map_lines_	baruch_bench	12614047	115737889	29261	1.992	18.28	0.004622
+baruch_blocks_add_text_	baruch_bench	12329542	208181063	109544	1.947	32.88	0.0173
+other (256 functions)	-	373472890	-	17462308	58.99	-	2.758

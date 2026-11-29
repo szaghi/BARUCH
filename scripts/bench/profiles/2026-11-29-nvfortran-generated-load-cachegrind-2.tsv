@@ -1,0 +1,51 @@
+# mode: profile-nvf (nvfortran 26.9-0 64-bit target on x86-64 Linux -tp alderlake )
+# corpus: generated, 10009780 bytes, sha256 903bb3011adc2f5f
+# stage: load (inside baruch_document_load_character_)
+# extensions: none
+# runtime: /opt/nvidia/hpc_sdk/Linux_x86_64/26.9/compilers/lib/libnvf.so
+# profiler: valgrind-3.22.0
+# driver: stage load bytes 10009780 repeat 1 best  4.84257E+00 total  4.84257E+00 lines 230294
+# tool: cachegrind (callgrind --cache-sim=yes --branch-sim=yes), top 40 functions by exclusive Ir
+# total: 465431091 Ir, 146702201 data references, 2219313 D1 misses (1.51 %), 654805 LL misses (0.107 % of all references), 118062899 branches, 473381 mispredicted (0.401 %); per input byte (10009780 bytes): 46.5 Ir, 0.2217 D1 misses, 0.06542 LL misses, 0.04729 mispredicted
+function	object	Ir	data refs	D1 misses	LL misses	branches	mispredicted	D1 miss %	LL miss %	mispredict %	D1 misses/byte
+baruch_input_index_lines_	baruch_bench	227354399	80999489	341611	28806	61440453	472696	0.422	0.00934	0.769	0.03413
+pgf90_str_index_klen	libnvf.so	130127150	20019561	156404	2	40039121	8	0.781	1.33e-06	2e-05	0.01563
+pghpf_transfer_i8	libnvf.so	52551328	26275666	3	7	6256111	14	1.14e-05	8.88e-06	0.000224	2.997e-07
+stringifor_utf8_utf8_first_error_	baruch_bench	28778194	8758579	4	6	3753679	10	4.57e-05	1.6e-05	0.000266	3.996e-07
+__memcpy_avx_unaligned_erms	libc.so.6	16265901	6256115	156404	1	3753670	7	2.5	4.44e-06	0.000186	0.01563
+pgf90_str_copy_klen	libnvf.so	7821629	3128477	1564060	625569	1564292	42	50	5.71	0.00268	0.1563
+__fort_bcopy	libnvf.so	2502448	1251226	1	2	1251223	2	7.99e-05	5.33e-05	0.00016	9.99e-08
+_int_malloc	libc.so.6	5518	1475	88	47	1097	130	5.97	0.672	11.9	8.791e-06
+pgf90_alloc04a_i8	libnvf.so	4343	1405	42	11	557	51	2.99	0.191	9.16	4.196e-06
+do_lookup_x	ld-linux-x86-64.so.2	3559	1716	162	9	559	28	9.44	0.171	5.01	1.618e-05
+_dl_lookup_symbol_x	ld-linux-x86-64.so.2	2398	796	33	8	328	13	4.15	0.25	3.96	3.297e-06
+malloc	libc.so.6	1374	510	28	0	278	21	5.49	0	7.55	2.797e-06
+_dl_fixup	ld-linux-x86-64.so.2	1226	578	97	8	157	8	16.8	0.443	5.1	9.691e-06
+pgf90_alloc04_chka_i8	libnvf.so	1095	763	12	0	128	30	1.57	0	23.4	1.199e-06
+baruch_document_allocate_pools_	baruch_bench	926	391	22	80	98	35	5.63	6.07	35.7	2.198e-06
+check_match	ld-linux-x86-64.so.2	707	273	27	10	82	11	9.89	1.02	13.4	2.697e-06
+__fort_finish_descriptor_i8	libnvf.so	681	297	0	5	60	13	0	0.511	21.7	0
+strcmp	ld-linux-x86-64.so.2	605	90	19	10	76	25	21.1	1.44	32.9	1.898e-06
+pgf90_template1_i8	libnvf.so	570	360	9	12	0	0	2.5	1.29	-	8.991e-07
+__fort_gmalloc_without_abort	libnvf.so	540	300	14	0	120	6	4.67	0	5	1.399e-06
+_dl_runtime_resolve_xsave	ld-linux-x86-64.so.2	492	1176	38	0	12	12	3.23	0	100	3.796e-06
+_int_free	libc.so.6	442	175	6	0	76	11	3.43	0	14.5	5.994e-07
+baruch_input_sanitize_	baruch_bench	409	216	34	48	61	21	15.7	7.68	34.4	3.397e-06
+pghpf_instance_i8	libnvf.so	382	274	2	4	37	6	0.73	0.61	16.2	1.998e-07
+pgf90_dealloc03a_i8	libnvf.so	330	102	9	2	36	20	8.82	0.463	55.6	8.991e-07
+pgf90_strcmp_klen	libnvf.so	283	126	5	2	29	9	3.97	0.489	31	4.995e-07
+_int_free_merge_chunk	libc.so.6	263	116	7	2	44	6	6.03	0.528	13.6	6.993e-07
+free	libc.so.6	251	130	14	1	33	3	10.8	0.262	9.09	1.399e-06
+pgf90_allocated_i8	libnvf.so	245	147	15	0	0	0	10.2	0	-	1.499e-06
+__builtin_va_gparg1	libnvc.so	240	160	1	0	10	0	0.625	0	0	9.99e-08
+unlink_chunk.isra.0	libc.so.6	198	114	2	3	48	2	1.75	0.962	4.17	1.998e-07
+pgf90_template2_i8	libnvf.so	186	108	3	8	0	0	2.78	2.72	-	2.997e-07
+pgf90_set_intrin_type_i8	libnvf.so	184	138	11	2	0	0	7.97	0.621	-	1.099e-06
+baruch_document_set_source_	baruch_bench	168	99	16	19	20	5	16.2	7.12	25	1.598e-06
+__pgi_cpuid_ecx	libnvcpumath.so	154	56	1	0	14	5	1.79	0	35.7	9.99e-08
+sbrk	libc.so.6	145	64	10	0	27	10	15.6	0	37	9.99e-07
+_int_free_maybe_consolidate	libc.so.6	144	84	2	0	20	9	2.38	0	45	1.998e-07
+baruch_document_destroy_tree_	baruch_bench	129	70	20	41	38	15	28.6	20.6	39.5	1.998e-06
+sysmalloc_mmap.isra.0	libc.so.6	126	44	3	2	22	1	6.82	1.18	4.55	2.997e-07
+sysmalloc_mmap_fallback.constprop.0	libc.so.6	109	40	0	3	12	6	0	2.01	50	0
+other (29 functions)	-	1620	695	74	75	271	90	10.6	3.24	33.2	7.393e-06

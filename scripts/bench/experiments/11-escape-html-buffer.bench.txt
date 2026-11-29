@@ -1,0 +1,83 @@
+## round r1: scripts/bench.sh in the copy 11-escape-html-buffer, --compare over r1-ref03.tsv
+
+tool                corpus       bytes     parse  render  write  parse+render  parse+write  = cmark  max RSS
+BARUCH tests-gnu    spec         205025    50.9   255.5   50.1   42.4          25.2         -        7.0
+BARUCH tests-gnu    generated    10009780  32.8   211.0   38.6   28.4          17.7         -        209.0
+BARUCH tests-gnu    docs         6330969   43.7   211.3   51.5   36.2          23.6         -        103.0
+BARUCH tests-gnu    docs+ext     6330969   17.7   48.1    18.8   12.9          9.1          -        116.0
+BARUCH tests-gnu    stream       9489959   -      -       23.8   -             -            -        -
+BARUCH tests-gnu    stream-null  9489959   -      -       29.3   -             -            -        -
+BARUCH tests-nvf    spec         205025    34.6   125.2   21.1   27.1          13.1         -        10.1
+BARUCH tests-nvf    generated    10009780  25.3   118.3   13.6   20.9          8.9          -        220.3
+BARUCH tests-nvf    docs         6330969   23.8   106.9   19.9   19.5          10.8         -        108.6
+BARUCH tests-nvf    docs+ext     6330969   10.7   19.0    7.6    6.8           4.4          -        117.2
+BARUCH tests-nvf    stream       9489959   -      -       11.8   -             -            -        -
+BARUCH tests-nvf    stream-null  9489959   -      -       13.1   -             -            -        -
+BARUCH tests-intel  spec         205025    44.3   186.7   54.7   35.8          24.5         -        7.4
+BARUCH tests-intel  generated    10009780  27.7   140.6   22.2   23.1          12.3         -        207.1
+BARUCH tests-intel  docs         6330969   32.5   161.8   28.9   27.1          15.3         -        104.9
+BARUCH tests-intel  docs+ext     6330969   13.5   26.4    10.4   8.9           5.9          -        121.1
+BARUCH tests-intel  stream       9489959   -      -       15.5   -             -            -        -
+BARUCH tests-intel  stream-null  9489959   -      -       15.7   -             -            -        -
+
+over DIR/rounds/r1-ref03.tsv (above 1: faster)
+BARUCH tests-gnu    spec         0.63  1.11  0.66  0.71  0.64
+BARUCH tests-gnu    generated    0.93  1.24  1.20  0.97  1.05
+BARUCH tests-gnu    docs         1.10  1.68  1.12  1.20  1.11
+BARUCH tests-gnu    docs+ext     0.95  1.22  1.04  1.02  0.99
+BARUCH tests-gnu    stream       -     -     0.88  -     -
+BARUCH tests-gnu    stream-null  -     -     0.95  -     -
+BARUCH tests-nvf    spec         0.60  1.14  0.79  0.72  0.72
+BARUCH tests-nvf    generated    1.01  1.22  0.94  1.05  0.97
+BARUCH tests-nvf    docs         0.93  1.19  0.95  0.98  0.93
+BARUCH tests-nvf    docs+ext     1.08  1.07  0.96  1.06  1.00
+BARUCH tests-nvf    stream       -     -     0.98  -     -
+BARUCH tests-nvf    stream-null  -     -     0.96  -     -
+BARUCH tests-intel  spec         0.66  0.78  1.66  0.68  1.11
+BARUCH tests-intel  generated    0.91  1.09  0.97  0.94  0.94
+BARUCH tests-intel  docs         0.90  1.08  0.88  0.93  0.89
+BARUCH tests-intel  docs+ext     0.96  0.92  0.95  0.94  0.95
+BARUCH tests-intel  stream       -     -     0.97  -     -
+BARUCH tests-intel  stream-null  -     -     0.89  -     -
+
+## round r2: scripts/bench.sh in the copy 11-escape-html-buffer, --compare over r2-ref03.tsv
+
+tool                corpus       bytes     parse  render  write  parse+render  parse+write  = cmark  max RSS
+BARUCH tests-gnu    spec         205025    52.9   245.3   53.7   43.5          26.7         -        6.8
+BARUCH tests-gnu    generated    10009780  34.2   233.6   34.4   29.8          17.2         -        209.0
+BARUCH tests-gnu    docs         6330969   40.5   240.7   46.0   34.7          21.5         -        103.1
+BARUCH tests-gnu    docs+ext     6330969   17.2   46.9    17.6   12.6          8.7          -        115.8
+BARUCH tests-gnu    stream       9489959   -      -       25.8   -             -            -        -
+BARUCH tests-gnu    stream-null  9489959   -      -       31.6   -             -            -        -
+BARUCH tests-nvf    spec         205025    56.7   122.9   34.6   38.8          21.5         -        10.1
+BARUCH tests-nvf    generated    10009780  24.6   112.1   14.0   20.2          8.9          -        220.3
+BARUCH tests-nvf    docs         6330969   24.2   112.8   19.7   19.9          10.9         -        108.6
+BARUCH tests-nvf    docs+ext     6330969   10.5   21.3    7.9    7.0           4.5          -        117.1
+BARUCH tests-nvf    stream       9489959   -      -       12.0   -             -            -        -
+BARUCH tests-nvf    stream-null  9489959   -      -       13.5   -             -            -        -
+BARUCH tests-intel  spec         205025    45.4   184.9   55.1   36.4          24.9         -        7.5
+BARUCH tests-intel  generated    10009780  29.5   158.2   25.6   24.9          13.7         -        207.1
+BARUCH tests-intel  docs         6330969   34.9   209.9   34.7   29.9          17.4         -        104.9
+BARUCH tests-intel  docs+ext     6330969   13.9   28.7    10.7   9.4           6.0          -        121.1
+BARUCH tests-intel  stream       9489959   -      -       15.0   -             -            -        -
+BARUCH tests-intel  stream-null  9489959   -      -       16.7   -             -            -        -
+
+over DIR/rounds/r2-ref03.tsv (above 1: faster)
+BARUCH tests-gnu    spec         0.67  1.04  0.71  0.74  0.69
+BARUCH tests-gnu    generated    1.00  1.43  1.04  1.05  1.02
+BARUCH tests-gnu    docs         0.96  1.71  0.96  1.07  0.96
+BARUCH tests-gnu    docs+ext     0.97  1.10  1.03  1.01  1.00
+BARUCH tests-gnu    stream       -     -     0.91  -     -
+BARUCH tests-gnu    stream-null  -     -     0.99  -     -
+BARUCH tests-nvf    spec         1.67  0.83  1.63  1.41  1.65
+BARUCH tests-nvf    generated    0.99  1.21  0.95  1.04  0.97
+BARUCH tests-nvf    docs         0.82  0.99  0.88  0.85  0.85
+BARUCH tests-nvf    docs+ext     0.97  1.15  0.98  1.03  0.98
+BARUCH tests-nvf    stream       -     -     0.98  -     -
+BARUCH tests-nvf    stream-null  -     -     1.02  -     -
+BARUCH tests-intel  spec         0.63  0.77  1.60  0.66  1.07
+BARUCH tests-intel  generated    0.93  1.12  1.03  0.96  0.99
+BARUCH tests-intel  docs         0.92  1.51  1.10  1.00  1.01
+BARUCH tests-intel  docs+ext     1.08  1.20  0.99  1.12  1.02
+BARUCH tests-intel  stream       -     -     1.01  -     -
+BARUCH tests-intel  stream-null  -     -     1.02  -     -

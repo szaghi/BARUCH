@@ -1,0 +1,51 @@
+# mode: profile-gnu (GNU Fortran (GCC) 16.2.0)
+# corpus: docs, 6330965 bytes, sha256 5d648f0c4f0aa7dc
+# stage: render (inside __baruch_options_MOD_render_html_character)
+# extensions: none
+# runtime: /opt/gcc/bin/16.2.0/lib64/libgfortran.so.5
+# profiler: valgrind-3.22.0
+# driver: stage render bytes 6330965 repeat 1 best  1.41770E+00 total  1.41770E+00 lines 111958 nodes 313202 texts 150427 text 4346165 output 7468929
+# tool: callgrind, event Ir, top 40 functions by exclusive Ir
+# total: 310416713 Ir collected, 49.03 per input byte (6330965 bytes)
+function	object	exclusive	inclusive	calls	exclusive/byte	inclusive/byte	calls/byte
+__baruch_html_MOD_put_escaped	baruch_bench	61980685	75574927	212878	9.79	11.94	0.03362
+__baruch_walk_MOD_walk_step	baruch_bench	30004414	55365094	373968	4.739	8.745	0.05907
+_int_free	libc.so.6	29184021	29195424	540465	4.61	4.612	0.08537
+malloc	libc.so.6	23617308	23650993	540467	3.73	3.736	0.08537
+__baruch_html_MOD_put	baruch_bench	21559944	29302045	513332	3.405	4.628	0.08108
+__baruch_html_MOD_render_tree	baruch_bench	21326065	309591150	1	3.369	48.9	1.58e-07
+__baruch_html_MOD_render_core	baruch_bench	19881099	229285087	373382	3.14	36.22	0.05898
+__memcpy_avx_unaligned_erms	libc.so.6	16888590	16888590	1065390	2.668	2.668	0.1683
+free	libc.so.6	16754420	45949736	540465	2.646	7.258	0.08537
+__baruch_document_MOD_literal_trusted	baruch_bench	12824100	67973010	213735	2.026	10.74	0.03376
+go_to.1	baruch_bench	12788460	16619280	370326	2.02	2.625	0.05849
+__baruch_document_MOD_get_string	baruch_bench	12528454	26095651	232683	1.979	4.122	0.03675
+__baruch_html_MOD_escape_href	baruch_bench	7869463	8256823	8638	1.243	1.304	0.001364
+__baruch_document_MOD_node_kind_trusted	baruch_bench	6848721	6848721	760969	1.082	1.082	0.1202
+__baruch_document_MOD_is_node	baruch_bench	4861584	4861584	373968	0.7679	0.7679	0.05907
+__baruch_document_MOD_next_sibling_trusted	baruch_bench	2818809	2818809	313201	0.4452	0.4452	0.04947
+__baruch_document_MOD_root	baruch_bench	2243814	2243814	373969	0.3544	0.3544	0.05907
+_gfortran_concat_string	libgfortran.so.5.0.0	1331616	3121609	51216	0.2103	0.4931	0.00809
+__baruch_document_MOD_parent_trusted	baruch_bench	1323180	1323180	147020	0.209	0.209	0.02322
+__baruch_document_MOD_first_child_trusted	baruch_bench	546885	546885	60765	0.08638	0.08638	0.009598
+__baruch_document_MOD_destination_trusted	baruch_bench	501004	2706602	8638	0.07914	0.4275	0.001364
+__baruch_kinds_nodes_MOD_is_core_block_kind	baruch_bench	497886	497886	82981	0.07864	0.07864	0.01311
+__baruch_document_MOD_title_trusted	baruch_bench	458066	2126468	8642	0.07235	0.3359	0.001365
+_gfortran_string_scan	libgfortran.so.5.0.0	373714	373714	1621	0.05903	0.05903	0.000256
+__baruch_html_MOD_cr	baruch_bench	315098	315098	34694	0.04977	0.04977	0.00548
+__baruch_document_MOD_list_tight_trusted	baruch_bench	282676	282676	16628	0.04465	0.04465	0.002626
+0x00000000048668d0	???	204864	1789993	102432	0.03236	0.2827	0.01618
+__baruch_document_MOD_heading_level_trusted	baruch_bench	203610	203610	13574	0.03216	0.03216	0.002144
+__baruch_html_MOD_code_block	baruch_bench	187345	6751185	1668	0.02959	1.066	0.0002635
+__baruch_document_MOD_info_trusted	baruch_bench	99798	520781	1668	0.01576	0.08226	0.0002635
+__baruch_document_MOD_list_type_trusted	baruch_bench	63660	63660	4244	0.01006	0.01006	0.0006704
+_int_malloc	libc.so.6	29475	33685	100	0.004656	0.005321	1.58e-05
+_int_free_merge_chunk	libc.so.6	6807	11403	99	0.001075	0.001801	1.564e-05
+unlink_chunk.isra.0	libc.so.6	5532	5532	200	0.0008738	0.0008738	3.159e-05
+_int_free_maybe_consolidate	libc.so.6	2412	2412	99	0.000381	0.000381	1.564e-05
+__baruch_document_MOD_list_start_trusted	baruch_bench	2130	2130	142	0.0003364	0.0003364	2.243e-05
+malloc_consolidate	libc.so.6	440	587	1	6.95e-05	9.272e-05	1.58e-07
+__baruch_options_MOD_render_html_character	baruch_bench	112	310416713	1	1.769e-05	49.03	1.58e-07
+__baruch_html_MOD_render_html_document	baruch_bench	110	310416156	1	1.737e-05	49.03	1.58e-07
+sysmalloc_mmap.isra.0	libc.so.6	63	110	1	9.951e-06	1.737e-05	1.58e-07
+other (11 functions)	-	279	-	16	4.407e-05	-	2.527e-06

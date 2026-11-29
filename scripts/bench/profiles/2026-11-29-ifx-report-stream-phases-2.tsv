@@ -1,0 +1,37 @@
+# mode: profile-intel (ifx (IFX) 2026.2.0 20261001)
+# corpus: report, 9489959 bytes, sha256 01cc0d05d36e9ced
+# stage: stream (inside baruch_bench_report_MP_write_report_)
+# extensions: none
+# runtime: /opt/intel/oneapi/compiler/2026.2/lib/libimf.so
+# profiler: valgrind-3.22.0
+# driver: stage stream bytes 9489959 repeat 1 best  4.35016E+01 total  4.35016E+01
+# tool: phases (callgrind --separate-callers=40), event Ir; the instructions of a function go to the innermost phase root on its chain of callers
+# total: 7662680952 Ir collected, 807.5 per input byte (9489959 bytes); 7655192579 in the phases (99.9 %), 7488373 in no phase, 0 on truncated chains
+kind	name	Ir	share %	Ir/byte	calls	calls/byte	definition
+phase	heading	83674159	1.092	8.817	-	-	(baruch_stream_MP_heading_)
+phase	paragraph	1360889352	17.76	143.4	-	-	(baruch_stream_MP_paragraph_)
+phase	list	286217321	3.735	30.16	-	-	(baruch_stream_MP_begin_list_|baruch_stream_MP_end_list_|baruch_stream_MP_begin_item_|baruch_stream_MP_end_item_|baruch_stream_MP_item_)
+phase	code_block	296839699	3.874	31.28	-	-	(baruch_stream_MP_code_block_)
+phase	table	5139054086	67.07	541.5	-	-	(baruch_stream_MP_begin_table_|baruch_stream_MP_table_row_|baruch_stream_MP_end_table_)
+phase	flush	488489126	6.375	51.47	-	-	(baruch_stream_MP_output_)
+phase	session	28836	0.0003763	0.003039	-	-	(baruch_stream_MP_open_file_|baruch_stream_MP_open_unit_|baruch_stream_MP_start_|baruch_stream_MP_finish_)
+phase	rest	7488373	0.09773	0.7891	-	-	no phase root on the chain
+phase	truncated	0	0	0	-	-	chains cut at 40 frames with no root
+group	escaping	1198910192	15.65	126.3	-	-	^((baruch_stream_MP_text_escaped_|baruch_stream_MP_backslashes_|baruch_stream_MP_delimited_|baruch_stream_MP_ends_protected_|baruch_stream_MP_one_line_|baruch_stream_MP_is_raw_)|(baruch_writer_MP_[a-z0-9_]+_)|(baruch_writerinline_content_MP_[a-z_]+_)) 
+group	lines	168315953	2.197	17.74	-	-	^(baruch_stream_MP_emit_|baruch_stream_MP_emit_lines_|baruch_stream_MP_prefixes_|baruch_stream_MP_rstrip_|baruch_stream_MP_separate_|baruch_stream_MP_separation_|baruch_stream_MP_row_line_) 
+group	buffer	10982688	0.1433	1.157	-	-	^(baruch_stream_MP_put_) 
+group	validation	24871587	0.3246	2.621	-	-	^((baruch_document_MP_node_ok_|baruch_document_MP_kind_ok_|baruch_document_MP_link_ok_|baruch_document_MP_line_ok_|baruch_document_MP_sibling_ok_|baruch_document_MP_slot_ok_)|(baruch_status_MP_status_ok_)) 
+group	accessors	1030400	0.01345	0.1086	-	-	^(baruch_document_MP_is_node_|baruch_document_MP_node_kind_|baruch_document_MP_parent_|baruch_document_MP_first_child_|baruch_document_MP_last_child_|baruch_document_MP_next_sibling_|baruch_document_MP_prev_sibling_|baruch_document_MP_children_number_|baruch_document_MP_span_first_|baruch_document_MP_span_last_|baruch_document_MP_int_slot_|baruch_document_MP_string_slot_|baruch_document_MP_heading_level_|baruch_document_MP_list_type_|baruch_document_MP_list_start_|baruch_document_MP_list_tight_|baruch_document_MP_literal_|baruch_document_MP_info_|baruch_document_MP_destination_|baruch_document_MP_title_|baruch_document_MP_label_|baruch_document_MP_attribute_|baruch_document_MP_has_attribute_|baruch_document_MP_attributes_number_|baruch_document_MP_attribute_name_|baruch_document_MP_attribute_value_|baruch_document_MP_get_string_|baruch_document_MP_string_equals_|baruch_document_MP_line_|baruch_document_MP_line_first_|baruch_document_MP_line_last_|baruch_document_MP_nth_attribute_) 
+group	runtime	3545417585	46.27	373.6	-	-	^(for_\S*|_mm_malloc|_mm_free|unset_signal_ops|__intel_\S*|_intel_\S*|cvt_\S*|__libirc\S*) \[baruch_bench\]|\[lib(imf|ifcore|ifport|intlc|svml|irng)\.so
+group	libc	1338441865	17.47	141	-	-	\[(libc\.so|libm\.so|ld-linux)
+group	allocator	2642893254	34.49	278.5	-	-	^(malloc|free|realloc|calloc|cfree|_int_malloc|_int_free|_int_realloc|malloc_consolidate|unlink_chunk\S*|tcache\S*|sysmalloc|_mid_memalign|__libc_(malloc|free|realloc|calloc)|pgf90_alloc([0-9]\S*)?|pgf90_dealloc\S*|pgf90_auto_alloc\S*|pgf90_auto_dealloc\S*|__fort_\S*malloc\S*|__fort_\S*free\S*|for_allocate\S*|for_deallocate\S*|for_alloc\S*|for_dealloc\S*|_mm_malloc|_mm_free) 
+group	copies	319713804	4.172	33.69	-	-	^(__mem(cpy|move|set)\S*|mem(cpy|move|set)|__c_mcopy\S*|__c_mset\S*|__intel_\S*mem(cpy|move|set)\S*|_intel_fast_mem\S*) 
+count	heading	-	-	-	4602	0.0004849	(baruch_bench_report_MP_write_report_)>(baruch_stream_MP_heading_)
+count	paragraph	-	-	-	27600	0.002908	(baruch_bench_report_MP_write_report_)>(baruch_stream_MP_paragraph_)
+count	begin_list	-	-	-	23000	0.002424	(baruch_bench_report_MP_write_report_)>(baruch_stream_MP_begin_list_)
+count	begin_item	-	-	-	18400	0.001939	(baruch_bench_report_MP_write_report_)>(baruch_stream_MP_begin_item_)
+count	item	-	-	-	36800	0.003878	(baruch_bench_report_MP_write_report_)>(baruch_stream_MP_item_)
+count	code_block	-	-	-	4600	0.0004847	(baruch_bench_report_MP_write_report_)>(baruch_stream_MP_code_block_)
+count	table_row	-	-	-	100000	0.01054	(baruch_bench_report_MP_write_report_)>(baruch_stream_MP_table_row_)
+count	flushes	-	-	-	228803	0.02411	\S+>(baruch_stream_MP_output_)
+count	buffer_allocations	-	-	-	0	0	(baruch_stream_MP_put_)>(for_alloc\S*|for_realloc\S*|_mm_malloc|malloc|realloc)

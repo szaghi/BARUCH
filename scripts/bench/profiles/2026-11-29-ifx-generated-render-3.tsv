@@ -1,0 +1,51 @@
+# mode: profile-intel (ifx (IFX) 2026.2.0 20261001)
+# corpus: generated, 10009780 bytes, sha256 903bb3011adc2f5f
+# stage: render (inside baruch_options_MP_render_html_character_)
+# extensions: none
+# runtime: /opt/intel/oneapi/compiler/2026.2/lib/libimf.so
+# profiler: valgrind-3.22.0
+# driver: stage render bytes 10009780 repeat 1 best  3.34208E+00 total  3.34208E+00 lines 230294 nodes 662040 texts 292550 text 6628509 output 11509814
+# tool: callgrind, event Ir, top 40 functions by exclusive Ir
+# total: 922880472 Ir collected, 92.2 per input byte (10009780 bytes)
+function	object	exclusive	inclusive	calls	exclusive/byte	inclusive/byte	calls/byte
+baruch_walk_MP_walk_step_	baruch_bench	90626319	195258348	877337	9.054	19.51	0.08765
+baruch_html_MP_render_core_	baruch_bench	66823060	663229478	871304	6.676	66.26	0.08705
+for_allocate_handle	baruch_bench	62799039	139252800	910131	6.274	13.91	0.09092
+baruch_html_MP_put_escaped_	baruch_bench	61481740	90547700	346535	6.142	9.046	0.03462
+baruch_html_MP_render_tree_	baruch_bench	50831331	921609194	1	5.078	92.07	9.99e-08
+_int_free	libc.so.6	49147114	49147444	910132	4.91	4.91	0.09092
+baruch_html_MP_put_	baruch_bench	47989571	79338047	979379	4.794	7.926	0.09784
+baruch_document_MP_literal_trusted_	baruch_bench	44283058	235390862	316271	4.424	23.52	0.0316
+malloc	libc.so.6	40955893	40958652	910131	4.092	4.092	0.09092
+for_cpystr	baruch_bench	39726712	61342677	1835238	3.969	6.128	0.1833
+baruch_walk_MP_default_class_	baruch_bench	37347005	38494559	861953	3.731	3.846	0.08611
+baruch_walkwalk_step_MP_go_to_	baruch_bench	35340073	82454162	861953	3.531	8.237	0.08611
+for_deallocate_handle	baruch_bench	34584940	127418336	910130	3.455	12.73	0.09092
+baruch_html_MP_escape_href_	baruch_bench	29941887	38196287	41272	2.991	3.816	0.004123
+free	libc.so.6	28214030	77361186	910130	2.819	7.729	0.09092
+baruch_document_MP_get_string_	baruch_bench	28160301	109409698	430806	2.813	10.93	0.04304
+_mm_malloc	baruch_bench	25483668	66442320	910131	2.546	6.638	0.09092
+__memcpy_avx_unaligned_erms	libc.so.6	21706445	21706445	1517008	2.169	2.169	0.1516
+unset_signal_ops	baruch_bench	20022871	20022871	1820261	2	2	0.1818
+for_dealloc_allocatable_handle	baruch_bench	18202580	145620757	910129	1.818	14.55	0.09092
+baruch_document_MP_node_kind_trusted_	baruch_bench	18005790	18005790	1800579	1.799	1.799	0.1799
+baruch_document_MP_is_node_	baruch_bench	11405381	11405381	877337	1.139	1.139	0.08765
+baruch_document_MP_title_trusted_	baruch_bench	9557104	52047580	70704	0.9548	5.2	0.007063
+baruch_document_MP_next_sibling_trusted_	baruch_bench	6620390	6620390	662039	0.6614	0.6614	0.06614
+for_concat	baruch_bench	6484334	8970810	47358	0.6478	0.8962	0.004731
+baruch_document_MP_destination_trusted_	baruch_bench	5583784	30531636	41272	0.5578	3.05	0.004123
+_mm_free	baruch_bench	5460780	82821966	910130	0.5455	8.274	0.09092
+baruch_document_MP_root_	baruch_bench	5264028	5264028	877338	0.5259	0.5259	0.08765
+baruch_document_MP_parent_trusted_	baruch_bench	4374290	4374290	437429	0.437	0.437	0.0437
+for_alloc_allocatable_handle	baruch_bench	2730393	141983193	910131	0.2728	14.18	0.09092
+baruch_document_MP_first_child_trusted_	baruch_bench	2152960	2152960	215296	0.2151	0.2151	0.02151
+for_cpstr_ne	baruch_bench	2006712	2006712	67220	0.2005	0.2005	0.006715
+__intel_avx_rep_memcpy	baruch_bench	1889651	1889651	101269	0.1888	0.1888	0.01012
+for_check_mult_overflow64	baruch_bench	1816012	1816012	41273	0.1814	0.1814	0.004123
+baruch_kinds_nodes_MP_is_core_block_kind_	baruch_bench	1147554	1147554	191259	0.1146	0.1146	0.01911
+baruch_document_MP_list_tight_trusted_	baruch_bench	1134120	1134120	56706	0.1133	0.1133	0.005665
+baruch_html_MP_code_block_	baruch_bench	653922	11195306	2559	0.06533	1.118	0.0002556
+baruch_document_MP_list_type_trusted_	baruch_bench	557748	557748	30986	0.05572	0.05572	0.003096
+_intel_fast_memcpy	baruch_bench	506345	2395996	101269	0.05059	0.2394	0.01012
+baruch_html_MP_put_plain_text_	baruch_bench	422240	7026015	6032	0.04218	0.7019	0.0006026
+other (27 functions)	-	1439297	-	28408	0.1438	-	0.002838

@@ -1,0 +1,26 @@
+# mode: profile-nvf (nvfortran 26.9-0 64-bit target on x86-64 Linux -tp alderlake )
+# corpus: generated, 10009780 bytes, sha256 903bb3011adc2f5f
+# stage: parse (inside baruch_options_parse_)
+# extensions: none
+# runtime: /opt/nvidia/hpc_sdk/Linux_x86_64/26.9/compilers/lib/libnvf.so
+# profiler: valgrind-3.22.0
+# driver: stage parse bytes 10009780 repeat 1 best  1.90059E+01 total  1.90059E+01 lines 230294 nodes 662040 texts 292550 text 6628509 output 0
+# tool: phases (callgrind --separate-callers=40), event Ir; the instructions of a function go to the innermost phase root on its chain of callers
+# total: 4018471027 Ir collected, 401.5 per input byte (10009780 bytes); 4018461564 in the phases (100 %), 9463 in no phase, 0 on truncated chains
+kind	name	Ir	share %	Ir/byte	calls	calls/byte	definition
+phase	blocks	1231230831	30.64	123	-	-	(baruch_blocks_parse_blocks_)
+phase	inlines	2195520788	54.64	219.3	-	-	(baruch_inlines_parse_inlines_)
+phase	references	188585746	4.693	18.84	-	-	(baruch_references_build_|baruch_references_lookup_)
+phase	post_process	22	5.475e-07	2.198e-06	-	-	(baruch_options_post_process_)
+phase	compaction	403092720	10.03	40.27	-	-	(baruch_document_compact_)
+phase	setup	31457	0.0007828	0.003143	-	-	(baruch_document_initialize_)|(baruch_options_register_kinds_)
+phase	rest	9463	0.0002355	0.0009454	-	-	no phase root on the chain
+phase	truncated	0	0	0	-	-	chains cut at 40 frames with no root
+group	validation	421216738	10.48	42.08	-	-	^((baruch_document_node_ok_|baruch_document_kind_ok_|baruch_document_link_ok_|baruch_document_line_ok_|baruch_document_sibling_ok_|baruch_document_slot_ok_)|(baruch_status_status_ok_)) 
+group	accessors	13832460	0.3442	1.382	-	-	^(baruch_document_is_node_|baruch_document_node_kind_|baruch_document_parent_|baruch_document_first_child_|baruch_document_last_child_|baruch_document_next_sibling_|baruch_document_prev_sibling_|baruch_document_children_number_|baruch_document_span_first_|baruch_document_span_last_|baruch_document_int_slot_|baruch_document_string_slot_|baruch_document_heading_level_|baruch_document_list_type_|baruch_document_list_start_|baruch_document_list_tight_|baruch_document_literal_|baruch_document_info_|baruch_document_destination_|baruch_document_title_|baruch_document_label_|baruch_document_attribute_|baruch_document_has_attribute_|baruch_document_attributes_number_|baruch_document_attribute_name_|baruch_document_attribute_value_|baruch_document_get_string_|baruch_document_string_equals_|baruch_document_line_|baruch_document_line_first_|baruch_document_line_last_|baruch_document_nth_attribute_) 
+group	runtime	1267946390	31.55	126.7	-	-	\[lib(nvf|nvc|nvomp|nvhpcatm|nvcpumath)\.so
+group	libc	177294592	4.412	17.71	-	-	\[(libc\.so|libm\.so|ld-linux)
+group	allocator	449350578	11.18	44.89	-	-	^(malloc|free|realloc|calloc|cfree|_int_malloc|_int_free|_int_realloc|malloc_consolidate|unlink_chunk\S*|tcache\S*|sysmalloc|_mid_memalign|__libc_(malloc|free|realloc|calloc)|pgf90_alloc([0-9]\S*)?|pgf90_dealloc\S*|pgf90_auto_alloc\S*|pgf90_auto_dealloc\S*|__fort_\S*malloc\S*|__fort_\S*free\S*|for_allocate\S*|for_deallocate\S*|for_alloc\S*|for_dealloc\S*|_mm_malloc|_mm_free) 
+group	copies	48644101	1.211	4.86	-	-	^(__mem(cpy|move|set)\S*|mem(cpy|move|set)|__c_mcopy\S*|__c_mset\S*|__intel_\S*mem(cpy|move|set)\S*|_intel_fast_mem\S*) 
+count	block_start_calls	-	-	-	0	0	\S+>((baruch_ext_[a-z0-9_]+_([a-z0-9_]+_)?block_start_)|(baruch_bench_noop_([a-z0-9_]+_)?block_start_)|(baruch_extension_([a-z0-9_]+_)?block_start_))
+count	inline_start_calls	-	-	-	0	0	\S+>((baruch_ext_[a-z0-9_]+_([a-z0-9_]+_)?inline_start_)|(baruch_bench_noop_([a-z0-9_]+_)?inline_start_)|(baruch_extension_([a-z0-9_]+_)?inline_start_))

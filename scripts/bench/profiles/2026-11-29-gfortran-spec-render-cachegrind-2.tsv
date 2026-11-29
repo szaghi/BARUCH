@@ -1,0 +1,51 @@
+# mode: profile-gnu (GNU Fortran (GCC) 16.2.0)
+# corpus: spec, 205025 bytes, sha256 257c41ad946f7a14
+# stage: render (inside __baruch_options_MOD_render_html_character)
+# extensions: none
+# runtime: /opt/gcc/bin/16.2.0/lib64/libgfortran.so.5
+# profiler: valgrind-3.22.0
+# driver: stage render bytes 205025 repeat 1 best  1.67347E-01 total  1.67347E-01 lines 9756 nodes 6465 texts 2831 text 96851 output 228446
+# tool: cachegrind (callgrind --cache-sim=yes --branch-sim=yes), top 40 functions by exclusive Ir
+# total: 8385086 Ir, 4032281 data references, 16852 D1 misses (0.418 %), 2912 LL misses (0.0235 % of all references), 1598815 branches, 110385 mispredicted (6.9 %); per input byte (205025 bytes): 40.9 Ir, 0.08219 D1 misses, 0.0142 LL misses, 0.5384 mispredicted
+function	object	Ir	data refs	D1 misses	LL misses	branches	mispredicted	D1 miss %	LL miss %	mispredict %	D1 misses/byte
+__baruch_html_MOD_put_escaped	baruch_bench	1856354	424084	1	11	490420	54383	0.000236	0.000482	11.1	4.877e-06
+__baruch_html_MOD_put	baruch_bench	1099182	601933	1	5	130855	81	0.000166	0.000294	0.0619	4.877e-06
+__memcpy_avx_unaligned_erms	libc.so.6	794850	644207	13336	2713	383206	24406	2.07	0.189	6.37	0.06505
+__baruch_walk_MOD_walk_step	baruch_bench	668697	385079	0	15	67408	6362	0	0.00142	9.44	0
+_int_free	libc.so.6	615157	262008	7	0	91137	1712	0.00267	0	1.88	3.414e-05
+malloc	libc.so.6	497959	216480	106	0	79762	1618	0.049	0	2.03	0.000517
+__baruch_html_MOD_render_tree	baruch_bench	476606	275936	1	12	33444	14	0.000362	0.00159	0.0419	4.877e-06
+__baruch_html_MOD_render_core	baruch_bench	405469	200168	14	66	29580	9353	0.00699	0.0109	31.6	6.828e-05
+free	libc.so.6	353152	182272	34	0	45568	258	0.0187	0	0.566	0.0001658
+__baruch_document_MOD_get_string	baruch_bench	270819	152829	1765	0	19728	11	1.15	0	0.0558	0.008609
+go_to.1	baruch_bench	269170	150630	1	6	25590	5230	0.000664	0.00143	20.4	4.877e-06
+__baruch_document_MOD_literal_trusted	baruch_bench	243180	137802	3	0	32424	42	0.00218	0	0.13	1.463e-05
+_gfortran_string_scan	libgfortran.so.5.0.0	190938	34971	1	1	65745	5620	0.00286	0.000443	8.55	4.877e-06
+__baruch_document_MOD_node_kind_trusted	baruch_bench	146268	97512	408	0	32504	0	0.418	0	0	0.00199
+__baruch_document_MOD_is_node	baruch_bench	108693	58527	0	0	16722	5	0	0	0.0299	0
+__baruch_html_MOD_code_block	baruch_bench	79743	41682	0	8	7770	85	0	0.00659	1.09	0
+__baruch_document_MOD_next_sibling_trusted	baruch_bench	58176	38784	407	0	12928	2	1.05	0	0.0155	0.001985
+__baruch_document_MOD_root	baruch_bench	50172	25086	1	0	0	0	0.00399	0	-	4.877e-06
+__baruch_document_MOD_info_trusted	baruch_bench	42426	24753	0	3	4947	13	0	0.00447	0.263	0
+__baruch_html_MOD_escape_href	baruch_bench	40186	12171	3	33	9484	802	0.0246	0.063	8.46	1.463e-05
+__baruch_document_MOD_parent_trusted	baruch_bench	38349	25566	385	0	8522	0	1.51	0	0	0.001878
+__baruch_document_MOD_first_child_trusted	baruch_bench	17055	11370	235	0	3790	123	2.07	0	3.25	0.001146
+__baruch_kinds_nodes_MOD_is_core_block_kind	baruch_bench	15840	5280	0	0	0	0	0	0	-	0
+_gfortran_concat_string	libgfortran.so.5.0.0	12402	4293	0	0	954	3	0	0	0.314	0
+__baruch_html_MOD_cr	baruch_bench	9575	5261	2	2	2069	18	0.038	0.0135	0.87	9.755e-06
+__baruch_document_MOD_destination_trusted	baruch_bench	6786	3744	0	5	819	81	0	0.0475	9.89	0
+__baruch_document_MOD_title_trusted	baruch_bench	6201	3510	0	4	702	81	0	0.0412	11.5	0
+__baruch_document_MOD_list_tight_trusted	baruch_bench	3944	2320	2	1	696	2	0.0862	0.016	0.287	9.755e-06
+0x00000000048668d0	???	1908	954	3	0	954	0	0.314	0	0	1.463e-05
+__baruch_document_MOD_heading_level_trusted	baruch_bench	1350	900	45	2	270	4	5	0.0889	1.48	0.0002195
+_int_malloc	libc.so.6	1311	424	24	1	267	27	5.66	0.0576	10.1	0.0001171
+malloc_consolidate	libc.so.6	1051	423	5	0	155	32	1.18	0	20.6	2.439e-05
+__baruch_document_MOD_list_type_trusted	baruch_bench	960	640	31	1	192	3	4.84	0.0625	1.56	0.0001512
+unlink_chunk.isra.0	libc.so.6	399	228	7	0	76	0	3.07	0	0	3.414e-05
+__baruch_document_MOD_list_start_trusted	baruch_bench	345	230	0	1	69	2	0	0.174	2.9	0
+__baruch_options_MOD_render_html_character	baruch_bench	112	65	7	12	16	5	10.8	6.78	31.2	3.414e-05
+__baruch_html_MOD_render_html_document	baruch_bench	110	66	5	10	9	2	7.58	5.68	22.2	2.439e-05
+_int_free_merge_chunk	libc.so.6	70	30	4	0	12	3	13.3	0	25	1.951e-05
+_int_free_maybe_consolidate	libc.so.6	36	21	2	0	5	0	9.52	0	0	9.755e-06
+sbrk	libc.so.6	30	13	3	0	6	1	23.1	0	16.7	1.463e-05
+other (5 functions)	-	55	29	3	0	10	1	10.3	0	10	1.463e-05

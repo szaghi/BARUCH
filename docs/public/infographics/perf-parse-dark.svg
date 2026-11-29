@@ -15,77 +15,77 @@
 <rect x="452.6" y="48.0" width="12.0" height="12.0" rx="2" fill="#39ff6a" fill-opacity="0.3"/>
 <text x="470.6" y="58.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#b8f5b0">other (post-process, setup, rest)</text>
 <text x="164.0" y="98.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="400" text-anchor="end" fill="#b8f5b0">spec · gfortran</text>
-<rect x="174.0" y="84.0" width="33.5" height="20.0" rx="0" fill="#39ff6a" stroke="#060c07" stroke-width="1"/>
-<rect x="207.5" y="84.0" width="83.0" height="20.0" rx="0" fill="#4f8a4a" stroke="#060c07" stroke-width="1"/>
-<rect x="290.4" y="84.0" width="87.0" height="20.0" rx="0" fill="#6dff92" fill-opacity="0.45" stroke="#060c07" stroke-width="1"/>
-<rect x="377.5" y="84.0" width="0.9" height="20.0" rx="0" fill="#b8f5b0" fill-opacity="0.85" stroke="#060c07" stroke-width="1"/>
-<rect x="378.4" y="84.0" width="13.6" height="20.0" rx="0" fill="#7fbf78" fill-opacity="0.55" stroke="#060c07" stroke-width="1"/>
-<rect x="392.0" y="84.0" width="0.0" height="20.0" rx="0" fill="#39ff6a" fill-opacity="0.3" stroke="#060c07" stroke-width="1"/>
-<text x="400.0" y="98.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#7fbf78">357.2 Ir/B</text>
+<rect x="174.0" y="84.0" width="31.6" height="20.0" rx="0" fill="#39ff6a" stroke="#060c07" stroke-width="1"/>
+<rect x="205.6" y="84.0" width="77.7" height="20.0" rx="0" fill="#4f8a4a" stroke="#060c07" stroke-width="1"/>
+<rect x="283.2" y="84.0" width="57.8" height="20.0" rx="0" fill="#6dff92" fill-opacity="0.45" stroke="#060c07" stroke-width="1"/>
+<rect x="341.1" y="84.0" width="0.4" height="20.0" rx="0" fill="#b8f5b0" fill-opacity="0.85" stroke="#060c07" stroke-width="1"/>
+<rect x="341.5" y="84.0" width="20.0" height="20.0" rx="0" fill="#7fbf78" fill-opacity="0.55" stroke="#060c07" stroke-width="1"/>
+<rect x="361.6" y="84.0" width="0.1" height="20.0" rx="0" fill="#39ff6a" fill-opacity="0.3" stroke="#060c07" stroke-width="1"/>
+<text x="369.6" y="98.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#7fbf78">209.3 Ir/B</text>
 <text x="164.0" y="126.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="400" text-anchor="end" fill="#b8f5b0">spec · nvfortran</text>
-<rect x="174.0" y="112.0" width="43.2" height="20.0" rx="0" fill="#39ff6a" stroke="#060c07" stroke-width="1"/>
-<rect x="217.2" y="112.0" width="120.7" height="20.0" rx="0" fill="#4f8a4a" stroke="#060c07" stroke-width="1"/>
-<rect x="337.9" y="112.0" width="144.7" height="20.0" rx="0" fill="#6dff92" fill-opacity="0.45" stroke="#060c07" stroke-width="1"/>
-<rect x="482.6" y="112.0" width="1.2" height="20.0" rx="0" fill="#b8f5b0" fill-opacity="0.85" stroke="#060c07" stroke-width="1"/>
-<rect x="483.9" y="112.0" width="12.4" height="20.0" rx="0" fill="#7fbf78" fill-opacity="0.55" stroke="#060c07" stroke-width="1"/>
-<rect x="496.3" y="112.0" width="0.1" height="20.0" rx="0" fill="#39ff6a" fill-opacity="0.3" stroke="#060c07" stroke-width="1"/>
-<text x="504.3" y="126.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#7fbf78">528.1 Ir/B</text>
+<rect x="174.0" y="112.0" width="42.7" height="20.0" rx="0" fill="#39ff6a" stroke="#060c07" stroke-width="1"/>
+<rect x="216.7" y="112.0" width="110.3" height="20.0" rx="0" fill="#4f8a4a" stroke="#060c07" stroke-width="1"/>
+<rect x="327.0" y="112.0" width="97.2" height="20.0" rx="0" fill="#6dff92" fill-opacity="0.45" stroke="#060c07" stroke-width="1"/>
+<rect x="424.2" y="112.0" width="0.6" height="20.0" rx="0" fill="#b8f5b0" fill-opacity="0.85" stroke="#060c07" stroke-width="1"/>
+<rect x="424.8" y="112.0" width="18.2" height="20.0" rx="0" fill="#7fbf78" fill-opacity="0.55" stroke="#060c07" stroke-width="1"/>
+<rect x="443.0" y="112.0" width="0.2" height="20.0" rx="0" fill="#39ff6a" fill-opacity="0.3" stroke="#060c07" stroke-width="1"/>
+<text x="451.2" y="126.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#7fbf78">300.3 Ir/B</text>
 <text x="164.0" y="154.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="400" text-anchor="end" fill="#b8f5b0">spec · ifx</text>
-<rect x="174.0" y="140.0" width="33.3" height="20.0" rx="0" fill="#39ff6a" stroke="#060c07" stroke-width="1"/>
-<rect x="207.3" y="140.0" width="106.4" height="20.0" rx="0" fill="#4f8a4a" stroke="#060c07" stroke-width="1"/>
-<rect x="313.7" y="140.0" width="116.2" height="20.0" rx="0" fill="#6dff92" fill-opacity="0.45" stroke="#060c07" stroke-width="1"/>
-<rect x="429.9" y="140.0" width="1.2" height="20.0" rx="0" fill="#b8f5b0" fill-opacity="0.85" stroke="#060c07" stroke-width="1"/>
-<rect x="431.0" y="140.0" width="7.5" height="20.0" rx="0" fill="#7fbf78" fill-opacity="0.55" stroke="#060c07" stroke-width="1"/>
-<rect x="438.5" y="140.0" width="0.0" height="20.0" rx="0" fill="#39ff6a" fill-opacity="0.3" stroke="#060c07" stroke-width="1"/>
-<text x="446.5" y="154.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#7fbf78">433.5 Ir/B</text>
+<rect x="174.0" y="140.0" width="29.3" height="20.0" rx="0" fill="#39ff6a" stroke="#060c07" stroke-width="1"/>
+<rect x="203.3" y="140.0" width="90.7" height="20.0" rx="0" fill="#4f8a4a" stroke="#060c07" stroke-width="1"/>
+<rect x="294.0" y="140.0" width="75.9" height="20.0" rx="0" fill="#6dff92" fill-opacity="0.45" stroke="#060c07" stroke-width="1"/>
+<rect x="369.9" y="140.0" width="0.7" height="20.0" rx="0" fill="#b8f5b0" fill-opacity="0.85" stroke="#060c07" stroke-width="1"/>
+<rect x="370.6" y="140.0" width="11.0" height="20.0" rx="0" fill="#7fbf78" fill-opacity="0.55" stroke="#060c07" stroke-width="1"/>
+<rect x="381.6" y="140.0" width="0.1" height="20.0" rx="0" fill="#39ff6a" fill-opacity="0.3" stroke="#060c07" stroke-width="1"/>
+<text x="389.7" y="154.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#7fbf78">231.7 Ir/B</text>
 <text x="164.0" y="196.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="400" text-anchor="end" fill="#b8f5b0">generated · gfortran</text>
-<rect x="174.0" y="182.0" width="29.6" height="20.0" rx="0" fill="#39ff6a" stroke="#060c07" stroke-width="1"/>
-<rect x="203.6" y="182.0" width="77.3" height="20.0" rx="0" fill="#4f8a4a" stroke="#060c07" stroke-width="1"/>
-<rect x="281.0" y="182.0" width="174.9" height="20.0" rx="0" fill="#6dff92" fill-opacity="0.45" stroke="#060c07" stroke-width="1"/>
-<rect x="455.9" y="182.0" width="7.4" height="20.0" rx="0" fill="#b8f5b0" fill-opacity="0.85" stroke="#060c07" stroke-width="1"/>
-<rect x="463.3" y="182.0" width="33.3" height="20.0" rx="0" fill="#7fbf78" fill-opacity="0.55" stroke="#060c07" stroke-width="1"/>
-<rect x="496.6" y="182.0" width="0.0" height="20.0" rx="0" fill="#39ff6a" fill-opacity="0.3" stroke="#060c07" stroke-width="1"/>
-<text x="504.6" y="196.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#7fbf78">528.6 Ir/B</text>
+<rect x="174.0" y="182.0" width="26.3" height="20.0" rx="0" fill="#39ff6a" stroke="#060c07" stroke-width="1"/>
+<rect x="200.3" y="182.0" width="77.2" height="20.0" rx="0" fill="#4f8a4a" stroke="#060c07" stroke-width="1"/>
+<rect x="277.5" y="182.0" width="126.4" height="20.0" rx="0" fill="#6dff92" fill-opacity="0.45" stroke="#060c07" stroke-width="1"/>
+<rect x="403.9" y="182.0" width="5.6" height="20.0" rx="0" fill="#b8f5b0" fill-opacity="0.85" stroke="#060c07" stroke-width="1"/>
+<rect x="409.6" y="182.0" width="40.2" height="20.0" rx="0" fill="#7fbf78" fill-opacity="0.55" stroke="#060c07" stroke-width="1"/>
+<rect x="449.8" y="182.0" width="0.0" height="20.0" rx="0" fill="#39ff6a" fill-opacity="0.3" stroke="#060c07" stroke-width="1"/>
+<text x="457.8" y="196.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#7fbf78">307.7 Ir/B</text>
 <text x="164.0" y="224.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="400" text-anchor="end" fill="#b8f5b0">generated · nvfortran</text>
-<rect x="174.0" y="210.0" width="40.3" height="20.0" rx="0" fill="#39ff6a" stroke="#060c07" stroke-width="1"/>
-<rect x="214.3" y="210.0" width="117.3" height="20.0" rx="0" fill="#4f8a4a" stroke="#060c07" stroke-width="1"/>
-<rect x="331.6" y="210.0" width="301.0" height="20.0" rx="0" fill="#6dff92" fill-opacity="0.45" stroke="#060c07" stroke-width="1"/>
-<rect x="632.6" y="210.0" width="16.6" height="20.0" rx="0" fill="#b8f5b0" fill-opacity="0.85" stroke="#060c07" stroke-width="1"/>
-<rect x="649.2" y="210.0" width="29.9" height="20.0" rx="0" fill="#7fbf78" fill-opacity="0.55" stroke="#060c07" stroke-width="1"/>
-<rect x="679.0" y="210.0" width="0.0" height="20.0" rx="0" fill="#39ff6a" fill-opacity="0.3" stroke="#060c07" stroke-width="1"/>
-<text x="687.0" y="224.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#7fbf78">827.5 Ir/B</text>
+<rect x="174.0" y="210.0" width="41.7" height="20.0" rx="0" fill="#39ff6a" stroke="#060c07" stroke-width="1"/>
+<rect x="215.7" y="210.0" width="110.3" height="20.0" rx="0" fill="#4f8a4a" stroke="#060c07" stroke-width="1"/>
+<rect x="325.9" y="210.0" width="196.6" height="20.0" rx="0" fill="#6dff92" fill-opacity="0.45" stroke="#060c07" stroke-width="1"/>
+<rect x="522.6" y="210.0" width="16.9" height="20.0" rx="0" fill="#b8f5b0" fill-opacity="0.85" stroke="#060c07" stroke-width="1"/>
+<rect x="539.4" y="210.0" width="36.1" height="20.0" rx="0" fill="#7fbf78" fill-opacity="0.55" stroke="#060c07" stroke-width="1"/>
+<rect x="575.5" y="210.0" width="0.0" height="20.0" rx="0" fill="#39ff6a" fill-opacity="0.3" stroke="#060c07" stroke-width="1"/>
+<text x="583.5" y="224.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#7fbf78">448 Ir/B</text>
 <text x="164.0" y="252.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="400" text-anchor="end" fill="#b8f5b0">generated · ifx</text>
-<rect x="174.0" y="238.0" width="28.9" height="20.0" rx="0" fill="#39ff6a" stroke="#060c07" stroke-width="1"/>
-<rect x="202.9" y="238.0" width="103.9" height="20.0" rx="0" fill="#4f8a4a" stroke="#060c07" stroke-width="1"/>
-<rect x="306.8" y="238.0" width="243.3" height="20.0" rx="0" fill="#6dff92" fill-opacity="0.45" stroke="#060c07" stroke-width="1"/>
-<rect x="550.1" y="238.0" width="12.0" height="20.0" rx="0" fill="#b8f5b0" fill-opacity="0.85" stroke="#060c07" stroke-width="1"/>
-<rect x="562.1" y="238.0" width="17.5" height="20.0" rx="0" fill="#7fbf78" fill-opacity="0.55" stroke="#060c07" stroke-width="1"/>
-<rect x="579.5" y="238.0" width="0.0" height="20.0" rx="0" fill="#39ff6a" fill-opacity="0.3" stroke="#060c07" stroke-width="1"/>
-<text x="587.5" y="252.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#7fbf78">664.5 Ir/B</text>
+<rect x="174.0" y="238.0" width="24.6" height="20.0" rx="0" fill="#39ff6a" stroke="#060c07" stroke-width="1"/>
+<rect x="198.6" y="238.0" width="95.4" height="20.0" rx="0" fill="#4f8a4a" stroke="#060c07" stroke-width="1"/>
+<rect x="294.0" y="238.0" width="163.7" height="20.0" rx="0" fill="#6dff92" fill-opacity="0.45" stroke="#060c07" stroke-width="1"/>
+<rect x="457.8" y="238.0" width="10.4" height="20.0" rx="0" fill="#b8f5b0" fill-opacity="0.85" stroke="#060c07" stroke-width="1"/>
+<rect x="468.2" y="238.0" width="21.1" height="20.0" rx="0" fill="#7fbf78" fill-opacity="0.55" stroke="#060c07" stroke-width="1"/>
+<rect x="489.3" y="238.0" width="0.0" height="20.0" rx="0" fill="#39ff6a" fill-opacity="0.3" stroke="#060c07" stroke-width="1"/>
+<text x="497.3" y="252.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#7fbf78">351.7 Ir/B</text>
 <text x="164.0" y="294.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="400" text-anchor="end" fill="#b8f5b0">docs · gfortran</text>
-<rect x="174.0" y="280.0" width="80.9" height="20.0" rx="0" fill="#39ff6a" stroke="#060c07" stroke-width="1"/>
-<rect x="254.9" y="280.0" width="44.2" height="20.0" rx="0" fill="#4f8a4a" stroke="#060c07" stroke-width="1"/>
-<rect x="299.1" y="280.0" width="139.9" height="20.0" rx="0" fill="#6dff92" fill-opacity="0.45" stroke="#060c07" stroke-width="1"/>
-<rect x="439.1" y="280.0" width="3.5" height="20.0" rx="0" fill="#b8f5b0" fill-opacity="0.85" stroke="#060c07" stroke-width="1"/>
-<rect x="442.6" y="280.0" width="25.3" height="20.0" rx="0" fill="#7fbf78" fill-opacity="0.55" stroke="#060c07" stroke-width="1"/>
-<rect x="467.9" y="280.0" width="0.0" height="20.0" rx="0" fill="#39ff6a" fill-opacity="0.3" stroke="#060c07" stroke-width="1"/>
-<text x="475.9" y="294.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#7fbf78">481.6 Ir/B</text>
+<rect x="174.0" y="280.0" width="101.6" height="20.0" rx="0" fill="#39ff6a" stroke="#060c07" stroke-width="1"/>
+<rect x="275.6" y="280.0" width="42.4" height="20.0" rx="0" fill="#4f8a4a" stroke="#060c07" stroke-width="1"/>
+<rect x="318.0" y="280.0" width="98.1" height="20.0" rx="0" fill="#6dff92" fill-opacity="0.45" stroke="#060c07" stroke-width="1"/>
+<rect x="416.1" y="280.0" width="1.3" height="20.0" rx="0" fill="#b8f5b0" fill-opacity="0.85" stroke="#060c07" stroke-width="1"/>
+<rect x="417.4" y="280.0" width="30.3" height="20.0" rx="0" fill="#7fbf78" fill-opacity="0.55" stroke="#060c07" stroke-width="1"/>
+<rect x="447.7" y="280.0" width="0.0" height="20.0" rx="0" fill="#39ff6a" fill-opacity="0.3" stroke="#060c07" stroke-width="1"/>
+<text x="455.7" y="294.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#7fbf78">305.3 Ir/B</text>
 <text x="164.0" y="322.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="400" text-anchor="end" fill="#b8f5b0">docs · nvfortran</text>
-<rect x="174.0" y="308.0" width="212.2" height="20.0" rx="0" fill="#39ff6a" stroke="#060c07" stroke-width="1"/>
-<rect x="386.2" y="308.0" width="69.1" height="20.0" rx="0" fill="#4f8a4a" stroke="#060c07" stroke-width="1"/>
-<rect x="455.4" y="308.0" width="236.5" height="20.0" rx="0" fill="#6dff92" fill-opacity="0.45" stroke="#060c07" stroke-width="1"/>
-<rect x="691.9" y="308.0" width="5.4" height="20.0" rx="0" fill="#b8f5b0" fill-opacity="0.85" stroke="#060c07" stroke-width="1"/>
-<rect x="697.3" y="308.0" width="22.7" height="20.0" rx="0" fill="#7fbf78" fill-opacity="0.55" stroke="#060c07" stroke-width="1"/>
+<rect x="174.0" y="308.0" width="295.0" height="20.0" rx="0" fill="#39ff6a" stroke="#060c07" stroke-width="1"/>
+<rect x="469.0" y="308.0" width="61.6" height="20.0" rx="0" fill="#4f8a4a" stroke="#060c07" stroke-width="1"/>
+<rect x="530.6" y="308.0" width="159.3" height="20.0" rx="0" fill="#6dff92" fill-opacity="0.45" stroke="#060c07" stroke-width="1"/>
+<rect x="689.9" y="308.0" width="2.6" height="20.0" rx="0" fill="#b8f5b0" fill-opacity="0.85" stroke="#060c07" stroke-width="1"/>
+<rect x="692.5" y="308.0" width="27.5" height="20.0" rx="0" fill="#7fbf78" fill-opacity="0.55" stroke="#060c07" stroke-width="1"/>
 <rect x="720.0" y="308.0" width="0.0" height="20.0" rx="0" fill="#39ff6a" fill-opacity="0.3" stroke="#060c07" stroke-width="1"/>
-<text x="728.0" y="322.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#7fbf78">894.6 Ir/B</text>
+<text x="728.0" y="322.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#7fbf78">609.1 Ir/B</text>
 <text x="164.0" y="350.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="400" text-anchor="end" fill="#b8f5b0">docs · ifx</text>
-<rect x="174.0" y="336.0" width="131.3" height="20.0" rx="0" fill="#39ff6a" stroke="#060c07" stroke-width="1"/>
-<rect x="305.3" y="336.0" width="60.8" height="20.0" rx="0" fill="#4f8a4a" stroke="#060c07" stroke-width="1"/>
-<rect x="366.1" y="336.0" width="189.4" height="20.0" rx="0" fill="#6dff92" fill-opacity="0.45" stroke="#060c07" stroke-width="1"/>
-<rect x="555.6" y="336.0" width="4.8" height="20.0" rx="0" fill="#b8f5b0" fill-opacity="0.85" stroke="#060c07" stroke-width="1"/>
-<rect x="560.4" y="336.0" width="13.4" height="20.0" rx="0" fill="#7fbf78" fill-opacity="0.55" stroke="#060c07" stroke-width="1"/>
-<rect x="573.8" y="336.0" width="0.0" height="20.0" rx="0" fill="#39ff6a" fill-opacity="0.3" stroke="#060c07" stroke-width="1"/>
-<text x="581.8" y="350.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#7fbf78">655 Ir/B</text>
+<rect x="174.0" y="336.0" width="175.4" height="20.0" rx="0" fill="#39ff6a" stroke="#060c07" stroke-width="1"/>
+<rect x="349.4" y="336.0" width="53.5" height="20.0" rx="0" fill="#4f8a4a" stroke="#060c07" stroke-width="1"/>
+<rect x="402.9" y="336.0" width="127.5" height="20.0" rx="0" fill="#6dff92" fill-opacity="0.45" stroke="#060c07" stroke-width="1"/>
+<rect x="530.4" y="336.0" width="1.9" height="20.0" rx="0" fill="#b8f5b0" fill-opacity="0.85" stroke="#060c07" stroke-width="1"/>
+<rect x="532.3" y="336.0" width="16.0" height="20.0" rx="0" fill="#7fbf78" fill-opacity="0.55" stroke="#060c07" stroke-width="1"/>
+<rect x="548.3" y="336.0" width="0.0" height="20.0" rx="0" fill="#39ff6a" fill-opacity="0.3" stroke="#060c07" stroke-width="1"/>
+<text x="556.3" y="350.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#7fbf78">417.6 Ir/B</text>
 <line x1="174.0" y1="78.0" x2="174.0" y2="360.0" stroke="#18281a" stroke-width="1"/>
 <text x="174.0" y="378.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" text-anchor="middle" fill="#7fbf78">0</text>
 </svg>

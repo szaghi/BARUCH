@@ -1,0 +1,51 @@
+# mode: profile-intel (ifx (IFX) 2026.2.0 20261001)
+# corpus: docs+fence_title, 6330965 bytes, sha256 5d648f0c4f0aa7dc
+# stage: render (inside baruch_options_MP_render_html_character_)
+# extensions: fence_title
+# runtime: /opt/intel/oneapi/compiler/2026.2/lib/libimf.so
+# profiler: valgrind-3.22.0
+# driver: stage render bytes 6330965 repeat 1 best  3.35367E+00 total  3.35367E+00 lines 111958 nodes 313202 texts 150427 text 4346165 output 7468929
+# tool: callgrind, event Ir, top 40 functions by exclusive Ir
+# total: 831889554 Ir collected, 131.4 per input byte (6330965 bytes)
+function	object	exclusive	inclusive	calls	exclusive/byte	inclusive/byte	calls/byte
+for_allocate_handle	baruch_bench	85972344	190672831	1245976	13.58	30.12	0.1968
+_int_free	libc.so.6	67281493	67294322	1245976	10.63	10.63	0.1968
+malloc	libc.so.6	56068808	56107423	1245976	8.856	8.862	0.1968
+for_deallocate_handle	baruch_bench	47347050	174448028	1245975	7.479	27.55	0.1968
+baruch_html_MP_put_escaped_	baruch_bench	45640013	65974450	212848	7.209	10.42	0.03362
+baruch_ext_fence_title_MP_fence_title_write_html_	baruch_bench	44437401	353028647	373382	7.019	55.76	0.05898
+baruch_ext_fence_title_MP_titled_	baruch_bench	39272408	138149344	373382	6.203	21.82	0.05898
+free	libc.so.6	38625225	105919403	1245975	6.101	16.73	0.1968
+baruch_walk_MP_walk_step_	baruch_bench	38472915	83087672	373968	6.077	13.12	0.05907
+_mm_malloc	baruch_bench	34887328	90994751	1245976	5.511	14.37	0.1968
+baruch_html_MP_render_core_	baruch_bench	31215272	360269633	373352	4.931	56.91	0.05897
+baruch_html_MP_render_tree_	baruch_bench	31019875	831063644	1	4.9	131.3	1.58e-07
+baruch_document_MP_literal_trusted_	baruch_bench	29924106	160451957	213720	4.727	25.34	0.03376
+unset_signal_ops	baruch_bench	27411461	27411461	2491951	4.33	4.33	0.3936
+baruch_html_MP_put_	baruch_bench	25158707	43119647	513443	3.974	6.811	0.0811
+for_cpystr	baruch_bench	21711262	36015451	995286	3.429	5.689	0.1572
+for_dealloc_allocatable_handle	baruch_bench	17451860	139626387	872593	2.757	22.05	0.1378
+baruch_walk_MP_default_class_	baruch_bench	16057755	16555641	370326	2.536	2.615	0.05849
+baruch_document_MP_get_string_	baruch_bench	15391989	60462334	236004	2.431	9.55	0.03728
+baruch_walkwalk_step_MP_go_to_	baruch_bench	15183366	35442267	370326	2.398	5.598	0.05849
+__memcpy_avx_unaligned_erms	libc.so.6	14313084	14313084	903361	2.261	2.261	0.1427
+baruch_document_MP_node_kind_	baruch_bench	13815134	34351144	373382	2.182	5.426	0.05898
+baruch_document_MP_node_ok_	baruch_bench	13682484	20903795	380069	2.161	3.302	0.06003
+baruch_html_MP_escape_href_	baruch_bench	8027430	9755206	8638	1.268	1.541	0.001364
+baruch_document_MP_node_kind_trusted_	baruch_bench	7609390	7609390	760939	1.202	1.202	0.1202
+_mm_free	baruch_bench	7475850	113395253	1245975	1.181	17.91	0.1968
+baruch_status_MP_status_ok_	baruch_bench	7221354	7221510	380070	1.141	1.141	0.06003
+baruch_document_MP_is_node_	baruch_bench	4861584	4861584	373968	0.7679	0.7679	0.05907
+for_alloc_allocatable_handle	baruch_bench	3737928	194410759	1245976	0.5904	30.71	0.1968
+for_concat	baruch_bench	3491898	4856169	23895	0.5516	0.7671	0.003774
+baruch_document_MP_next_sibling_trusted_	baruch_bench	3132010	3132010	313201	0.4947	0.4947	0.04947
+baruch_document_MP_root_	baruch_bench	2243814	2243814	373969	0.3544	0.3544	0.05907
+baruch_document_MP_parent_trusted_	baruch_bench	1919680	1919680	191968	0.3032	0.3032	0.03032
+baruch_document_MP_title_trusted_	baruch_bench	1167822	5938670	8642	0.1845	0.938	0.001365
+baruch_document_MP_destination_trusted_	baruch_bench	1167280	6416406	8638	0.1844	1.013	0.001364
+baruch_html_MP_istr_	baruch_bench	1126725	3515925	13575	0.178	0.5554	0.002144
+for_cpstr_ne	baruch_bench	1089848	1089848	36346	0.1721	0.1721	0.005741
+__intel_avx_rep_memcpy	baruch_bench	1058809	1058809	59381	0.1672	0.1672	0.009379
+for_index_back	baruch_bench	1033356	1060044	3336	0.1632	0.1674	0.0005269
+baruch_document_MP_first_child_trusted_	baruch_bench	607650	607650	60765	0.09598	0.09598	0.009598
+other (43 functions)	-	4575786	-	232878	0.7228	-	0.03678

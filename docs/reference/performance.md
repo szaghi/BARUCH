@@ -97,30 +97,36 @@ repositories it is made from).
 
 ## The baseline
 
-<!--@include: ../../scripts/bench/baselines/2026-11-28.md-->
+The baseline after the optimisation plan (szaghi/BARUCH#6, phases 1 to 3: v0.1.0 and the steps after it), taken on a
+machine at load 8 shared with other work, so the rates are low bounds:
+
+<!--@include: ../../scripts/bench/baselines/2026-11-29-4.md-->
+
+The first baseline, before the optimisation, is `scripts/bench/baselines/2026-11-28.md`; `bash scripts/bench.sh
+--compare scripts/bench/baselines/2026-11-28.tsv` prints a run over it.
 
 ## Reading the numbers
 
-What the 2026-11-28 baseline says, on a 13th-generation Intel Core i9 shared with other work (a second run fell
-within 5% on the 6 and 10 MB corpora, within 18% on the 0.2 MB specification, timed in milliseconds):
+What the 2026-11-29-4 baseline says (one run: on this shared machine the instruction counts of the
+[analysis](/reference/performance-analysis#after-the-optimisation) are the measure of a change, the rates its
+consequence):
 
-- **cmark is faster.** On parse + render it runs 2.6 to 3.2 times faster than BARUCH built with gfortran, 3.5 to 4.0
-  times with ifx, 4.2 to 5.3 times with nvfortran; on parse + write 3.0 to 3.3, 4.1 to 4.4 and 5.9 to 6.5 times. A
-  C library tuned for over a decade against a Fortran one written for conformance first: the gap is the starting
-  point of the baseline, not a limit.
-  Stage by stage, in instructions per input byte, BARUCH built with gfortran runs 3.9 to 4.8 times cmark's in the
-  parse, 3.5 to 6.4 times in the rendering and 2.7 to 3.7 times in the writing; nvfortran's build 5.8 to 12.5 times,
-  ifx's 4.2 to 13.9 times; cmark's rendering allocates almost nothing, BARUCH's a block every 5 to 7 input bytes
-  ([Against cmark](/reference/performance-analysis#against-cmark)).
-- **The parse dominates the reading.** Rendering the tree runs at 80 to 180 MB/s, about three to four times the
-  parse (CommonMark alone). Inline parsing is about half of the parse's instructions, and the checked accessors
-  through which the library reads its own tree a sixth ([The parse](/reference/performance-analysis#the-parse)).
-- **The writer is the slowest stage:** 12 to 47 MB/s (CommonMark alone). It escapes each text against the rules of every construct it
+- **cmark is faster.** On parse + render it runs 1.9 to 2.5 times faster than BARUCH built with gfortran, 2.1 to 3.0
+  times with ifx, 2.6 to 4.8 times with nvfortran; on parse + write 1.8 to 2.3, 2.3 to 3.0 and 3.4 to 4.1 times
+  (before the optimisation: 2.6 to 3.2 and 3.0 to 3.3 times with gfortran). A C library tuned for over a decade against a Fortran one
+  written for conformance first.
+  Stage by stage, in instructions per input byte, the analysis compares the two
+  ([Against cmark](/reference/performance-analysis#against-cmark), measured before the optimisation).
+- **The parse dominates the reading.** Rendering the tree runs at 118 to 390 MB/s, four to six times the parse
+  (CommonMark alone, 28 to 91 MB/s). Inline parsing is about half of the parse's instructions
+  ([The parse](/reference/performance-analysis#the-parse)).
+- **The writer is the slowest stage:** 15 to 72 MB/s (CommonMark alone). It escapes each text against the rules of every construct it
   could be read back as, and keeps the recorded style ([Tree writer](/reference/writer)).
-- **gfortran builds the fastest BARUCH** on every stage and corpus; ifx comes next on the parse, the writing and
-  the combined rates, while nvfortran renders the generated document faster than ifx.
-- **The extensions cost** 2.1 to 2.3 times the parse and 3.3 to 5.1 times the rendering on the docs corpus,
-  depending on the compiler: their hooks are called at every line, every inline trigger and every node rendered
+- **gfortran builds the fastest BARUCH** on every stage and corpus; ifx comes next, on every stage and corpus too,
+  and nvfortran last.
+- **The extensions cost** 2.7 to 2.9 times the parse and 4.6 to 6.1 times the rendering on the docs corpus,
+  depending on the compiler (2.1 to 2.3 and 3.3 to 5.1 before the optimisation, which made the core faster than the
+  hooks): their hooks are called at every line, every inline trigger and every node rendered
   ([Extensions](/reference/extensions#the-hooks)).
 - **The HTML is cmark's.** On the specification and the generated document the bytes are equal; on the docs corpus
   they are equal but for one page written in windows-1252, whose bytes cmark passes through and BARUCH replaces with
