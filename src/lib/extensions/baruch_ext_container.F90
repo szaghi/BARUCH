@@ -26,7 +26,11 @@ module baruch_ext_container
 !< `vp-code-group vp-adaptive-theme` holding the tabs (a radio input and a label for each fenced code block inside:
 !< the title in the info string's brackets, else the language, else `txt`; or for an HTML block's `data-title`)
 !< and the blocks. The tabs' ids are numbered in document order (`group-1`, `tab-1`, `tab-2`, ...): VitePress draws
-!< them at random. The walk reports blocks.
+!< them at random. The numbers are counted once per parse, by `post_process` in one pass over the blocks, and kept in
+!< two integer slots of each code group (its number, the tabs before it), so that rendering G groups costs as much as
+!< rendering their blocks (szaghi/BARUCH#7: each group counted the groups before it by a walk from the root, a cost
+!< quadratic in the groups). A tree edited after its parse keeps the parse's numbers; a code group built by hand (its
+!< slots 0) is numbered at the rendering, by that walk. The walk reports blocks.
 !<
 !< Written back: the opening line (`:::`, the name, the title written as inline Markdown or the literal), the content,
 !< the closing line. The colons are the source's (read through the span, three for a container built by hand), and
@@ -56,6 +60,8 @@ integer(I4P), parameter :: VP_CONTAINER_V_PRE      = 6_I4P    !< `::: v-pre`.
 integer(I4P), parameter :: VP_CONTAINER_RAW        = 7_I4P    !< `::: raw`.
 integer(I4P), parameter :: VP_CONTAINER_CODE_GROUP = 8_I4P    !< `::: code-group`.
 integer(I4P), parameter :: SLOT_COLONS = 2_I4P              !< While open: the colons of its opening line.
+integer(I4P), parameter :: SLOT_GROUP = 3_I4P               !< A code group's number in document order (0: unknown).
+integer(I4P), parameter :: SLOT_TABS_BEFORE = 4_I4P         !< The tabs of the code groups before it.
 integer(I4P), parameter :: TYPES = 8_I4P                      !< Container names.
 character(*), parameter :: NAMES(TYPES) = ['tip       ', 'info      ', 'warning   ', 'danger    ', 'details   ', &
                                            'v-pre     ', 'raw       ', 'code-group'] !< The names.
@@ -73,6 +79,7 @@ type, extends(markdown_extension) :: vp_container_extension
       procedure, pass(self) :: block_close          => container_block_close
       procedure, pass(self) :: block_content        => container_block_content
       procedure, pass(self) :: contains_inlines     => container_contains_inlines
+      procedure, pass(self) :: post_process         => container_post_process
       procedure, pass(self) :: write_html           => container_write_html
       procedure, pass(self) :: write_markdown       => container_write_markdown
       procedure, pass(self) :: interrupts_paragraph => container_interrupts_paragraph
@@ -258,6 +265,61 @@ contains
 
    interrupts = kind == NODE_VP_CONTAINER
    endfunction container_interrupts_paragraph
+
+   subroutine container_post_process(self, doc, stat, errmsg)
+   !< Number the code groups and their tabs in document order, in one preorder pass over the blocks: each group's
+   !< number, and the tabs before it (the tabs inside a group, nested groups' too, as `tabs` numbers them).
+   class(vp_container_extension), intent(in)    :: self   !< Extension.
+   type(markdown_document),       intent(inout) :: doc    !< Document.
+   integer(I4P),                  intent(inout) :: stat   !< Status.
+   character(:), allocatable,     intent(inout) :: errmsg !< Message.
+   integer(I4P)                                 :: n      !< A node.
+   integer(I4P)                                 :: c      !< Its first child.
+   integer(I4P)                                 :: g      !< Groups so far.
+   integer(I4P)                                 :: t      !< Tabs so far.
+   integer(I4P)                                 :: depth  !< Code groups open around `n`.
+   character(:), allocatable                    :: title  !< A tab's title.
+   logical                                      :: group  !< `n` is a code group.
+
+   associate(unused => [stat, merge(1_I4P, 0_I4P, allocated(errmsg))])
+   endassociate
+   g = 0_I4P
+   t = 0_I4P
+   depth = 0_I4P
+   n = doc%root()
+   do while (n /= 0_I4P)
+      group = is_code_group(doc, n)
+      if (group) then
+         g = g + 1_I4P
+         call doc%set_int_slot(n, SLOT_GROUP, g)
+         call doc%set_int_slot(n, SLOT_TABS_BEFORE, t)
+      elseif (depth > 0_I4P) then
+         if (tab_title(doc, n, title)) t = t + 1_I4P
+      endif
+      c = doc%first_child(n)
+      if (c /= 0_I4P) then ! descend, but not into inline content: no tab, no group there
+         if (doc%kind_is_inline(doc%node_kind(c))) c = 0_I4P
+      endif
+      if (c /= 0_I4P) then
+         if (group) depth = depth + 1_I4P
+         n = c
+         cycle
+      endif
+      do ! the next sibling, else the next sibling of the nearest ancestor that has one
+         if (n == doc%root()) then
+            n = 0_I4P
+            exit
+         endif
+         c = doc%next_sibling(n)
+         if (c /= 0_I4P) then
+            n = c
+            exit
+         endif
+         n = doc%parent(n)
+         if (is_code_group(doc, n)) depth = depth - 1_I4P
+      enddo
+   enddo
+   endsubroutine container_post_process
 
    subroutine container_write_html(self, doc, node, entering, html, handled, stat, errmsg)
    !< A container and its title as VitePress writes them.
@@ -451,7 +513,8 @@ contains
    endfunction next_preorder
 
    function tabs(doc, group) result(html)
-   !< The tabs of a code group: one per fenced code block or titled HTML block inside, ids numbered in document order.
+   !< The tabs of a code group: one per fenced code block or titled HTML block inside, ids numbered in document order
+   !< (the numbers `post_process` kept; for a group built by hand, counted by a walk from the root).
    type(markdown_document), intent(in) :: doc    !< Document.
    integer(I4P),            intent(in) :: group  !< The code group.
    character(:), allocatable           :: html   !< Inputs and labels.
@@ -461,21 +524,21 @@ contains
    character(:), allocatable           :: title  !< A tab's title.
    logical                             :: first  !< The first tab (checked).
 
-   g = 0_I4P
-   t = 0_I4P
-   n = doc%root()
-   do while (n /= 0_I4P .and. n /= group) ! the groups and their tabs before it
-      if (doc%node_kind(n) == NODE_VP_CONTAINER) then
-         if (container_kind(doc, n) == VP_CONTAINER_CODE_GROUP) then
-            g = g + 1_I4P
+   g = doc%int_slot(group, SLOT_GROUP)
+   t = doc%int_slot(group, SLOT_TABS_BEFORE)
+   if (g < 1_I4P) then ! not parsed: the groups and their tabs before it
+      g = 0_I4P
+      t = 0_I4P
+      n = doc%root()
+      do while (n /= 0_I4P .and. n /= group)
+         if (is_code_group(doc, n)) g = g + 1_I4P
+         if (tab_title(doc, n, title)) then
+            if (inside_group(doc, n)) t = t + 1_I4P
          endif
-      endif
-      if (tab_title(doc, n, title)) then
-         if (inside_group(doc, n)) t = t + 1_I4P
-      endif
-      n = next_preorder(doc, n, doc%root())
-   enddo
-   g = g + 1_I4P
+         n = next_preorder(doc, n, doc%root())
+      enddo
+      g = g + 1_I4P
+   endif
    html = ''
    first = .true.
    n = next_preorder(doc, group, group)
@@ -501,15 +564,23 @@ contains
    inside = .false.
    up = doc%parent(n)
    do while (up /= 0_I4P)
-      if (doc%node_kind(up) == NODE_VP_CONTAINER) then
-         if (container_kind(doc, up) == VP_CONTAINER_CODE_GROUP) then
-            inside = .true.
-            return
-         endif
+      if (is_code_group(doc, up)) then
+         inside = .true.
+         return
       endif
       up = doc%parent(up)
    enddo
    endfunction inside_group
+
+   function is_code_group(doc, n) result(is)
+   !< True if a node is a code group.
+   type(markdown_document), intent(in) :: doc !< Document.
+   integer(I4P),            intent(in) :: n   !< Node.
+   logical                             :: is  !< Result.
+
+   is = .false.
+   if (doc%node_kind(n) == NODE_VP_CONTAINER) is = container_kind(doc, n) == VP_CONTAINER_CODE_GROUP
+   endfunction is_code_group
 
    function tab_title(doc, n, title) result(is)
    !< True if a node is a tab of a code group, with its title: a fenced code block (the `[...]` of its info string, else

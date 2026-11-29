@@ -1,0 +1,51 @@
+# mode: profile-intel (ifx (IFX) 2026.2.0 20261001)
+# corpus: docs+container, 6330965 bytes, sha256 5d648f0c4f0aa7dc
+# stage: render (inside baruch_options_MP_render_html_character_)
+# extensions: container
+# runtime: /opt/intel/oneapi/compiler/2026.2/lib/libimf.so
+# profiler: valgrind-3.22.0
+# driver: stage render bytes 6330965 repeat 1 best  4.52157E+00 total  4.52157E+00 lines 111958 nodes 312846 texts 150102 text 4342563 output 7488161
+# tool: callgrind, event Ir, top 40 functions by exclusive Ir
+# total: 1466660117 Ir collected, 231.7 per input byte (6330965 bytes)
+function	object	exclusive	inclusive	calls	exclusive/byte	inclusive/byte	calls/byte
+baruch_html_MP_escape_html_	baruch_bench	180342180	222865166	212568	28.49	35.2	0.03358
+for_allocate_handle	baruch_bench	89722425	198998234	1300325	14.17	31.43	0.2054
+for_cpstr_le	baruch_bench	86588882	86588882	1666152	13.68	13.68	0.2632
+for_cpstr_ge	baruch_bench	85984164	85984164	1666152	13.58	13.58	0.2632
+_int_free	libc.so.6	71686988	71703163	1327564	11.32	11.33	0.2097
+baruch_document_MP_node_ok_	baruch_bench	70972092	108429585	1971447	11.21	17.13	0.3114
+for_index	baruch_bench	70481979	70481979	555399	11.13	11.13	0.08773
+malloc	libc.so.6	59740289	59788934	1327565	9.436	9.444	0.2097
+baruch_html_MP_render_core_	baruch_bench	57121500	1069983617	372455	9.023	169	0.05883
+for_deallocate_handle	baruch_bench	49412312	182059964	1300324	7.805	28.76	0.2054
+baruch_walk_MP_walk_step_	baruch_bench	45403807	173814658	374151	7.172	27.45	0.0591
+baruch_document_MP_node_kind_	baruch_bench	41995111	104420276	1135003	6.633	16.49	0.1793
+free	libc.so.6	41154489	112857544	1327564	6.501	17.83	0.2097
+baruch_ext_container_MP_container_write_html_	baruch_bench	39744530	185759484	373565	6.278	29.34	0.05901
+baruch_status_MP_status_ok_	baruch_bench	37457536	37457692	1971448	5.917	5.917	0.3114
+baruch_html_MP_escape_href_	baruch_bench	37257558	287037984	8638	5.885	45.34	0.001364
+_mm_malloc	baruch_bench	36409100	94972234	1300325	5.751	15	0.2054
+baruch_walkwalk_step_MP_go_to_	baruch_bench	33005271	83820178	370509	5.213	13.24	0.05852
+baruch_document_MP_literal_	baruch_bench	31371270	263077108	213410	4.955	41.55	0.03371
+baruch_html_MP_render_tree_	baruch_bench	29209358	1465830856	1	4.614	231.5	1.58e-07
+unset_signal_ops	baruch_bench	29206419	29206419	2655129	4.613	4.613	0.4194
+baruch_document_MP_kind_ok_	baruch_bench	26578978	41261833	266961	4.198	6.517	0.04217
+for_dealloc_allocatable_handle	baruch_bench	18534720	148292343	926736	2.928	23.42	0.1464
+for_cpystr	baruch_bench	18221620	30116072	836345	2.878	4.757	0.1321
+baruch_html_MP_put_	baruch_bench	17852807	30267764	364343	2.82	4.781	0.05755
+baruch_walk_MP_default_class_	baruch_bench	16104555	16659259	370509	2.544	2.631	0.05852
+baruch_document_MP_get_string_	baruch_bench	15154317	59524747	232373	2.394	9.402	0.0367
+__memcpy_avx_unaligned_erms	libc.so.6	12823408	12823408	809005	2.026	2.026	0.1278
+for_concat	baruch_bench	11962396	17267927	86607	1.89	2.728	0.01368
+baruch_document_MP_next_sibling_	baruch_bench	11576412	28784592	312876	1.829	4.547	0.04942
+for_check_mult_overflow64	baruch_bench	9733108	9733108	221207	1.537	1.537	0.03494
+_mm_free	baruch_bench	7801944	118344088	1300324	1.232	18.69	0.2054
+baruch_document_MP_parent_	baruch_bench	7139187	17751492	192951	1.128	2.804	0.03048
+baruch_html_MP_in_tight_list_	baruch_bench	5653304	22798464	44916	0.893	3.601	0.007095
+for_write_int_fmt_xmit	baruch_bench	5311896	18986568	13620	0.839	2.999	0.002151
+for_f90_index	baruch_bench	4998636	75482670	555414	0.7896	11.92	0.08773
+baruch_document_MP_is_node_	baruch_bench	4863963	4863963	374151	0.7683	0.7683	0.0591
+for_alloc_allocatable_handle	baruch_bench	3900975	202899209	1300325	0.6162	32.05	0.2054
+__intel_avx_rep_memcpy	baruch_bench	3688413	3688413	199006	0.5826	0.5826	0.03143
+for_write_int_fmt	baruch_bench	3554820	34235259	13620	0.5615	5.408	0.002151
+other (76 functions)	-	36937398	-	1462270	5.834	-	0.231

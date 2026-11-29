@@ -8,7 +8,12 @@ program baruch_test_vitepress
 !<
 !< Containers (step 6.1): the container and its type, a box's title as a block of inline content, the literal of a
 !< `v-pre` container; walk events; a container nested in one with as many colons written with more outside; the tab ids
-!< of two code groups numbered in document order; round trips of nesting, lists, quotes, code groups.
+!< of two code groups numbered in document order; round trips of nesting, lists, quotes, code groups. The code groups'
+!< cost is linear (szaghi/BARUCH#7): a document of 400 groups (each with 100 paragraphs after it) loaded, parsed and
+!< rendered, best of 5 (`system_clock`, the measurements in turn), grows from the document of 200 at most 1.1 times
+!< as much as the same documents read as CommonMark (2.2 for a growth of 2: 3.5 at the most when each group numbered
+!< its tabs by a walk from the root); a ratio above it is measured again, up to 3 attempts, as the pathological
+!< inputs are (a load from another process stretches one measurement, a quadratic cost fails them all).
 !<
 !< Math (step 6.2): the inline and display nodes and their literals, an empty `$$` left as text, a `$` of text escaped
 !< when written, a display block built by hand written on lines of its own; round trips with the containers, and in a
@@ -36,14 +41,18 @@ program baruch_test_vitepress
 !< Underline (step 6.9, md4c's dialect): `_` emphasis an underline, `_` strong two, `*` unchanged; the HTML; CommonMark
 !< without it; round trips.
 use baruch
-use penf, only : I4P
+use penf, only : I4P, I8P, R8P
 implicit none
 character, parameter :: LF = achar(10) !< Line feed.
 character, parameter :: BS = achar(92) !< Backslash (not a literal: nvfortran reads it as an escape).
 integer              :: failures       !< Failed checks.
+type :: text
+   character(:), allocatable :: s !< A string (an array of strings of their own lengths).
+endtype text
 
 failures = 0
 call test_container
+call test_container_linear
 call test_math
 call test_frontmatter
 call test_anchor
@@ -135,6 +144,67 @@ contains
    call check_roundtrip('text'//LF//'::: code-group'//LF//'```js [a.js]'//LF//':::'//LF//'```'//LF//':::'//LF, &
                         'container: interrupts a paragraph, closed in a fence')
    endsubroutine test_container
+
+   subroutine test_container_linear()
+   !< Code groups: twice the groups, at most 1.1 times the growth of the CommonMark-only parse and render of the same
+   !< documents, 2.2 for a CommonMark growth of 2 (szaghi/BARUCH#7).
+   integer, parameter        :: ATTEMPTS = 3 !< Measurements before a ratio is a failure.
+   real(R8P), parameter      :: MAX_RATIO = 1.1_R8P !< Largest growth allowed, relative to CommonMark's.
+   character(:), allocatable :: piece    !< A group and the 100 paragraphs after it.
+   character(:), allocatable :: html     !< Rendered.
+   type(text)                :: markdown(2) !< The documents of 200 and 400 groups.
+   real(R8P)                 :: t(2,2)   !< Best times (s): 200 and 400 groups, CommonMark only and containers.
+   real(R8P)                 :: ratio    !< Growth with the containers over growth without.
+   integer                   :: a        !< Attempt.
+   integer                   :: s        !< Size.
+   integer                   :: e        !< 1: CommonMark only, 2: containers.
+   integer                   :: r        !< Repetition.
+   integer(I8P)              :: t0, t1, rate !< Clock.
+   character(16)             :: buf(3)   !< The ratios as text.
+
+   piece = '::: code-group'//LF//LF//'```sh [a]'//LF//'echo a'//LF//'```'//LF//LF//'```sh [b]'//LF//'echo b'//LF// &
+           '```'//LF//LF//':::'//LF//LF//repeat('Paragraph with some words in it.'//LF//LF, 100)
+   markdown(1)%s = repeat(piece, 200)
+   markdown(2)%s = repeat(piece, 400)
+   do a=1, ATTEMPTS
+      t = huge(1._R8P)
+      do r=1, 5 ! the four measurements in turn: a load from another process stretches them all
+         do e=1, 2
+            do s=1, 2
+               call system_clock(t0, rate)
+               call load_parse_render(markdown(s)%s, e == 2, html)
+               call system_clock(t1)
+               t(s, e) = min(t(s, e), real(t1 - t0, R8P) / real(rate, R8P))
+            enddo
+         enddo
+      enddo
+      ratio = (t(2, 2) / max(t(1, 2), 1.e-9_R8P)) / (t(2, 1) / max(t(1, 1), 1.e-9_R8P))
+      if (ratio <= MAX_RATIO) exit
+   enddo
+   call check(index(html, '<input type="radio" name="group-400" id="tab-799" checked><label data-title="a" '// &
+                          'for="tab-799">a</label><input type="radio" name="group-400" id="tab-800" ><label '// &
+                          'data-title="b" for="tab-800">b</label>') > 0,                                      &
+              'container: the last of 400 groups, tabs 799-800')
+   write(buf(1), '(F16.2)') t(2, 2) / max(t(1, 2), 1.e-9_R8P)
+   write(buf(2), '(F16.2)') t(2, 1) / max(t(1, 1), 1.e-9_R8P)
+   write(buf(3), '(F16.2)') ratio
+   call check(ratio <= MAX_RATIO, 'container: 400 code groups take '//trim(adjustl(buf(1)))//' times 200, '// &
+              'CommonMark '//trim(adjustl(buf(2)))//' times: '//trim(adjustl(buf(3)))//' (at most 1.1)')
+   endsubroutine test_container_linear
+
+   subroutine load_parse_render(markdown, containers, html)
+   !< Load, parse and render a source, with the containers or CommonMark only (the timed work).
+   character(*),              intent(in)  :: markdown   !< Markdown.
+   logical,                   intent(in)  :: containers !< Register the containers.
+   character(:), allocatable, intent(out) :: html       !< HTML.
+   type(markdown_document)                :: doc        !< Document.
+   type(markdown_options)                 :: options    !< Options.
+
+   if (containers) call options%register(vp_container_extension())
+   call doc%load(markdown)
+   call options%parse(doc)
+   call options%render_html(doc, html)
+   endsubroutine load_parse_render
 
    subroutine test_math()
    !< Math: the tree, text dollars, the Markdown written, round trips.
