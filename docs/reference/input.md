@@ -72,6 +72,8 @@ caller's text, sanitised and nothing else. The document indexes the lines instea
 
 A line ends at LF, CR, CRLF or the end of the source; a final line ending does not start one more line, and an empty
 source has none: `"a\nb\n"` and `"a\nb"` have two lines, `"\n"` one empty line.
+The index is built when the source is loaded, by a loop over its bytes (one pass to count the lines, one to record
+them): no runtime call per line, as a `scan` of each remaining slice would make.
 
 | Method | |
 |---|---|

@@ -138,6 +138,7 @@ type :: inline_parser
    type(reference_map)       :: refs                         !< The document's definitions, by normalised label.
    ! the extensions
    character(:), allocatable :: specials                     !< Bytes a text run stops at: the core's, the extensions'.
+   logical                   :: special(0:255) = .false.     !< `specials` as a table of bytes, kept in step with it.
    logical                   :: extended = .false.           !< An enabled extension declared a byte.
    integer(I4P), allocatable :: active(:)                    !< Slots of the enabled extensions, in order.
    logical,      allocatable :: trigger_of(:,:)              !< `(byte, a)`: a trigger of the extension `active(a)`.
@@ -199,6 +200,7 @@ contains
    !< Initialise the parser: the source copied, the stacks allocated.
    type(inline_parser),     intent(inout) :: p   !< Parser.
    type(markdown_document), intent(in)    :: doc !< Document.
+   integer(I4P)                           :: i   !< Counter.
 
    p%src = doc%source()
    allocate(p%line_subj(STACK_DEFAULT), p%line_src(STACK_DEFAULT))
@@ -212,7 +214,10 @@ contains
    allocate(p%backticks(STACK_DEFAULT))
    p%backticks = 0_I4P
    allocate(character(256) :: p%text)
-   p%specials = SPECIALS
+   p%specials = ''
+   do i=1, len(SPECIALS, kind=I4P)
+      call add_special(p, SPECIALS(i:i))
+   enddo
    endsubroutine start
 
    subroutine start_extensions(p, slots, ierr, msg)
@@ -245,7 +250,7 @@ contains
          b = iachar(chars(i:i), kind=I4P)
          p%trigger_of(b, a) = .true.
          p%is_trigger(b) = .true.
-         if (index(p%specials, chars(i:i)) == 0) p%specials = p%specials//chars(i:i)
+         call add_special(p, chars(i:i))
       enddo
       chars = slots(s)%ext%delimiter_chars()
       do i=1, len(chars, kind=I4P)
@@ -265,11 +270,21 @@ contains
             p%delim_owner(b) = s
             p%delim_index(b) = p%ext_delims
          endif
-         if (index(p%specials, chars(i:i)) == 0) p%specials = p%specials//chars(i:i)
+         call add_special(p, chars(i:i))
       enddo
    enddo
    p%extended = len(p%specials) > len(SPECIALS)
    endsubroutine start_extensions
+
+   subroutine add_special(p, c)
+   !< Add a byte to those a text run stops at: `specials` and its table.
+   type(inline_parser), intent(inout) :: p !< Parser.
+   character,           intent(in)    :: c !< Byte.
+
+   if (p%special(iachar(c))) return
+   p%specials = p%specials//c
+   p%special(iachar(c)) = .true.
+   endsubroutine add_special
 
    pure function declarable(c) result(is)
    !< Return true if an extension can declare a byte as a trigger or a delimiter: graphic ASCII, not a core trigger.
@@ -490,12 +505,11 @@ contains
             endif
          endif
       endif
-      e = scan(p%subj(p%pos+1:), p%specials, kind=I4P)
-      if (e == 0_I4P) then
-         e = p%n + 1_I4P
-      else
-         e = p%pos + e
-      endif
+      e = p%pos + 1_I4P ! the next special byte, by a byte loop over the table (not a `scan` of the rest of the subject)
+      do while (e <= p%n)
+         if (p%special(iachar(p%subj(e:e)))) exit
+         e = e + 1_I4P
+      enddo
       t = e - 1_I4P
       if (e <= p%n) then
          if (p%subj(e:e) == LF) then ! trailing white space before a line ending is not text

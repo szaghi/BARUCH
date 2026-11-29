@@ -105,16 +105,19 @@ contains
       lines = 0_I4P
       i = 1_I4P
       do while (i <= length)
-         j = scan(text(i:), CR//LF, kind=I4P)
+         j = i ! the line ending, by a byte loop (a `scan` of each remaining slice costs a runtime call per line)
+         do while (j <= length)
+            if (text(j:j) == LF .or. text(j:j) == CR) exit
+            j = j + 1_I4P
+         enddo
          lines = lines + 1_I4P
-         if (j == 0_I4P) then
+         if (j > length) then
             if (pass == 2_I4P) then
                first(lines) = i
                last(lines) = length
             endif
             exit
          endif
-         j = i + j - 1_I4P
          if (pass == 2_I4P) then
             first(lines) = i
             last(lines) = j - 1_I4P
