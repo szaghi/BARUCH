@@ -11,13 +11,14 @@
 #   --corpus CORPUS  spec, generated, docs (needs --docs), as scripts/bench.sh makes them, or the path of a file
 #                    (not with the stage stream, whose input is the driver's report).
 #   --stage STAGE    load, parse, render, write, stream or all: what is collected (see below).
-#   --tool TOOL      callgrind (default).
+#   --tool TOOL      callgrind (default), cachegrind, dhat, massif, nsys or vtune (see below).
+#   --repeat N       repetitions of the stage under a sampling profiler, nsys or vtune (default 10).
 #   --extension NAME register a built-in extension in the driver (repeatable), by the names of baruch_bench.
 #   --docs ROOT      make the docs corpus from ROOT/*/docs, as scripts/bench.sh --docs does.
 #   --exclude NAME   leave the repository ROOT/NAME out of the docs corpus (repeatable).
 #   --top K          functions listed before "other" in the summary (default 40).
-#   --save           also store the summary as scripts/bench/profiles/DATE-COMPILER-CORPUS-STAGE.tsv (DATE-2, DATE-3...
-#                    when the name is taken: a summary is never overwritten).
+#   --save           also store the summary as scripts/bench/profiles/DATE-COMPILER-CORPUS-STAGE[-TOOL].tsv (DATE-2,
+#                    DATE-3... when the name is taken: a summary is never overwritten).
 #   --no-build       use the driver already built in build/profile/MODE/.
 #   -h, --help       this text.
 #
@@ -31,11 +32,24 @@
 # collects all of it, the start of the process and the read of the file included. The procedure's symbol depends
 # on the compiler, hence a map per mode, checked against the driver with nm before the run.
 #
-# Outputs: the raw profile build/profile/out/MODE-CORPUS-STAGE.TOOL.out and its valgrind log (.log), the summary
-# build/profile/summaries/COMPILER-CORPUS-STAGE.tsv (scripts/profile/summarise.py: the top functions by exclusive
-# instructions, inclusive instructions, calls, all three per input byte). The last line printed is the collected
-# total: `total TOOL MODE CORPUS STAGE N EVENT`. Exit status: 0, 1 when the run or the summary fails, 2 on a usage or
-# build error.
+# The tools (scripts/profile/summarise.py says what each summary holds):
+#   callgrind   instructions and calls by function, collected inside the stage's procedure (exact counts).
+#   cachegrind  the same run with cachegrind's cache and branch simulation (callgrind --cache-sim=yes
+#               --branch-sim=yes: the simulator of cachegrind, which callgrind can restrict to the procedure):
+#               D1 and LL misses, mispredicted branches, by function.
+#   dhat        heap blocks and bytes allocated, by allocation site; DHAT cannot be restricted to a procedure, so
+#               the stage runs once and twice, and the summary is the difference (one repetition, setup excluded).
+#   massif      the heap peak of the run (setup included: a tree being rendered is on the heap) and its sites.
+#   nsys        CPU sampling (nsys profile --sample=cpu, user mode) of the stage repeated N times, exported to SQLite;
+#               the samples with the stage's procedure on their stack count. Wall-time attribution.
+#   vtune       VTune hotspots, user-mode sampling (-knob sampling-mode=sw), the stage repeated N times. It needs
+#               ptrace (kernel.yama.ptrace_scope = 0); where it cannot start, use nsys.
+#
+# Outputs: the raw profile build/profile/out/MODE-CORPUS-STAGE.TOOL.out (dhat: and .dhat-1.out, the run once; nsys:
+# and the .nsys-rep; vtune: the result directory .vtune) with its log (.TOOL.log), the summary
+# build/profile/summaries/COMPILER-CORPUS-STAGE.tsv for callgrind (D3), COMPILER-CORPUS-STAGE-TOOL.tsv for the
+# others. The last line printed is the summary's total: `total TOOL MODE CORPUS STAGE ...`. Exit status: 0, 1 when
+# the run or the summary fails, 2 on a usage or build error.
 set -uo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$root" || exit 2
@@ -51,6 +65,7 @@ extensions=()
 docs=''
 excludes=()
 top=40
+repeat=10
 save=0
 build=1
 while [[ $# -gt 0 ]]; do
@@ -63,6 +78,7 @@ while [[ $# -gt 0 ]]; do
     --docs ) [[ $# -ge 2 ]] || die '--docs needs a directory'; docs=$2; shift 2 ;;
     --exclude ) [[ $# -ge 2 ]] || die '--exclude needs a name'; excludes+=("$2"); shift 2 ;;
     --top ) [[ $# -ge 2 && "$2" =~ ^[1-9][0-9]*$ ]] || die '--top needs a positive number'; top=$2; shift 2 ;;
+    --repeat ) [[ $# -ge 2 && "$2" =~ ^[1-9][0-9]*$ ]] || die '--repeat needs a positive number'; repeat=$2; shift 2 ;;
     --save ) save=1; shift ;;
     --no-build ) build=0; shift ;;
     -h | --help ) usage; exit 0 ;;
@@ -82,8 +98,8 @@ case "$mode" in
   * ) die "unknown mode $mode (profile-gnu, profile-nvf, profile-intel)" ;;
 esac
 case "$tool" in
-  callgrind ) ;;
-  * ) die "unknown tool $tool (callgrind)" ;;
+  callgrind | cachegrind | dhat | massif | nsys | vtune ) ;;
+  * ) die "unknown tool $tool (callgrind, cachegrind, dhat, massif, nsys, vtune)" ;;
 esac
 
 # the procedure of each stage, by compiler: gfortran __MODULE_MOD_PROC, nvfortran MODULE_PROC_, ifx MODULE_MP_PROC_
@@ -146,44 +162,92 @@ sums=build/profile/summaries
 mkdir -p "$out" "$sums" || die 'cannot create build/profile'
 stem=$mode-$name-$stage
 raw=$out/$stem.$tool.out
-args=(--repeat 1)
-for e in "${extensions[@]}"; do args+=(--extension "$e"); done
-case "$stage" in
-  all ) args+=("$file") ;;
-  stream ) args+=(--stage stream --stream "$file") ;;
-  * ) args+=(--stage "$stage" "$file") ;;
-esac
+# the driver's arguments for N repetitions of the stage
+stage_args() {
+  local -a a=(--repeat "$1")
+  local e
+  for e in "${extensions[@]}"; do a+=(--extension "$e"); done
+  case "$stage" in
+    all ) a+=("$file") ;;
+    stream ) a+=(--stage stream --stream "$file") ;;
+    * ) a+=(--stage "$stage" "$file") ;;
+  esac
+  printf '%s\n' "${a[@]}"
+}
+mapfile -t once < <(stage_args 1)
+failed() { tail -5 "$1" >&2; printf 'profile.sh: the run failed (%s)\n' "$1" >&2; exit 1; }
+extra=()  # summarise.py options of the tool
 case "$tool" in
-  callgrind )
+  callgrind | cachegrind )
     vg=(--tool=callgrind "--callgrind-out-file=$raw")
-    if [[ -n "$toggle" ]]; then vg+=(--collect-atstart=no "--toggle-collect=$toggle"); fi ;;
+    [[ "$tool" == cachegrind ]] && vg+=(--cache-sim=yes --branch-sim=yes)
+    if [[ -n "$toggle" ]]; then vg+=(--collect-atstart=no "--toggle-collect=$toggle"); fi
+    valgrind "${vg[@]}" "$driver" "${once[@]}" > "$out/$stem.stdout" 2> "$out/$stem.$tool.log" || failed "$out/$stem.$tool.log" ;;
+  dhat )
+    # DHAT cannot restrict itself to a procedure: two runs, the stage once and twice, and the summary is their
+    # difference (one repetition, the setup cancelled out); all is one run
+    valgrind --tool=dhat "--dhat-out-file=$raw" "$driver" "${once[@]}" > "$out/$stem.stdout" 2> "$out/$stem.$tool.log" \
+      || failed "$out/$stem.$tool.log"
+    if [[ "$stage" != all ]]; then
+      mapfile -t twice < <(stage_args 2)
+      mv "$raw" "$out/$stem.dhat-1.out" || die 'cannot keep the first DHAT run'
+      valgrind --tool=dhat "--dhat-out-file=$raw" "$driver" "${twice[@]}" > "$out/$stem.stdout" \
+        2> "$out/$stem.$tool.log" || failed "$out/$stem.$tool.log"
+      extra=(--minus "$out/$stem.dhat-1.out")
+    fi ;;
+  massif )
+    valgrind --tool=massif --threshold=0.1 "--massif-out-file=$raw" "$driver" "${once[@]}" > "$out/$stem.stdout" \
+      2> "$out/$stem.$tool.log" || failed "$out/$stem.$tool.log" ;;
+  vtune )
+    command -v vtune > /dev/null || die 'no vtune on PATH (source /opt/intel/oneapi/vtune/latest/env/vars.sh)'
+    mapfile -t many < <(stage_args "$repeat")
+    rm -rf "$out/$stem.vtune"
+    vtune -collect hotspots -knob sampling-mode=sw -result-dir "$out/$stem.vtune" -- "$driver" "${many[@]}" \
+      > "$out/$stem.$tool.log" 2>&1 && \
+    vtune -report hotspots -result-dir "$out/$stem.vtune" -format csv -csv-delimiter tab -report-output "$raw" \
+      >> "$out/$stem.$tool.log" 2>&1 || {
+      grep -i 'error' "$out/$stem.$tool.log" | head -3 >&2
+      printf 'profile.sh: vtune failed (%s); --tool nsys samples without it\n' "$out/$stem.$tool.log" >&2; exit 1; } ;;
+  nsys )
+    command -v nsys > /dev/null || die 'no nsys on PATH (the NVIDIA HPC SDK compilers/bin)'
+    mapfile -t many < <(stage_args "$repeat")
+    # no debuginfod download: the symbols are the local ELF ones
+    DEBUGINFOD_URLS='' nsys profile --sample=cpu --trace=none --cpuctxsw=none --force-overwrite=true \
+      -o "$out/$stem" "$driver" "${many[@]}" > "$out/$stem.$tool.log" 2>&1 && \
+    nsys export --type sqlite --force-overwrite=true -o "$raw" "$out/$stem.nsys-rep" >> "$out/$stem.$tool.log" 2>&1 \
+      || failed "$out/$stem.$tool.log"
+    [[ -n "$toggle" ]] && extra=(--within "$toggle") ;;
 esac
-valgrind "${vg[@]}" "$driver" "${args[@]}" > "$out/$stem.stdout" 2> "$out/$stem.log" || {
-  tail -5 "$out/$stem.log" >&2; printf 'profile.sh: the run failed (%s)\n' "$out/$stem.log" >&2; exit 1; }
 if [[ "$stage" == stream ]]; then
   bytes=$(wc -c < "$file")
   [[ $bytes -gt 0 ]] || { printf 'profile.sh: the report %s is empty\n' "$file" >&2; exit 1; }
 fi
 
-# the summary
+# the summary: COMPILER-CORPUS-STAGE.tsv for callgrind (D3), with -TOOL for the others
 version=$(case "$compiler" in gfortran ) gfortran --version | head -1 ;; nvfortran ) nvfortran --version | sed -n 2p ;;
                               ifx ) ifx --version | head -1 ;; esac)
-summary=$sums/$compiler-$name-$stage.tsv
-python3 -I scripts/profile/summarise.py --tool "$tool" --bytes "$bytes" --top "$top" \
+label=$compiler-$name-$stage
+[[ "$tool" == callgrind ]] || label=$label-$tool
+summary=$sums/$label.tsv
+case "$tool" in
+  vtune ) toolversion=$(vtune --version 2> /dev/null | head -1) ;;
+  nsys ) toolversion=$(nsys --version 2> /dev/null | head -1) ;;
+  * ) toolversion=$(valgrind --version) ;;
+esac
+python3 -I scripts/profile/summarise.py --tool "$tool" --bytes "$bytes" --top "$top" "${extra[@]}" \
   --meta "mode=$mode ($version)" \
   --meta "corpus=$name, $bytes bytes, sha256 $(sha256sum "$file" | cut -c1-16)" \
-  --meta "stage=$stage${toggle:+ (collected inside $toggle)}" \
+  --meta "stage=$stage${toggle:+ (inside $toggle)}" \
   --meta "extensions=${extensions[*]:-none}" \
   --meta "runtime=$(ldd "$driver" | awk '/libgfortran|libnvf|libifcore|libimf/ {print $3}' | paste -sd' ' -)" \
-  --meta "valgrind=$(valgrind --version)" \
+  --meta "profiler=$toolversion" \
   "$raw" "$summary" || exit 1
 if [[ $save -eq 1 ]]; then
   mkdir -p scripts/bench/profiles || die 'cannot create scripts/bench/profiles'
-  base=scripts/bench/profiles/$(date +%F)-$compiler-$name-$stage
+  base=scripts/bench/profiles/$(date +%F)-$label
   n=1; keep=$base
   while [[ -e "$keep.tsv" ]]; do n=$((n + 1)); keep=$base-$n; done
   cp "$summary" "$keep.tsv" || die "cannot write $keep.tsv"
   printf 'saved %s.tsv\n' "$keep"
 fi
-total=$(sed -n 's/^# total: \([0-9]*\) \([A-Za-z0-9]*\) collected.*/\1 \2/p' "$summary")
-printf 'total %s %s %s %s %s\n' "$tool" "$mode" "$name" "$stage" "$total"
+printf 'total %s %s %s %s %s\n' "$tool" "$mode" "$name" "$stage" "$(sed -n 's/^# total: //p' "$summary")"

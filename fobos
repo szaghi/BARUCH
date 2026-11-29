@@ -148,7 +148,8 @@ cflags    = -c -O0 -g -check all,nobounds -traceback -warn all $STD_INT
 # for scripts/profile.sh (plan szaghi/BARUCH#5, step 1.1). Each compiler keeps the optimisation of its tests mode
 # (what scripts/bench.sh times), so a profile describes the code the benchmark measures: gfortran -O3 -funroll-loops
 # (the release profile) with -g and the frame pointer, nvfortran -O4 -fast (the release profile) with -gopt (debug
-# information that keeps the optimisation), ifx -O3 with -g
+# information that keeps the optimisation), ifx -O3 with -g and the frame pointer (without it the stack samples of
+# nsys break: step 1.3)
 [profile-gnu]
 help      = Benchmark driver for profiling, gfortran, release flags with -g -fno-omit-frame-pointer
 template  = template-profile template-gnu template-release
@@ -162,9 +163,9 @@ cflags    = -c -gopt
 build_dir = build/profile/profile-nvf/
 
 [profile-intel]
-help      = Benchmark driver for profiling, ifx, -O3 with -g
+help      = Benchmark driver for profiling, ifx, -O3 with -g -fno-omit-frame-pointer
 template  = template-profile template-intel
-cflags    = -c -O3 -g $STD_INT
+cflags    = -c -O3 -g -fno-omit-frame-pointer $STD_INT
 build_dir = build/profile/profile-intel/
 
 # ── templates: left wins when a mode lists several, so the role template (lib, tests) comes first ──

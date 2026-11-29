@@ -1,28 +1,52 @@
 #!/usr/bin/env python3
 """Summarise a profiler's output as the small table the performance analysis cites (plan szaghi/BARUCH#5, D3).
 
-Usage: python3 -I scripts/profile/summarise.py --tool TOOL --bytes N [--top K] [--meta KEY=VALUE]... INPUT OUTPUT
+Usage: python3 -I scripts/profile/summarise.py --tool TOOL --bytes N [--top K] [--minus BASE] [--meta KEY=VALUE]...
+       INPUT OUTPUT
 
-callgrind (an output of `valgrind --tool=callgrind`): one row per function, the top K by exclusive instructions
-(default 40), then one row "other" for the rest, with the columns
+Every table has header lines (`# key: value`: the --meta pairs, the tool, the totals and the totals per input byte,
+N being the bytes of the input document), then a header row and one row per entry, the top K (default 40) and a row
+"other" for the rest. The output depends on the inputs alone, so a second run writes the same bytes. Exit status: 0,
+1 when the table does not add up (or nothing was collected), 2 on a usage or format error.
+
+callgrind (`valgrind --tool=callgrind`): one row per function, ranked by exclusive instructions, with the columns
 
     function  object  exclusive  inclusive  calls  exclusive/byte  inclusive/byte  calls/byte
 
 exclusive: the instructions (Ir) executed in the function itself; inclusive: those and the instructions of the calls
 it makes (a self-recursive call counted once; a cycle of mutual recursion counts its members' cost more than once, as
-callgrind_annotate --inclusive does); calls: the calls of the function from inside the collected region; the
-per-byte columns divide by N, the bytes of the input document. The header lines (`# key: value`) hold the --meta
-pairs, the event, the collected total and the total per input byte. The exclusive column sums to the collected
-total; the script checks it (within 0.1 %) and exits 1 when it does not.
+callgrind_annotate --inclusive does); calls: the calls of the function from inside the collected region. The
+exclusive column sums to the collected total (checked within 0.1 %).
 
-The output depends on the input alone, so a second run on the same profile writes the same bytes. Exit status: 0,
-1 when the table does not add up, 2 on a usage or format error.
+cachegrind (callgrind with --cache-sim=yes --branch-sim=yes: cachegrind's cache and branch simulation, restricted to
+a stage): one row per function, ranked by exclusive instructions, with its data references, first-level data (D1)
+misses, last-level (LL) misses (instruction and data), conditional and indirect branches, mispredicted branches and
+the rates (D1 and LL misses per data reference, mispredictions per branch, in %).
+
+dhat (`valgrind --tool=dhat`, its JSON): one row per allocation site, the first frame of a stack that is not an
+allocator or a compiler runtime (malloc, _gfortran_*, pgf90*, for_*...), ranked by bytes allocated: blocks, bytes,
+the mean block size, the mean lifetime in instructions, and the blocks at sites whose mean lifetime is under DHAT's
+short-lived threshold (`tuth`, 500 instructions). With --minus BASE (the same run with one repetition less) every
+count is the difference of the two runs: one repetition of the stage, its setup cancelled out.
+
+massif (`valgrind --tool=massif`): the peak snapshot (heap bytes, the allocator's extra bytes), and one row per
+allocation site of the heap tree at the peak (the first frame that is not an allocator or a runtime), ranked by
+bytes; the sites below massif's threshold form one row.
+
+nsys (`nsys profile --sample=cpu`, exported with `nsys export --type sqlite`): one row per function, ranked by the
+samples in which it is the innermost frame (self), with its share and the samples holding it anywhere on the stack
+(inclusive); with --within SYMBOL only the samples with SYMBOL on their stack count (the stage's procedure: what the
+toggle of callgrind does). vtune (`vtune -report hotspots -format csv -csv-delimiter tab`): the same by CPU time,
+self only.
 """
 
 from __future__ import annotations
 
 import argparse
+import csv
+import json
 import re
+import sqlite3
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -196,6 +220,342 @@ def summarise_callgrind(args: argparse.Namespace) -> int:
         return 1
     return 0
 
+RUNTIME = re.compile(
+    r'^(malloc|calloc|realloc|free|memalign|posix_memalign|aligned_alloc|operator new.*|_gfortran_.*|pgf90.*|'
+    r'pghpf.*|f90_.*|__fort_.*|fort_.*|for_.*|__intel_.*|_intel_.*|\?\?\?)$'
+)
+FRAME = re.compile(r'^(?:0x[0-9A-Fa-f]+: )?(?P<fn>.*?) \((?P<where>[^()]*)\)$')
+
+
+def site_of(frames: list[str]) -> str:
+    """The allocation site of a stack (innermost frame first): the first frame neither allocator nor runtime."""
+    for frame in frames:
+        m = FRAME.match(frame.strip())
+        fn, where = (m.group('fn'), m.group('where')) if m else (frame.strip(), '')
+        if fn == '[root]' or RUNTIME.match(fn) or where.startswith('in /'):
+            continue
+        return f'{fn} ({where})' if where else fn
+    return '(allocator or runtime only)'
+
+
+def header(args: argparse.Namespace, tool: str, totals: str) -> list[str]:
+    """The header lines of a table."""
+    return [f'# {key}: {value}' for key, value in args.meta] + [f'# tool: {tool}', f'# total: {totals}']
+
+
+def write_table(args: argparse.Namespace, lines: list[str]) -> None:
+    args.output.write_text('\n'.join(lines) + '\n', encoding='utf-8')
+
+
+def summarise_cachegrind(args: argparse.Namespace) -> int:
+    """Write the cache and branch simulation summary (callgrind --cache-sim --branch-sim); return the exit status."""
+    events, total, functions = read_callgrind(args.input)
+    need = ('Ir', 'Dr', 'Dw', 'I1mr', 'D1mr', 'D1mw', 'ILmr', 'DLmr', 'DLmw', 'Bc', 'Bcm', 'Bi', 'Bim')
+    missing = [e for e in need if e not in events]
+    if missing:
+        raise FormatError(f'{args.input}: no event {", ".join(missing)} (run with --cache-sim=yes --branch-sim=yes)')
+    ix = {e: events.index(e) for e in need}
+
+    def derived(v: list[int]) -> tuple[int, int, int, int, int, int]:
+        refs = v[ix['Dr']] + v[ix['Dw']]
+        d1 = v[ix['D1mr']] + v[ix['D1mw']]
+        ll = v[ix['ILmr']] + v[ix['DLmr']] + v[ix['DLmw']]
+        br = v[ix['Bc']] + v[ix['Bi']]
+        bm = v[ix['Bcm']] + v[ix['Bim']]
+        return v[ix['Ir']], refs, d1, ll, br, bm
+
+    def pct(a: int, b: int) -> str:
+        return f'{100 * a / b:.3g}' if b else '-'
+
+    rows = sorted((fn for fn in functions.values() if fn.exclusive[ix['Ir']]),
+                  key=lambda fn: (-fn.exclusive[ix['Ir']], fn.name, fn.obj))
+    top, rest = rows[: args.top], rows[args.top :]
+    ir, refs, d1, ll, br, bm = derived(total)
+    nbytes = args.bytes
+    lines = header(args, f'cachegrind (callgrind --cache-sim=yes --branch-sim=yes), top {args.top} functions by '
+                         'exclusive Ir',
+                   f'{ir} Ir, {refs} data references, {d1} D1 misses ({pct(d1, refs)} %), {ll} LL misses '
+                   f'({pct(ll, ir + refs)} % of all references), {br} branches, {bm} mispredicted ({pct(bm, br)} %); '
+                   f'per input byte ({nbytes} bytes): {per_byte(ir, nbytes)} Ir, {per_byte(d1, nbytes)} D1 misses, '
+                   f'{per_byte(ll, nbytes)} LL misses, {per_byte(bm, nbytes)} mispredicted')
+    lines.append('function\tobject\tIr\tdata refs\tD1 misses\tLL misses\tbranches\tmispredicted\t'
+                 'D1 miss %\tLL miss %\tmispredict %\tD1 misses/byte')
+    for fn in top:
+        i, r, d, l2, b, m = derived(fn.exclusive)
+        lines.append('\t'.join((fn.name, fn.obj, str(i), str(r), str(d), str(l2), str(b), str(m), pct(d, r),
+                                pct(l2, i + r), pct(m, b), per_byte(d, nbytes))))
+    acc = [0] * len(events)
+    for fn in rest:
+        add(acc, fn.exclusive)
+    i, r, d, l2, b, m = derived(acc)
+    lines.append('\t'.join((f'other ({len(rest)} functions)', '-', str(i), str(r), str(d), str(l2), str(b), str(m),
+                            pct(d, r), pct(l2, i + r), pct(m, b), per_byte(d, nbytes))))
+    write_table(args, lines)
+    col = sum(fn.exclusive[ix['Ir']] for fn in rows)
+    gap = abs(col - ir) / ir if ir else 1.0
+    print(f'summarise.py: {args.output}: {ir} Ir, {d1} D1 misses, {ll} LL misses, {bm} mispredicted branches '
+          f'(Ir column {100 * gap:.4f} % off)')
+    if ir == 0 or gap > 1e-3:
+        print('summarise.py: nothing collected, or the Ir column does not add up', file=sys.stderr)
+        return 1
+    return 0
+
+
+@dataclass
+class Site:
+    """One allocation site's counts (DHAT)."""
+
+    blocks: int = 0
+    nbytes: int = 0
+    lifetime: int = 0
+    short: int = 0
+
+
+def read_dhat(path: Path) -> tuple[dict[str, Site], int, dict[str, int]]:
+    """Read a DHAT JSON output: the counts by site, the short-lived threshold, the totals."""
+    try:
+        data = json.loads(path.read_text(encoding='utf-8'))
+        ftbl, pps = data['ftbl'], data['pps']
+        tuth = int(data.get('tuth', 500))
+    except (KeyError, TypeError, json.JSONDecodeError) as e:
+        raise FormatError(f'{path}: not a DHAT output ({e})') from e
+    sites: dict[str, Site] = {}
+    totals = {'blocks': 0, 'bytes': 0, 'gmax_bytes': 0, 'gmax_blocks': 0, 'reads': 0, 'writes': 0}
+    for pp in pps:  # DHAT's keys: tb bytes, tbk blocks, tl lifetimes summed, gb/gbk at the global maximum
+        site = sites.setdefault(site_of([ftbl[i] for i in pp['fs']]), Site())
+        site.blocks += pp['tbk']
+        site.nbytes += pp['tb']
+        site.lifetime += pp['tl']
+        if pp['tbk'] and pp['tl'] / pp['tbk'] < tuth:
+            site.short += pp['tbk']
+        totals['blocks'] += pp['tbk']
+        totals['bytes'] += pp['tb']
+        totals['gmax_bytes'] += pp.get('gb', 0)
+        totals['gmax_blocks'] += pp.get('gbk', 0)
+        totals['reads'] += pp.get('rb', 0)
+        totals['writes'] += pp.get('wb', 0)
+    return sites, tuth, totals
+
+
+def summarise_dhat(args: argparse.Namespace) -> int:
+    """Write the allocation summary (DHAT), a difference of two runs with --minus; return the exit status."""
+    sites, tuth, totals = read_dhat(args.input)
+    if args.minus is not None:
+        base, _, base_totals = read_dhat(args.minus)
+        for key, b in base.items():
+            s = sites.setdefault(key, Site())
+            s.blocks -= b.blocks
+            s.nbytes -= b.nbytes
+            s.lifetime -= b.lifetime
+            s.short -= b.short
+        for key in totals:
+            totals[key] -= base_totals[key]
+        totals['gmax_bytes'] = totals['gmax_blocks'] = 0  # a peak is not a difference
+    rows = sorted((s for s in sites.items() if s[1].blocks or s[1].nbytes), key=lambda kv: (-kv[1].nbytes, kv[0]))
+    top, rest = rows[: args.top], rows[args.top :]
+    nbytes = args.bytes
+    short = sum(s.short for _, s in rows)
+    what = ('one repetition of the stage: this run minus ' + args.minus.name) if args.minus is not None else 'the run'
+    lines = header(args, f'dhat, {what}; top {args.top} allocation sites by bytes allocated',
+                   f'{totals["bytes"]} bytes allocated in {totals["blocks"]} blocks, '
+                   f'{per_byte(totals["blocks"], nbytes)} blocks and {per_byte(totals["bytes"], nbytes)} bytes '
+                   f'per input byte ({nbytes} bytes); '
+                   f'{short} blocks at short-lived sites (mean lifetime under {tuth} instructions); '
+                   f'{totals["reads"]} bytes read and {totals["writes"]} written in heap blocks')
+    lines.append('site\tblocks\tbytes\tmean size\tmean lifetime\tshort-lived blocks\tblocks/byte\tbytes/byte')
+    for key, s in top:
+        lines.append('\t'.join((key, str(s.blocks), str(s.nbytes), f'{s.nbytes / s.blocks:.4g}' if s.blocks else '-',
+                                f'{s.lifetime / s.blocks:.4g}' if s.blocks else '-', str(s.short),
+                                per_byte(s.blocks, nbytes), per_byte(s.nbytes, nbytes))))
+    ob = sum(s.blocks for _, s in rest)
+    oy = sum(s.nbytes for _, s in rest)
+    osh = sum(s.short for _, s in rest)
+    lines.append('\t'.join((f'other ({len(rest)} sites)', str(ob), str(oy), '-', '-', str(osh),
+                            per_byte(ob, nbytes), per_byte(oy, nbytes))))
+    write_table(args, lines)
+    col = sum(s.nbytes for _, s in rows)
+    print(f'summarise.py: {args.output}: {totals["bytes"]} bytes allocated in {totals["blocks"]} blocks '
+          f'({totals["bytes"] / 2**20:.2f} MiB, {per_byte(totals["bytes"], nbytes)} bytes per input byte)')
+    if totals['blocks'] <= 0 or col != totals['bytes']:
+        print('summarise.py: nothing allocated, or the bytes column does not add up', file=sys.stderr)
+        return 1
+    return 0
+
+
+MASSIF_NODE = re.compile(r'^(?P<indent> *)n(?P<n>\d+): (?P<bytes>\d+) (?P<rest>.*)$')
+
+
+def summarise_massif(args: argparse.Namespace) -> int:
+    """Write the heap peak summary (massif); return the exit status."""
+    snapshot: dict[str, str] = {}
+    peak: dict[str, str] | None = None
+    tree: list[str] = []
+    collecting = False
+    with args.input.open(encoding='utf-8', errors='replace') as f:
+        for raw in f:
+            line = raw.rstrip('\n')
+            if line.startswith('snapshot='):
+                if collecting:
+                    break
+                snapshot = {}
+            elif line.startswith('heap_tree='):
+                if line == 'heap_tree=peak':
+                    peak, collecting = snapshot, True
+            elif collecting:
+                tree.append(line)
+            elif '=' in line and not line.startswith('#'):
+                key, _, value = line.partition('=')
+                snapshot[key] = value
+    if peak is None or not tree:
+        raise FormatError(f'{args.input}: no peak snapshot (not a massif output?)')
+    nodes = []
+    for line in tree:
+        m = MASSIF_NODE.match(line)
+        if m:
+            nodes.append((len(m.group('indent')), int(m.group('n')), int(m.group('bytes')), m.group('rest')))
+    sites: dict[str, int] = {}
+    below = 0
+
+    def walk(i: int) -> int:
+        """Attribute the node i (and its children when it is an allocator or a runtime); return the next index."""
+        nonlocal below
+        _, nchild, nb, rest = nodes[i]
+        j = i + 1
+        children = []
+        for _ in range(nchild):
+            children.append(j)
+            j = skip(j)
+        if rest.startswith('in ') and 'places' in rest:
+            below += nb
+            return j
+        m = re.match(r'^0x[0-9A-Fa-f]+: (?P<fn>.*?)(?: \((?P<where>[^()]*)\))?$', rest)
+        fn = m.group('fn') if m else rest
+        where = (m.group('where') or '') if m else ''
+        if i == 0 or RUNTIME.match(fn) or where.startswith('in /'):
+            if not children:
+                key = '(allocator or runtime only)'
+                sites[key] = sites.get(key, 0) + nb
+            for c in children:
+                walk(c)
+        else:
+            key = f'{fn} ({where})' if where else fn
+            sites[key] = sites.get(key, 0) + nb
+        return j
+
+    def skip(i: int) -> int:
+        """The index after the subtree of node i."""
+        j = i + 1
+        for _ in range(nodes[i][1]):
+            j = skip(j)
+        return j
+
+    walk(0)
+    heap = int(peak.get('mem_heap_B', 0))
+    extra = int(peak.get('mem_heap_extra_B', 0))
+    rows = sorted(sites.items(), key=lambda kv: (-kv[1], kv[0]))
+    top, rest = rows[: args.top], rows[args.top :]
+    nbytes = args.bytes
+    lines = header(args, f'massif, the peak snapshot; top {args.top} allocation sites of its heap tree',
+                   f'peak heap {heap} bytes ({heap / 2**20:.2f} MiB) and {extra} bytes of allocator overhead, at '
+                   f'{peak.get("time", "?")} instructions; {per_byte(heap, nbytes)} bytes per input byte '
+                   f'({nbytes} bytes)')
+    lines.append('site\tbytes at the peak\tshare %\tbytes/byte')
+    for key, nb in top:
+        lines.append('\t'.join((key, str(nb), f'{100 * nb / heap:.3g}' if heap else '-', per_byte(nb, nbytes))))
+    other = sum(nb for _, nb in rest)
+    lines.append('\t'.join((f'other ({len(rest)} sites)', str(other), f'{100 * other / heap:.3g}' if heap else '-',
+                            per_byte(other, nbytes))))
+    lines.append('\t'.join(('below the threshold', str(below), f'{100 * below / heap:.3g}' if heap else '-',
+                            per_byte(below, nbytes))))
+    write_table(args, lines)
+    col = sum(nb for _, nb in rows) + below
+    print(f'summarise.py: {args.output}: peak heap {heap} bytes ({heap / 2**20:.2f} MiB), +{extra} bytes overhead '
+          f'(sites {col} bytes)')
+    if heap <= 0 or col != heap:
+        print('summarise.py: no heap at the peak, or the sites do not add up to it', file=sys.stderr)
+        return 1
+    return 0
+
+
+def number(text: str) -> float:
+    """A number of a CSV report, '' or '-' as 0."""
+    text = text.strip().rstrip('s').replace(',', '')
+    return float(text) if text and text != '-' else 0.0
+
+
+def sampling_table(args: argparse.Namespace, tool: str, unit: str, self_: dict[tuple[str, str], float],
+                   incl: dict[tuple[str, str], float], total: float, note: str) -> int:
+    """Write a sampled-time table (self and inclusive, by function); return the exit status."""
+    rows = sorted(self_.items(), key=lambda kv: (-kv[1], kv[0]))
+    top, rest = rows[: args.top], rows[args.top :]
+
+    def share(v: float) -> str:
+        return f'{100 * v / total:.3g}' if total else '-'
+
+    lines = header(args, f'{tool}, {note}; top {args.top} functions by self {unit}',
+                   f'{total:.6g} {unit} in {len(rows)} functions')
+    lines.append(f'function\tmodule\tself {unit}\tself %\tinclusive {unit}\tinclusive %')
+    for key, v in top:
+        inc = incl.get(key)
+        lines.append('\t'.join((key[0], key[1], f'{v:.6g}', share(v), '-' if inc is None else f'{inc:.6g}',
+                                '-' if inc is None else share(inc))))
+    other = sum(v for _, v in rest)
+    lines.append('\t'.join((f'other ({len(rest)} functions)', '-', f'{other:.6g}', share(other), '-', '-')))
+    write_table(args, lines)
+    col = sum(v for _, v in rows)
+    print(f'summarise.py: {args.output}: {total:.6g} {unit} in {len(rows)} functions')
+    if total <= 0 or abs(col - total) > 1e-6 * total:
+        print('summarise.py: no sample, or the self column does not add up', file=sys.stderr)
+        return 1
+    return 0
+
+
+def summarise_vtune(args: argparse.Namespace) -> int:
+    """Write the sampled time summary of a VTune hotspots report (CSV); return the exit status."""
+    lines_in = [ln for ln in args.input.read_text(encoding='utf-8', errors='replace').splitlines() if ln.strip()
+                and not ln.startswith('vtune:')]
+    if not lines_in:
+        raise FormatError(f'{args.input}: empty report')
+    reader = csv.DictReader(lines_in, delimiter='\t' if '\t' in lines_in[0] else ',')
+    fields = reader.fieldnames or []
+    fcol = next((c for c in fields if c.strip().lower() == 'function'), None)
+    tcol = next((c for c in fields if c.strip().lower().startswith('cpu time')), None)
+    mcol = next((c for c in fields if c.strip().lower() == 'module'), None)
+    if fcol is None or tcol is None:
+        raise FormatError(f'{args.input}: no Function or CPU Time column in {fields}')
+    acc: dict[tuple[str, str], float] = {}
+    for row in reader:
+        key = (row[fcol].strip(), row[mcol].strip() if mcol else '?')
+        acc[key] = acc.get(key, 0.0) + number(row[tcol] or '')
+    return sampling_table(args, 'vtune', 's', acc, {}, sum(acc.values()), f'column "{tcol}"')
+
+
+def summarise_nsys(args: argparse.Namespace) -> int:
+    """Write the sampled time summary of an nsys CPU-sampling run (its SQLite export); return the exit status."""
+    try:
+        con = sqlite3.connect(f'file:{args.input}?mode=ro', uri=True)
+        names = dict(con.execute('select id, value from StringIds'))
+        chains: dict[int, list[tuple[int, str, str]]] = {}
+        for sid, sym, mod, depth in con.execute('select id, symbol, module, stackDepth from SAMPLING_CALLCHAINS'):
+            chains.setdefault(sid, []).append((depth, names.get(sym, '?'), Path(names.get(mod, '?')).name))
+        con.close()
+    except sqlite3.Error as e:
+        raise FormatError(f'{args.input}: not an nsys SQLite export with CPU samples ({e})') from e
+    self_: dict[tuple[str, str], float] = {}
+    incl: dict[tuple[str, str], float] = {}
+    kept = 0
+    for frames in chains.values():
+        frames.sort()
+        if args.within and not any(fn == args.within for _, fn, _ in frames):
+            continue
+        kept += 1
+        key = (frames[0][1], frames[0][2])
+        self_[key] = self_.get(key, 0.0) + 1
+        for k in {(fn, mod) for _, fn, mod in frames}:
+            incl[k] = incl.get(k, 0.0) + 1
+    note = f'{len(chains)} samples' + (f', the {kept} with {args.within} on their stack' if args.within else '')
+    return sampling_table(args, 'nsys CPU sampling', 'samples', self_, incl, float(kept), note)
+
 
 def meta(text: str) -> tuple[str, str]:
     """A KEY=VALUE pair of --meta."""
@@ -207,9 +567,11 @@ def meta(text: str) -> tuple[str, str]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument('--tool', required=True, choices=('callgrind',))
+    ap.add_argument('--tool', required=True, choices=('callgrind', 'cachegrind', 'dhat', 'massif', 'vtune', 'nsys'))
     ap.add_argument('--bytes', required=True, type=int, help='bytes of the input document')
     ap.add_argument('--top', type=int, default=40, help='functions listed before "other" (default 40)')
+    ap.add_argument('--minus', type=Path, help='dhat: the run to subtract (one repetition less)')
+    ap.add_argument('--within', help='nsys: keep the samples with this function on their stack (the stage)')
     ap.add_argument('--meta', type=meta, action='append', default=[], help='a KEY=VALUE header line')
     ap.add_argument('input', type=Path)
     ap.add_argument('output', type=Path)
@@ -217,7 +579,9 @@ def main() -> int:
     if args.bytes < 1 or args.top < 1:
         ap.error('--bytes and --top must be positive')
     try:
-        return summarise_callgrind(args)
+        tools = {'callgrind': summarise_callgrind, 'cachegrind': summarise_cachegrind, 'dhat': summarise_dhat,
+                 'massif': summarise_massif, 'vtune': summarise_vtune, 'nsys': summarise_nsys}
+        return tools[args.tool](args)
     except (OSError, FormatError, ValueError) as e:
         print(f'summarise.py: {e}', file=sys.stderr)
         return 2

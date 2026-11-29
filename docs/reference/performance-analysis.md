@@ -20,9 +20,12 @@ to name functions and lines:
 |---|---|---|---|
 | `profile-gnu` | gfortran | `-O3 -funroll-loops -g -fno-omit-frame-pointer` | `-O3 -funroll-loops` |
 | `profile-nvf` | nvfortran | `-O4 -fast -gopt` | `-O4 -fast` |
-| `profile-intel` | ifx | `-O3 -g` | `-O3` |
+| `profile-intel` | ifx | `-O3 -g -fno-omit-frame-pointer` | `-O3` |
 
-nvfortran's `-gopt` writes the debug information without lowering the optimisation, as `-g` would.
+nvfortran's `-gopt` writes the debug information without lowering the optimisation, as `-g` would. The frame
+pointer kept by the gfortran and ifx builds lets a sampling profiler walk the stack (the stacks of the nvfortran
+build walk without the flag);
+without it, the stacks nsys records from the ifx build are broken.
 
 ### One stage at a time
 
@@ -62,14 +65,36 @@ symbol depends on the compiler: `__baruch_options_MOD_parse` for gfortran, `baru
 `baruch_options_MP_parse_` for ifx; `profile.sh` holds the map and checks the symbol in the driver (`nm`) before the
 run.
 
+### The collectors
+
+`--tool` picks what is measured; every tool runs the same driver on the same stage:
+
+| Tool | What it measures | How | What it cannot see |
+|---|---|---|---|
+| `callgrind` (default) | instructions executed and calls, by function | valgrind, collected inside the stage's procedure | time: an instruction that misses the cache costs as much as one that hits |
+| `cachegrind` | first-level data (D1) and last-level (LL) cache misses, mispredicted branches, by function | cachegrind's cache and branch simulation run by callgrind (`--cache-sim=yes --branch-sim=yes`), so that it too collects inside the stage alone | the real machine: two cache levels modelled on the host (D1 48 KiB 12-way, the 36 MiB L3 as LL; no L2), no prefetcher, no out-of-order execution |
+| `dhat` | heap blocks and bytes allocated, their mean size and lifetime, by allocation site | valgrind's DHAT; it cannot be restricted to a procedure, so the stage runs once and twice and the summary is the difference: one repetition, its setup cancelled out | the stack and the static data; the allocations of the setup |
+| `massif` | the heap at its peak, and the allocation sites holding it | valgrind's massif (threshold 0.1%) on one run of the stage | a peak inside the stage alone: the peak is the run's, the setup's data included (a tree being rendered is on the heap) |
+| `nsys` | wall time, as CPU samples by function, self and inclusive | NVIDIA Nsight Systems CPU sampling (user mode) of the stage repeated N times (`--repeat`, default 10), exported to SQLite; only the samples with the stage's procedure on their stack count | functions too short to be sampled often (about 1 sample per ms); the kernel |
+| `vtune` | CPU time by function | Intel VTune hotspots, user-mode sampling | nothing here: it does not start under WSL2, where `kernel.yama.ptrace_scope` is 1 (VTune 2026.6 asks for 0) |
+
+The allocation site of `dhat` and `massif` is the first frame of a stack that is neither an allocator nor a compiler's
+runtime (`malloc`, libgfortran's `_gfortran_*`, nvfortran's `pgf90*`, ifx's `for_*`): the line of BARUCH that
+allocates, whatever runtime routine it goes through.
+
+Instructions, cache misses and allocations are exact counts: the same run counted twice gives the same numbers on
+the same build. Sampled time is not, and it is there to check that the instruction counts rank the functions as the
+clock does.
+
 ### The summary
 
-The raw profile stays in `build/profile/out/` (not tracked: about 100 KB per run, one cost per source line, the paths
-of the machine in it); `scripts/profile/summarise.py` reduces it to a table of tab-separated values,
-`build/profile/summaries/COMPILER-CORPUS-STAGE.tsv`, which `--save` copies to `scripts/bench/profiles/DATE-COMPILER-CORPUS-STAGE.tsv` (never overwriting one: a second the same day is
-`-2`). Its header lines (`#`) name the mode and the compiler's version, the corpus (bytes and SHA-256), the stage, the
-extensions, valgrind's version and the instructions collected; then one row per function, the 40 with the most
-instructions of their own, and a row `other` for the rest:
+The raw profile stays in `build/profile/out/` (not tracked: about 100 KB to a few MB per run, the paths of the
+machine in it); `scripts/profile/summarise.py` reduces it to a table of tab-separated values,
+`build/profile/summaries/COMPILER-CORPUS-STAGE.tsv` for callgrind, `COMPILER-CORPUS-STAGE-TOOL.tsv` for the other
+tools, which `--save` copies to `scripts/bench/profiles/DATE-...` (never overwriting one: a second the same day is
+`-2`). Its header lines (`#`) name the mode and the compiler's version, the corpus (bytes and SHA-256), the stage,
+the extensions, the runtime libraries the driver loaded, the profiler's version and the totals; then one row per
+entry, the 40 largest, and a row `other` for the rest. The callgrind table:
 
 | Column | Meaning |
 |---|---|
@@ -82,4 +107,11 @@ instructions of their own, and a row `other` for the rest:
 
 The exclusive column adds up to the total collected (the script checks it, within 0.1%). A recursive call is counted
 once in the inclusive column; a cycle of functions calling each other counts its members more than once, as
-`callgrind_annotate --inclusive=yes` does.
+`callgrind_annotate --inclusive=yes` does. The other tables (`summarise.py --help` describes each):
+
+| Tool | Rows | Columns |
+|---|---|---|
+| `cachegrind` | functions, by instructions | data references, D1 misses, LL misses, branches, mispredicted; the D1 and LL miss rates and the misprediction rate, in % |
+| `dhat` | allocation sites, by bytes | blocks, bytes, mean size, mean lifetime (instructions), blocks of short-lived sites (mean lifetime under 500 instructions, DHAT's threshold), per input byte |
+| `massif` | allocation sites at the peak, by bytes | bytes, share of the peak, per input byte; the sites under the threshold in one row |
+| `nsys` | functions, by self samples | self samples and share, inclusive samples and share |
