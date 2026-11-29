@@ -126,13 +126,13 @@ contains
    !< digits and `-_.+!*(),%#@?=;:/$~` kept, `&` as `&amp;`, `'` as `&#x27;`, every other byte as `%XX` (upper case).
    character(*), intent(in)  :: url     !< Destination.
    character(:), allocatable :: escaped !< Escaped destination.
-   character(*), parameter   :: SAFE = '-_.+!*(),%#@?=;:/$~' !< Punctuation kept as it is.
    character(*), parameter   :: HEX = '0123456789ABCDEF'     !< Hexadecimal digits.
    integer(I4P)              :: i                            !< Position in `url`.
    integer(I4P)              :: n                            !< Length of `escaped`.
    integer(I4P)              :: c                            !< Byte value.
    integer                   :: pass                         !< The pass: 1 measures, 2 writes.
 
+   ! the bytes are compared as integers: a comparison of characters is a runtime call with some compilers (ifx)
    n = 0_I4P
    do pass=1, 2
       if (pass == 2) then
@@ -140,22 +140,22 @@ contains
          n = 0_I4P
       endif
       do i=1, len(url, kind=I4P)
-         if (is_alnum(url(i:i)) .or. index(SAFE, url(i:i)) > 0) then
+         c = iachar(url(i:i), kind=I4P)
+         select case(c)
+         case(33_I4P, 35_I4P:37_I4P, 40_I4P:59_I4P, 61_I4P, 63_I4P:90_I4P, 95_I4P, 97_I4P:122_I4P, 126_I4P)
+            ! letters, digits and `-_.+!*(),%#@?=;:/$~`
             if (pass == 2) escaped(n+1:n+1) = url(i:i)
             n = n + 1_I4P
-         elseif (url(i:i) == '&') then
+         case(38_I4P) ! `&`
             if (pass == 2) escaped(n+1:n+5) = '&amp;'
             n = n + 5_I4P
-         elseif (url(i:i) == "'") then
+         case(39_I4P) ! `'`
             if (pass == 2) escaped(n+1:n+6) = '&#x27;'
             n = n + 6_I4P
-         else
-            if (pass == 2) then
-               c = iachar(url(i:i), kind=I4P)
-               escaped(n+1:n+3) = '%'//HEX(c/16+1:c/16+1)//HEX(mod(c, 16_I4P)+1:mod(c, 16_I4P)+1)
-            endif
+         case default
+            if (pass == 2) escaped(n+1:n+3) = '%'//HEX(c/16+1:c/16+1)//HEX(mod(c, 16_I4P)+1:mod(c, 16_I4P)+1)
             n = n + 3_I4P
-         endif
+         endselect
       enddo
    enddo
    endfunction escape_href
@@ -421,14 +421,6 @@ contains
 
    level = max(1_I4P, min(6_I4P, doc%heading_level(n)))
    endfunction heading_level
-
-   pure function is_alnum(c) result(is)
-   !< True for an ASCII letter or digit.
-   character, intent(in) :: c  !< Character.
-   logical               :: is !< Result.
-
-   is = (c >= 'a' .and. c <= 'z') .or. (c >= 'A' .and. c <= 'Z') .or. (c >= '0' .and. c <= '9')
-   endfunction is_alnum
 
    pure function istr(i) result(s)
    !< Return an integer as text.
