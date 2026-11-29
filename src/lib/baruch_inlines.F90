@@ -362,12 +362,12 @@ contains
       call parse_inline(p, doc, slots, ierr, msg)
       if (ierr /= BARUCH_OK) return
    enddo
-   call flush_text(p, doc, ierr, msg)
+   call flush_text(p, doc, ierr)
    if (ierr /= BARUCH_OK) return
    call process_emphasis(p, doc, slots, 1_I4P, ierr, msg)
    if (ierr /= BARUCH_OK) return
    p%brackets = 0_I4P
-   call merge_texts(doc, block, ierr, msg)
+   call merge_texts(doc, block, ierr)
    endsubroutine parse_block
 
    subroutine map_lines(p, doc, first)
@@ -473,23 +473,23 @@ contains
 
    select case(p%subj(p%pos:p%pos))
    case(LF)
-      call handle_newline(p, doc, ierr, msg)
+      call handle_newline(p, doc, ierr)
    case(BACKSLASH)
-      call handle_backslash(p, doc, ierr, msg)
+      call handle_backslash(p, doc, ierr)
    case('`')
-      call handle_backticks(p, doc, ierr, msg)
+      call handle_backticks(p, doc, ierr)
    case('&')
       call handle_entity(p)
    case('<')
-      call handle_pointy_brace(p, doc, ierr, msg)
+      call handle_pointy_brace(p, doc, ierr)
    case('*', '_')
-      call handle_delim(p, doc, slots, ierr, msg)
+      call handle_delim(p, doc, slots, ierr)
    case('[')
-      call push_bracket(p, doc, .false., ierr, msg)
+      call push_bracket(p, doc, .false., ierr)
    case('!')
       if (p%pos < p%n) then
          if (p%subj(p%pos+1:p%pos+1) == '[') then
-            call push_bracket(p, doc, .true., ierr, msg)
+            call push_bracket(p, doc, .true., ierr)
             return
          endif
       endif
@@ -506,7 +506,7 @@ contains
                if (ierr /= BARUCH_OK .or. claimed) return
             endif
             if (p%delim_owner(b) /= 0_I4P) then
-               call handle_delim(p, doc, slots, ierr, msg)
+               call handle_delim(p, doc, slots, ierr)
                return
             endif
          endif
@@ -572,7 +572,7 @@ contains
       call contract(slots, s, 'inline_start', source_byte(p, p%pos), why, ierr, msg)
       return
    endif
-   call flush_text(p, doc, ierr, msg)
+   call flush_text(p, doc, ierr)
    if (ierr == BARUCH_OK) call doc%set_span(node, source_byte(p, p%pos), source_byte(p, p%pos + consumed - 1_I4P), &
                                             stat=ierr)
    if (ierr == BARUCH_OK) call doc%append_child(p%block, node, stat=ierr)
@@ -613,13 +613,12 @@ contains
    if (parent_trusted(doc, node) == 0_I4P .and. node /= doc%root()) call doc%unlink(node)
    endsubroutine drop_detached
 
-   subroutine handle_newline(p, doc, ierr, msg)
+   subroutine handle_newline(p, doc, ierr)
    !< A line ending: a hard line break after two or more spaces (from the first of them), else a soft one; the next
    !< line's leading spaces are skipped.
    type(inline_parser),       intent(inout) :: p     !< Parser.
    type(markdown_document),   intent(inout) :: doc   !< Document.
    integer(I4P),              intent(inout) :: ierr  !< Status.
-   character(:), allocatable, intent(inout) :: msg   !< Message.
    integer(I4P)                             :: first !< First byte of the break.
    integer(I4P)                             :: node  !< The break.
 
@@ -628,26 +627,25 @@ contains
       if (p%subj(first-1:first-1) /= ' ') exit
       first = first - 1_I4P
    enddo
-   call flush_text(p, doc, ierr, msg)
+   call flush_text(p, doc, ierr)
    if (ierr /= BARUCH_OK) return
    if (p%pos - first >= 2_I4P) then
-      node = add_node(p, doc, NODE_LINEBREAK, first, p%pos, ierr, msg)
+      node = add_node(p, doc, NODE_LINEBREAK, first, p%pos, ierr)
       if (ierr == BARUCH_OK) call doc%set_int_slot(node, SLOT_LINEBREAK_FORM, LINEBREAK_SPACES, stat=ierr)
       if (ierr == BARUCH_OK) call doc%set_int_slot(node, SLOT_LINEBREAK_SPACES, p%pos - first, stat=ierr)
    else
-      node = add_node(p, doc, NODE_SOFTBREAK, p%pos, p%pos, ierr, msg)
+      node = add_node(p, doc, NODE_SOFTBREAK, p%pos, p%pos, ierr)
    endif
    p%pos = p%pos + 1_I4P
    call skip_spaces(p)
    endsubroutine handle_newline
 
-   subroutine handle_backslash(p, doc, ierr, msg)
+   subroutine handle_backslash(p, doc, ierr)
    !< A backslash: before ASCII punctuation, that character as text; before a line ending, a hard line break (the
    !< next line's leading spaces skipped); else a backslash as text.
    type(inline_parser),       intent(inout) :: p    !< Parser.
    type(markdown_document),   intent(inout) :: doc  !< Document.
    integer(I4P),              intent(inout) :: ierr !< Status.
-   character(:), allocatable, intent(inout) :: msg  !< Message.
    integer(I4P)                             :: node !< The break.
 
    if (p%pos < p%n) then
@@ -656,9 +654,9 @@ contains
          p%pos = p%pos + 2_I4P
          return
       elseif (p%subj(p%pos+1:p%pos+1) == LF) then
-         call flush_text(p, doc, ierr, msg)
+         call flush_text(p, doc, ierr)
          if (ierr /= BARUCH_OK) return
-         node = add_node(p, doc, NODE_LINEBREAK, p%pos, p%pos + 1_I4P, ierr, msg)
+         node = add_node(p, doc, NODE_LINEBREAK, p%pos, p%pos + 1_I4P, ierr)
          if (ierr == BARUCH_OK) call doc%set_int_slot(node, SLOT_LINEBREAK_FORM, LINEBREAK_BACKSLASH, stat=ierr)
          if (ierr /= BARUCH_OK) return
          p%pos = p%pos + 2_I4P
@@ -670,12 +668,11 @@ contains
    p%pos = p%pos + 1_I4P
    endsubroutine handle_backslash
 
-   subroutine handle_backticks(p, doc, ierr, msg)
+   subroutine handle_backticks(p, doc, ierr)
    !< A backtick string: a code span up to the next backtick string of the same length, or text if there is none.
    type(inline_parser),       intent(inout) :: p       !< Parser.
    type(markdown_document),   intent(inout) :: doc     !< Document.
    integer(I4P),              intent(inout) :: ierr    !< Status.
-   character(:), allocatable, intent(inout) :: msg     !< Message.
    integer(I4P)                             :: first   !< First byte of the opener.
    integer(I4P)                             :: length  !< Backticks of the opener.
    integer(I4P)                             :: closer  !< First byte of the closer, 0 if none.
@@ -692,9 +689,9 @@ contains
       call add_text(p, p%subj(first:p%pos-1), first, p%pos - 1_I4P)
       return
    endif
-   call flush_text(p, doc, ierr, msg)
+   call flush_text(p, doc, ierr)
    if (ierr /= BARUCH_OK) return
-   node = add_node(p, doc, NODE_CODE, first, closer + length - 1_I4P, ierr, msg)
+   node = add_node(p, doc, NODE_CODE, first, closer + length - 1_I4P, ierr)
    if (ierr == BARUCH_OK) call doc%set_literal(node, code_content(p%subj(p%pos:closer-1)), stat=ierr)
    if (ierr == BARUCH_OK) call doc%set_int_slot(node, SLOT_CODE_TICKS, length, stat=ierr)
    if (ierr == BARUCH_OK) then ! as written, when it is not the content: line endings, padding
@@ -769,30 +766,29 @@ contains
    endif
    endsubroutine handle_entity
 
-   subroutine handle_pointy_brace(p, doc, ierr, msg)
+   subroutine handle_pointy_brace(p, doc, ierr)
    !< A `<`: a URI autolink, an email autolink, raw inline HTML, or `<`.
    type(inline_parser),       intent(inout) :: p      !< Parser.
    type(markdown_document),   intent(inout) :: doc    !< Document.
    integer(I4P),              intent(inout) :: ierr   !< Status.
-   character(:), allocatable, intent(inout) :: msg    !< Message.
    integer(I4P)                             :: length !< Bytes of the construct.
    integer(I4P)                             :: node   !< Its node.
 
    length = scan_autolink_uri(p%subj(p%pos:))
    if (length > 0_I4P) then
-      call add_autolink(p, doc, length, .false., ierr, msg)
+      call add_autolink(p, doc, length, .false., ierr)
       return
    endif
    length = scan_autolink_email(p%subj(p%pos:))
    if (length > 0_I4P) then
-      call add_autolink(p, doc, length, .true., ierr, msg)
+      call add_autolink(p, doc, length, .true., ierr)
       return
    endif
    length = raw_html_length(p)
    if (length > 0_I4P) then
-      call flush_text(p, doc, ierr, msg)
+      call flush_text(p, doc, ierr)
       if (ierr /= BARUCH_OK) return
-      node = add_node(p, doc, NODE_HTML_INLINE, p%pos, p%pos + length - 1_I4P, ierr, msg)
+      node = add_node(p, doc, NODE_HTML_INLINE, p%pos, p%pos + length - 1_I4P, ierr)
       if (ierr == BARUCH_OK) call doc%set_literal(node, p%subj(p%pos:p%pos+length-1), stat=ierr)
       p%pos = p%pos + length
       return
@@ -801,7 +797,7 @@ contains
    p%pos = p%pos + 1_I4P
    endsubroutine handle_pointy_brace
 
-   subroutine add_autolink(p, doc, length, email, ierr, msg)
+   subroutine add_autolink(p, doc, length, email, ierr)
    !< An autolink of `length` bytes at the cursor: a link (`LINK_AUTOLINK`) whose destination is its content (with
    !< `mailto:` before an email address) and whose text child is its content, character references decoded in both
    !< (backslash escapes are not: spec 6.5).
@@ -810,15 +806,14 @@ contains
    integer(I4P),              intent(in)    :: length  !< Bytes of the autolink, `<` and `>` included.
    logical,                   intent(in)    :: email   !< An email address.
    integer(I4P),              intent(inout) :: ierr    !< Status.
-   character(:), allocatable, intent(inout) :: msg     !< Message.
    character(:), allocatable                :: content !< Its content, references decoded.
    integer(I4P)                             :: link    !< Link.
    integer(I4P)                             :: t       !< Its text.
 
-   call flush_text(p, doc, ierr, msg)
+   call flush_text(p, doc, ierr)
    if (ierr /= BARUCH_OK) return
    content = decode_references(p%subj(p%pos+1:p%pos+length-2))
-   link = add_node(p, doc, NODE_LINK, p%pos, p%pos + length - 1_I4P, ierr, msg)
+   link = add_node(p, doc, NODE_LINK, p%pos, p%pos + length - 1_I4P, ierr)
    if (ierr == BARUCH_OK) call doc%set_int_slot(link, SLOT_LINK_FORM, LINK_AUTOLINK, stat=ierr)
    if (ierr == BARUCH_OK) then
       if (email) then
@@ -866,7 +861,7 @@ contains
    endif
    endfunction raw_html_length
 
-   subroutine handle_delim(p, doc, slots, ierr, msg)
+   subroutine handle_delim(p, doc, slots, ierr)
    !< A run of `*` or `_`, or of an extension's delimiter character: a text node of its own pushed on the delimiter
    !< stack when it can open or close (the flanking rules, with Unicode White_Space and punctuation around it; for an
    !< extension's character, its `delimiter_run` decides from them), else text.
@@ -874,7 +869,6 @@ contains
    type(markdown_document),   intent(inout) :: doc          !< Document.
    type(extension_slot),      intent(in)    :: slots(:)     !< Extensions of the options.
    integer(I4P),              intent(inout) :: ierr         !< Status.
-   character(:), allocatable, intent(inout) :: msg          !< Message.
    character                                :: c            !< The delimiter character.
    integer(I4P)                             :: first        !< First byte of the run.
    integer(I4P)                             :: node         !< Its text node.
@@ -914,7 +908,7 @@ contains
       call add_text(p, p%subj(first:p%pos-1), first, p%pos - 1_I4P)
       return
    endif
-   node = add_text_node(p, doc, first, p%pos - 1_I4P, ierr, msg)
+   node = add_text_node(p, doc, first, p%pos - 1_I4P, ierr)
    if (ierr /= BARUCH_OK) return
    call push_delimiter(p, node, c, first, p%pos - first, can_open, can_close, owner)
    endsubroutine handle_delim
@@ -995,14 +989,13 @@ contains
    endif
    endsubroutine remove_delimiter
 
-   subroutine retire_delimiter(p, doc, d, ierr, msg)
+   subroutine retire_delimiter(p, doc, d, ierr)
    !< Remove a delimiter from the stack for good: its text node keeps the characters no match used (literal and span
    !< set once, here), or goes when none is left.
    type(inline_parser),       intent(inout) :: p    !< Parser.
    type(markdown_document),   intent(inout) :: doc  !< Document.
    integer(I4P),              intent(in)    :: d    !< Delimiter.
    integer(I4P),              intent(inout) :: ierr !< Status.
-   character(:), allocatable, intent(inout) :: msg  !< Message.
    integer(I4P)                             :: node !< Its text node.
    integer(I4P)                             :: a    !< First offset left.
    integer(I4P)                             :: k    !< Characters left.
@@ -1068,13 +1061,13 @@ contains
          if (ierr /= BARUCH_OK) return
          old_closer = closer
          if (opener /= 0_I4P) then
-            call insert_emph(p, doc, opener, closer, used, node, ierr, msg)
+            call insert_emph(p, doc, opener, closer, used, node, ierr)
             if (ierr /= BARUCH_OK) return
          else
             closer = p%delim_next(closer)
             ext_bottom(key) = old_closer
             if (.not. p%delim_open(old_closer)) then
-               call retire_delimiter(p, doc, old_closer, ierr, msg)
+               call retire_delimiter(p, doc, old_closer, ierr)
                if (ierr /= BARUCH_OK) return
             endif
          endif
@@ -1099,13 +1092,13 @@ contains
       enddo
       old_closer = closer
       if (found) then
-         call insert_emph(p, doc, opener, closer, 0_I4P, 0_I4P, ierr, msg)
+         call insert_emph(p, doc, opener, closer, 0_I4P, 0_I4P, ierr)
          if (ierr /= BARUCH_OK) return
       else
          closer = p%delim_next(closer)
          openers_bottom(key) = old_closer ! no opener below it for this key, now or later
          if (.not. p%delim_open(old_closer)) then
-            call retire_delimiter(p, doc, old_closer, ierr, msg)
+            call retire_delimiter(p, doc, old_closer, ierr)
             if (ierr /= BARUCH_OK) return
          endif
       endif
@@ -1113,7 +1106,7 @@ contains
    ! every delimiter from the bottom up leaves the stack
    do while (p%delim_top /= 0_I4P)
       if (p%delim_top < stack_bottom) exit
-      call retire_delimiter(p, doc, p%delim_top, ierr, msg)
+      call retire_delimiter(p, doc, p%delim_top, ierr)
       if (ierr /= BARUCH_OK) return
    enddo
    endsubroutine process_emphasis
@@ -1176,7 +1169,7 @@ contains
    opener = 0_I4P
    endsubroutine match_extension
 
-   subroutine insert_emph(p, doc, opener, closer, ext_used, ext_node, ierr, msg)
+   subroutine insert_emph(p, doc, opener, closer, ext_used, ext_node, ierr)
    !< Match an opener and a closer: two characters of each (strong emphasis) when both have two, else one; the nodes
    !< between them become the children of the new node, the delimiters between them leave the stack; an opener or a
    !< closer with no character left goes. `closer` becomes the closer to try next (itself if characters are left). An
@@ -1188,7 +1181,6 @@ contains
    integer(I4P),              intent(in)    :: ext_used !< Characters an extension's match takes, 0 for emphasis.
    integer(I4P),              intent(in)    :: ext_node !< Its node, 0 for emphasis.
    integer(I4P),              intent(inout) :: ierr   !< Status.
-   character(:), allocatable, intent(inout) :: msg    !< Message.
    integer(I4P)                             :: used   !< Characters used from each.
    integer(I4P)                             :: first  !< First offset of the new node (the opener's used ones).
    integer(I4P)                             :: last   !< Last offset (the closer's used ones).
@@ -1211,7 +1203,7 @@ contains
    d = p%delim_prev(closer)
    do while (d /= 0_I4P .and. d /= opener)
       prev = p%delim_prev(d)
-      call retire_delimiter(p, doc, d, ierr, msg)
+      call retire_delimiter(p, doc, d, ierr)
       if (ierr /= BARUCH_OK) return
       d = prev
    enddo
@@ -1239,30 +1231,29 @@ contains
    ! ancestor walk (`insert_after`'s check costs O(block depth) per emphasis: quadratic in deep block quotes)
    call insert_after_trusted(doc, onode, emph)
    if (p%delim_count(opener) == 0_I4P) then
-      call retire_delimiter(p, doc, opener, ierr, msg)
+      call retire_delimiter(p, doc, opener, ierr)
       if (ierr /= BARUCH_OK) return
    endif
    if (p%delim_count(closer) == 0_I4P) then
       d = p%delim_next(closer)
-      call retire_delimiter(p, doc, closer, ierr, msg)
+      call retire_delimiter(p, doc, closer, ierr)
       closer = d
    endif
    endsubroutine insert_emph
 
-   subroutine push_bracket(p, doc, image, ierr, msg)
+   subroutine push_bracket(p, doc, image, ierr)
    !< A `[` (or `![`, an image): a text node of its own, pushed on the bracket stack, active.
    type(inline_parser),       intent(inout) :: p     !< Parser.
    type(markdown_document),   intent(inout) :: doc   !< Document.
    logical,                   intent(in)    :: image !< `![`.
    integer(I4P),              intent(inout) :: ierr  !< Status.
-   character(:), allocatable, intent(inout) :: msg   !< Message.
    integer(I4P)                             :: last  !< Last byte of the opener.
    integer(I4P)                             :: node  !< Its text node.
    integer(I4P)                             :: b     !< New bracket.
 
    last = p%pos
    if (image) last = p%pos + 1_I4P
-   node = add_text_node(p, doc, p%pos, last, ierr, msg)
+   node = add_text_node(p, doc, p%pos, last, ierr)
    if (ierr /= BARUCH_OK) return
    p%pos = last + 1_I4P
    if (p%brackets == size(p%bracket_node, kind=I4P)) then
@@ -1427,7 +1418,7 @@ contains
    integer(I4P)                             :: next        !< The one after it.
    integer(I4P)                             :: k           !< Bracket.
 
-   call flush_text(p, doc, ierr, msg)
+   call flush_text(p, doc, ierr)
    if (ierr /= BARUCH_OK) return
    opener = p%bracket_node(b)
    first = p%bracket_pos(b) - 1_I4P
@@ -1547,21 +1538,20 @@ contains
    p%text_last = last
    endsubroutine add_text
 
-   subroutine flush_text(p, doc, ierr, msg)
+   subroutine flush_text(p, doc, ierr)
    !< Write the text accumulated, if any, as one text node.
    type(inline_parser),       intent(inout) :: p    !< Parser.
    type(markdown_document),   intent(inout) :: doc  !< Document.
    integer(I4P),              intent(inout) :: ierr !< Status.
-   character(:), allocatable, intent(inout) :: msg  !< Message.
    integer(I4P)                             :: node !< Text node.
 
    if (p%text_used == 0_I4P) return
-   node = add_node(p, doc, NODE_TEXT, p%text_first, p%text_last, ierr, msg)
+   node = add_node(p, doc, NODE_TEXT, p%text_first, p%text_last, ierr)
    if (ierr == BARUCH_OK) call doc%set_literal(node, p%text(1:p%text_used), stat=ierr)
    p%text_used = 0_I4P
    endsubroutine flush_text
 
-   function add_text_node(p, doc, first, last, ierr, msg) result(node)
+   function add_text_node(p, doc, first, last, ierr) result(node)
    !< Write the text accumulated, then the subject's offsets `first` to `last` as a text node of their own (a
    !< delimiter run, a bracket); return it.
    type(inline_parser),       intent(inout) :: p     !< Parser.
@@ -1569,16 +1559,15 @@ contains
    integer(I4P),              intent(in)    :: first !< First offset.
    integer(I4P),              intent(in)    :: last  !< Last offset.
    integer(I4P),              intent(inout) :: ierr  !< Status.
-   character(:), allocatable, intent(inout) :: msg   !< Message.
    integer(I4P)                             :: node  !< Text node.
 
    node = 0_I4P
-   call flush_text(p, doc, ierr, msg)
-   if (ierr == BARUCH_OK) node = add_node(p, doc, NODE_TEXT, first, last, ierr, msg)
+   call flush_text(p, doc, ierr)
+   if (ierr == BARUCH_OK) node = add_node(p, doc, NODE_TEXT, first, last, ierr)
    if (ierr == BARUCH_OK) call doc%set_literal(node, p%subj(first:last), stat=ierr)
    endfunction add_text_node
 
-   function add_node(p, doc, kind, first, last, ierr, msg) result(node)
+   function add_node(p, doc, kind, first, last, ierr) result(node)
    !< Append a new node of a kind to the block, spanning the source bytes of the subject's offsets `first` to `last`.
    type(inline_parser),       intent(inout) :: p     !< Parser.
    type(markdown_document),   intent(inout) :: doc   !< Document.
@@ -1586,7 +1575,6 @@ contains
    integer(I4P),              intent(in)    :: first !< First offset.
    integer(I4P),              intent(in)    :: last  !< Last offset.
    integer(I4P),              intent(inout) :: ierr  !< Status.
-   character(:), allocatable, intent(inout) :: msg   !< Message.
    integer(I4P)                             :: node  !< New node.
 
    node = doc%new_node(kind, stat=ierr)
@@ -1594,13 +1582,12 @@ contains
    if (ierr == BARUCH_OK) call doc%append_child(p%block, node, stat=ierr)
    endfunction add_node
 
-   subroutine merge_texts(doc, top, ierr, msg)
+   subroutine merge_texts(doc, top, ierr)
    !< Merge every run of adjacent text nodes under `top` into its first: the literals concatenated once, the spans
    !< joined, the others unlinked. The subtree is visited by its links, with no recursion.
    type(markdown_document),   intent(inout) :: doc   !< Document.
    integer(I4P),              intent(in)    :: top   !< Root of the subtree.
    integer(I4P),              intent(inout) :: ierr  !< Status.
-   character(:), allocatable, intent(inout) :: msg   !< Message.
    character(:), allocatable                :: text  !< The run's literal.
    character(:), allocatable                :: piece !< A literal of the run.
    integer(I4P)                             :: n     !< Current node.

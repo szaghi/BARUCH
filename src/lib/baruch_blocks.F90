@@ -520,7 +520,7 @@ contains
       if (is_paragraph) then
          level = scan_setext_underline(p%src(p%lf:p%ll), ns)
          if (level > 0_I4P) then
-            call setext_heading(p, doc, cont, level, done, ierr, msg)
+            call setext_heading(p, doc, cont, level, done, ierr)
             underline = .not. done
             return ! not a heading (the paragraph was definitions only): the line is paragraph text
          endif
@@ -631,7 +631,7 @@ contains
            int_slot_trusted(doc, n, SLOT_LIST_MARKER) == marker
    endfunction lists_match
 
-   subroutine setext_heading(p, doc, cont, level, done, ierr, msg)
+   subroutine setext_heading(p, doc, cont, level, done, ierr)
    !< A setext underline under the paragraph at `cont` (the tip): its leading link reference definitions go first; if
    !< text is left, a heading of it replaces the paragraph (`done`: the line is consumed).
    type(block_parser),        intent(inout) :: p     !< Parser.
@@ -640,7 +640,6 @@ contains
    integer(I4P),              intent(in)    :: level !< Heading level.
    logical,                   intent(out)   :: done  !< The paragraph became a heading.
    integer(I4P),              intent(inout) :: ierr  !< Status.
-   character(:), allocatable, intent(inout) :: msg   !< Message.
    integer(I4P)                             :: para  !< Paragraph.
    integer(I4P)                             :: h     !< Heading.
    integer(I4P)                             :: first !< First byte of the heading.
@@ -648,7 +647,7 @@ contains
 
    done = .false.
    para = p%open_node(cont)
-   call extract_definitions(p, doc, para, ierr, msg)
+   call extract_definitions(p, doc, para, ierr)
    if (ierr /= BARUCH_OK .or. p%tip_lines == 0_I4P) return
    first = first_nonspace(p, 1_I4P)
    h = doc%new_node(NODE_HEADING, stat=ierr)
@@ -656,7 +655,7 @@ contains
    if (ierr == BARUCH_OK) call doc%set_heading_level(h, level, stat=ierr)
    if (ierr == BARUCH_OK) call doc%set_int_slot(h, SLOT_HEADING_FORM, HEADING_SETEXT, stat=ierr)
    if (ierr == BARUCH_OK) call doc%set_span(h, first, p%ll, stat=ierr)
-   if (ierr == BARUCH_OK) call add_text_node(doc, h, paragraph_text(p), first, p%tip_last(p%tip_lines), ierr, msg)
+   if (ierr == BARUCH_OK) call add_text_node(doc, h, paragraph_text(p), first, p%tip_last(p%tip_lines), ierr)
    if (ierr == BARUCH_OK) call doc%unlink(para, stat=ierr)
    if (ierr /= BARUCH_OK) return
    p%tip_lines = 0_I4P
@@ -852,11 +851,11 @@ contains
       else
          select case(node_kind_trusted(doc, n))
          case(NODE_PARAGRAPH)
-            call finish_paragraph(p, doc, n, ierr, msg)
+            call finish_paragraph(p, doc, n, ierr)
          case(NODE_HEADING)
-            call finish_atx_heading(p, doc, n, ierr, msg)
+            call finish_atx_heading(p, doc, n, ierr)
          case(NODE_CODE_BLOCK)
-            call finish_code_block(p, doc, n, ierr, msg)
+            call finish_code_block(p, doc, n, ierr)
          case(NODE_HTML_BLOCK)
             call doc%set_literal(n, lines_text(p, 1_I4P, p%tip_lines), stat=ierr)
          case(NODE_LIST)
@@ -870,17 +869,16 @@ contains
    enddo
    endsubroutine close_blocks
 
-   subroutine finish_paragraph(p, doc, n, ierr, msg)
+   subroutine finish_paragraph(p, doc, n, ierr)
    !< Finish a paragraph: its leading link reference definitions become nodes before it; what is left is one text node
    !< (no line left: the paragraph goes).
    type(block_parser),        intent(inout) :: p     !< Parser.
    type(markdown_document),   intent(inout) :: doc   !< Document.
    integer(I4P),              intent(in)    :: n     !< Paragraph.
    integer(I4P),              intent(inout) :: ierr  !< Status.
-   character(:), allocatable, intent(inout) :: msg   !< Message.
    integer(I4P)                             :: first !< First byte of its text.
 
-   call extract_definitions(p, doc, n, ierr, msg)
+   call extract_definitions(p, doc, n, ierr)
    if (ierr /= BARUCH_OK) return
    if (p%tip_lines == 0_I4P) then
       call doc%unlink(n, stat=ierr)
@@ -888,17 +886,16 @@ contains
    endif
    first = first_nonspace(p, 1_I4P)
    call doc%set_span(n, first, p%tip_last(p%tip_lines), stat=ierr)
-   if (ierr == BARUCH_OK) call add_text_node(doc, n, paragraph_text(p), first, p%tip_last(p%tip_lines), ierr, msg)
+   if (ierr == BARUCH_OK) call add_text_node(doc, n, paragraph_text(p), first, p%tip_last(p%tip_lines), ierr)
    endsubroutine finish_paragraph
 
-   subroutine finish_atx_heading(p, doc, n, ierr, msg)
+   subroutine finish_atx_heading(p, doc, n, ierr)
    !< Finish an ATX heading: its line without the trailing white space and the closing sequence (a run of `#` after a
    !< space or a tab, or the whole content), whose length is recorded; the rest is one text node.
    type(block_parser),        intent(inout) :: p       !< Parser.
    type(markdown_document),   intent(inout) :: doc     !< Document.
    integer(I4P),              intent(in)    :: n       !< Heading.
    integer(I4P),              intent(inout) :: ierr    !< Status.
-   character(:), allocatable, intent(inout) :: msg     !< Message.
    integer(I4P)                             :: a, b    !< Bytes of the content.
    integer(I4P)                             :: k       !< Byte.
    integer(I4P)                             :: closing !< Closing `#`s.
@@ -927,12 +924,12 @@ contains
             b = b - 1_I4P
          enddo
       endif
-      if (b >= a) call add_text_node(doc, n, p%src(a:b), a, b, ierr, msg)
+      if (b >= a) call add_text_node(doc, n, p%src(a:b), a, b, ierr)
    endif
    if (ierr == BARUCH_OK) call doc%set_int_slot(n, SLOT_HEADING_CLOSING, closing, stat=ierr)
    endsubroutine finish_atx_heading
 
-   subroutine finish_code_block(p, doc, n, ierr, msg)
+   subroutine finish_code_block(p, doc, n, ierr)
    !< Finish a code block: a fenced one's first line is its info string (trimmed, backslash escapes and character
    !< references processed), the other lines its literal; an indented one drops its trailing blank lines. Each line of
    !< the literal ends with LF.
@@ -940,7 +937,6 @@ contains
    type(markdown_document),   intent(inout) :: doc   !< Document.
    integer(I4P),              intent(in)    :: n     !< Code block.
    integer(I4P),              intent(inout) :: ierr  !< Status.
-   character(:), allocatable, intent(inout) :: msg   !< Message.
    integer(I4P)                             :: a, b  !< Bytes of the info string.
    integer(I4P)                             :: last  !< Last line of the literal.
    integer(I4P)                             :: k     !< Byte.
@@ -1031,14 +1027,13 @@ contains
    blank = p%flag(n, FLAG_LAST_LINE_BLANK)
    endfunction ends_with_blank_line
 
-   subroutine extract_definitions(p, doc, para, ierr, msg)
+   subroutine extract_definitions(p, doc, para, ierr)
    !< Take the link reference definitions at the start of the paragraph's lines out of them: each one a node in place,
    !< before the paragraph (CommonMark 4.7). A definition takes whole lines.
    type(block_parser),        intent(inout) :: p           !< Parser.
    type(markdown_document),   intent(inout) :: doc         !< Document.
    integer(I4P),              intent(in)    :: para        !< Paragraph.
    integer(I4P),              intent(inout) :: ierr        !< Status.
-   character(:), allocatable, intent(inout) :: msg         !< Message.
    character(:), allocatable                :: text        !< The lines, white space stripped, each ended by LF.
    character(:), allocatable                :: destination !< Destination.
    character(:), allocatable                :: title       !< Title.
@@ -1077,7 +1072,7 @@ contains
    call p%drop_lines(k - 1_I4P)
    endsubroutine extract_definitions
 
-   subroutine add_text_node(doc, parent, text, first, last, ierr, msg)
+   subroutine add_text_node(doc, parent, text, first, last, ierr)
    !< Append a text node of a literal and a span to a block.
    type(markdown_document),   intent(inout) :: doc    !< Document.
    integer(I4P),              intent(in)    :: parent !< Block.
@@ -1085,7 +1080,6 @@ contains
    integer(I4P),              intent(in)    :: first  !< First byte of its span.
    integer(I4P),              intent(in)    :: last   !< Last byte of its span.
    integer(I4P),              intent(inout) :: ierr   !< Status.
-   character(:), allocatable, intent(inout) :: msg    !< Message.
    integer(I4P)                             :: t      !< Text node.
 
    t = doc%new_node(NODE_TEXT, stat=ierr)
