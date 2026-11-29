@@ -1,0 +1,51 @@
+# mode: profile-nvf (nvfortran 26.9-0 64-bit target on x86-64 Linux -tp alderlake )
+# corpus: spec, 205025 bytes, sha256 257c41ad946f7a14
+# stage: parse (inside baruch_options_parse_)
+# extensions: none
+# runtime: /opt/nvidia/hpc_sdk/Linux_x86_64/26.9/compilers/lib/libnvf.so
+# profiler: valgrind-3.22.0
+# driver: stage parse bytes 205025 repeat 1 best  2.57194E-01 total  2.57194E-01 lines 9756 nodes 6465 texts 2831 text 96851 output 0
+# tool: callgrind, event Ir, top 40 functions by exclusive Ir
+# total: 42777047 Ir collected, 208.6 per input byte (205025 bytes)
+function	object	exclusive	inclusive	calls	exclusive/byte	inclusive/byte	calls/byte
+pgf90_str_copy_klen	libnvf.so	7893169	9506015	39803	38.5	46.37	0.1941
+pgf90_alloc04a_i8	libnvf.so	2489317	3789267	20106	12.14	18.48	0.09807
+baruch_blocks_incorporate_line_	baruch_bench	1764560	22606732	9756	8.607	110.3	0.04758
+__builtin_va_gparg1	libnvc.so	1612846	1612846	67204	7.867	7.867	0.3278
+pgf90_str_index_klen	libnvf.so	1522710	1522710	3773	7.427	7.427	0.0184
+baruch_blocks_state_find_nonspace_	baruch_bench	1275317	1698453	22197	6.22	8.284	0.1083
+_int_free	libc.so.6	1136001	1139728	21034	5.541	5.559	0.1026
+baruch_inlines_parse_inline_	baruch_bench	1126040	8180077	5975	5.492	39.9	0.02914
+pgf90_dealloc03a_i8	libnvf.so	1102090	2987009	20038	5.375	14.57	0.09773
+baruch_blocks_add_text_	baruch_bench	947654	8415540	9051	4.622	41.05	0.04415
+malloc	libc.so.6	946834	980095	21035	4.618	4.78	0.1026
+baruch_blocks_lines_text_	baruch_bench	877770	5493167	1490	4.281	26.79	0.007267
+baruch_blocks_try_core_starts_	baruch_bench	801591	2861563	4993	3.91	13.96	0.02435
+baruch_inlines_source_byte_	baruch_bench	749224	749224	11192	3.654	3.654	0.05459
+baruch_document_node_kind_trusted_	baruch_bench	723184	723184	51656	3.527	3.527	0.2519
+baruch_blocks_state_set_flag_	baruch_bench	722080	828144	19183	3.522	4.039	0.09356
+baruch_document_clear_node_	baruch_bench	703482	1071417	8086	3.431	5.226	0.03944
+free	libc.so.6	652126	1791926	21036	3.181	8.74	0.1026
+baruch_document_line_first_trusted_	baruch_bench	611262	1096056	21078	2.981	5.346	0.1028
+baruch_blocks_state_char_at_	baruch_bench	595829	595829	34855	2.906	2.906	0.17
+baruch_document_lines_number_	baruch_bench	591768	756148	32876	2.886	3.688	0.1604
+baruch_document_put_string_	baruch_bench	509808	2393115	6708	2.487	11.67	0.03272
+baruch_blocks_continue_core_	baruch_bench	509482	6496454	8153	2.485	31.69	0.03977
+pgf90_allocated_i8	libnvf.so	495985	495985	99197	2.419	2.419	0.4838
+baruch_blocks_state_advance_bytes_	baruch_bench	407100	407100	3006	1.986	1.986	0.01466
+pgf90_alloc04_chka_i8	libnvf.so	393845	2889949	13112	1.921	14.1	0.06395
+baruch_blocks_state_start_line_	baruch_bench	389910	519364	9756	1.902	2.533	0.04758
+baruch_document_append_child_trusted_	baruch_bench	380982	666717	8106	1.858	3.252	0.03954
+baruch_document_detach_	baruch_bench	367713	367713	9944	1.794	1.794	0.0485
+__fort_gmalloc_without_abort	libnvf.so	361908	1299922	20106	1.765	6.34	0.09807
+baruch_document_compact_	baruch_bench	353902	2111002	1	1.726	10.3	4.877e-06
+baruch_blocks_try_extension_starts_	baruch_bench	346294	391859	9113	1.689	1.911	0.04445
+__c_mset4_avx	libnvc.so	336122	341001	16191	1.639	1.663	0.07897
+baruch_document_line_last_trusted_	baruch_bench	318507	571116	10983	1.554	2.786	0.05357
+baruch_inlines_map_lines_	baruch_bench	309509	2346855	814	1.51	11.45	0.00397
+baruch_document_new_node_trusted_	baruch_bench	303808	1321888	6464	1.482	6.447	0.03153
+baruch_blocks_state_add_line_	baruch_bench	297818	297818	6926	1.453	1.453	0.03378
+baruch_document_move_nodes_	baruch_bench	297414	297414	1	1.451	1.451	4.877e-06
+baruch_inlines_merge_texts_	baruch_bench	288844	3545587	814	1.409	17.29	0.00397
+baruch_blocks_scan_scan_open_fence_	baruch_bench	268981	348693	4940	1.312	1.701	0.02409
+other (172 functions)	-	6994261	-	256953	34.11	-	1.253

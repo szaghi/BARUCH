@@ -1,0 +1,26 @@
+# mode: profile-intel (ifx (IFX) 2026.2.0 20261001)
+# corpus: spec, 205025 bytes, sha256 257c41ad946f7a14
+# stage: render (inside baruch_options_MP_render_html_character_)
+# extensions: none
+# runtime: /opt/intel/oneapi/compiler/2026.2/lib/libimf.so
+# profiler: valgrind-3.22.0
+# driver: stage render bytes 205025 repeat 2 best  3.03912E-02 total  7.80420E-02 lines 9756 nodes 6465 texts 2831 text 96851 output 228446
+# tool: dhat, one repetition of the stage: this run minus profile-intel-spec-render.dhat-1.out; the top 40 allocation sites by bytes allocated and the top 40 by blocks, by bytes
+# total: 744108 bytes allocated in 2230 blocks, 0.01088 blocks and 3.629 bytes per input byte (205025 bytes); 9 blocks at short-lived sites (mean lifetime under 500 instructions); 842636 bytes read and 491116 written in heap blocks
+site	blocks	bytes	mean size	mean lifetime	short-lived blocks	blocks/byte	bytes/byte
+baruch_html_MP_render_html_document_ (baruch_html.F90:76)	1	410090	4.101e+05	1.1e+07	0	4.877e-06	2
+baruch_html_MP_render_html_document_ (baruch_html.F90:93)	1	228486	2.285e+05	9.528e+04	0	4.877e-06	1.114
+baruch_document_MP_info_trusted_ (baruch_document.F90:2128)	708	33225	46.93	649.6	0	0.003453	0.1621
+baruch_html_MP_code_block_ (baruch_html.F90:361)	708	33225	46.93	5880	0	0.003453	0.1621
+baruch_document_MP_get_string_ (baruch_document.F90:1580)	699	32856	47	545.7	0	0.003409	0.1603
+baruch_html_MP_istr_ (baruch_html.F90:513)	96	3937	41.01	645.3	0	0.0004682	0.0192
+baruch_html_MP_href_escapes_ (baruch_html.F90:448)	1	819	819	6.815e+04	0	4.877e-06	0.003995
+baruch_html_MP_render_html_document_ (baruch_html.F90:78)	1	819	819	1.093e+07	0	4.877e-06	0.003995
+baruch_document_MP_get_string_ (baruch_document.F90:1578)	9	369	41	379	9	4.39e-05	0.0018
+baruch_html_MP_render_html_document_ (baruch_html.F90:430)	1	59	59	1386	0	4.877e-06	0.0002878
+baruch_html_MP_render_html_document_ (baruch_html.F90:77)	1	59	59	1.1e+07	0	4.877e-06	0.0002878
+baruch_options_MP_render_html_character_ (baruch_options.F90:295)	1	41	41	1.1e+07	0	4.877e-06	0.0002
+baruch_options_MP_render_html_character_ (baruch_options.F90:298)	1	41	41	1.1e+07	0	4.877e-06	0.0002
+baruch_options_MP_render_html_character_ (baruch_options.F90:300)	1	41	41	1.1e+07	0	4.877e-06	0.0002
+baruch_status_MP_status_ok_ (baruch_status.F90:40)	1	41	41	1207	0	4.877e-06	0.0002
+other (0 sites)	0	0	-	-	0	0	0

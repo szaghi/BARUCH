@@ -1,0 +1,26 @@
+# mode: profile-gnu (GNU Fortran (GCC) 16.2.0)
+# corpus: spec, 205025 bytes, sha256 257c41ad946f7a14
+# stage: load (inside __baruch_document_MOD_load_character)
+# extensions: none
+# runtime: /opt/gcc/bin/16.2.0/lib64/libgfortran.so.5
+# profiler: valgrind-3.22.0
+# driver: stage load bytes 205025 repeat 1 best  4.41996E-02 total  4.41996E-02 lines 9756
+# tool: callers (callgrind, event Ir): the compiled code's functions, each with the inclusive instructions of the runtime and libc functions it calls (charged); compiled = a source file matching \.[fF](90|95|03|08|18)?$; entries alloc = (malloc|realloc|calloc), copy = ((__)?mem(cpy|move)\S*)
+# total: 7225720 Ir collected, 35.24 per input byte (205025 bytes); 7225720 owned by 14 compiled functions (100 %), 0 not owned
+function	object	exclusive	charged	own	own %	calls	alloc calls	copy calls	own/byte	calls/byte	own/call
+__baruch_input_MOD_index_lines	baruch_bench	3617284	354	3617638	50.07	1	2	0	17.64	4.877e-06	3.618e+06
+__baruch_input_MOD_sanitize	baruch_bench	189	2873551	2873740	39.77	1	5	2	14.02	4.877e-06	2.874e+06
+__baruch_document_MOD_set_source	baruch_bench	114	205612	205726	2.847	1	1	1	1.003	4.877e-06	2.057e+05
+__stringifor_string_t_MOD_to_valid_utf8	baruch_bench	42	205319	205361	2.842	1	1	1	1.002	4.877e-06	2.054e+05
+__stringifor_string_t_MOD_string_assign_string	baruch_bench	22	205009	205031	2.838	1	0	1	1	4.877e-06	2.05e+05
+__stringifor_utf8_MOD_utf8_first_error	baruch_bench	105936	0	105936	1.466	1	0	0	0.5167	4.877e-06	1.059e+05
+__stringifor_utf8_MOD_utf8_subpart_len	baruch_bench	7475	0	7475	0.1034	256	0	0	0.03646	0.001249	29.2
+__baruch_document_MOD_allocate_pools	baruch_bench	362	2965	3327	0.04604	1	19	0	0.01623	4.877e-06	3327
+__baruch_document_MOD_clear_node	baruch_bench	81	825	906	0.01254	1	0	0	0.004419	4.877e-06	906
+__stringifor_encodings_MOD_bom_encoding	baruch_bench	30	184	214	0.002962	1	1	0	0.001044	4.877e-06	214
+__baruch_status_MOD_status_ok	baruch_bench	28	184	212	0.002934	2	1	0	0.001034	9.755e-06	106
+__baruch_document_MOD_destroy_tree	baruch_bench	71	0	71	0.0009826	1	0	0	0.0003463	4.877e-06	71
+__baruch_document_MOD_initialize	baruch_bench	52	0	52	0.0007197	1	0	0	0.0002536	4.877e-06	52
+__baruch_document_MOD_load_character	baruch_bench	31	0	31	0.000429	1	0	0	0.0001512	4.877e-06	31
+other (0 functions)	-	0	0	0	0	0	0	0	0	0	-
+not owned	-	-	-	0	0	-	-	-	0	-	-

@@ -1,0 +1,51 @@
+# mode: profile-intel (ifx (IFX) 2026.2.0 20261001)
+# corpus: docs+table, 6330965 bytes, sha256 5d648f0c4f0aa7dc
+# stage: parse (inside baruch_options_MP_parse_)
+# extensions: table
+# runtime: /opt/intel/oneapi/compiler/2026.2/lib/libimf.so
+# profiler: valgrind-3.22.0
+# driver: stage parse bytes 6330965 repeat 1 best  1.20953E+01 total  1.20953E+01 lines 111958 nodes 369357 texts 151057 text 4121304 output 0
+# tool: callgrind, event Ir, top 40 functions by exclusive Ir
+# total: 2284302287 Ir collected, 360.8 per input byte (6330965 bytes)
+function	object	exclusive	inclusive	calls	exclusive/byte	inclusive/byte	calls/byte
+for_allocate_handle	baruch_bench	122517366	272061948	1775614	19.35	42.97	0.2805
+_int_free	libc.so.6	95886439	95985809	1775624	15.15	15.16	0.2805
+baruch_document_MP_node_ok_	baruch_bench	82537082	272192696	2121944	13.04	42.99	0.3352
+for_cpstr_eq	baruch_bench	80161237	80161237	2742691	12.66	12.66	0.4332
+malloc	libc.so.6	79903418	80295636	1775614	12.62	12.68	0.2805
+for_deallocate_handle	baruch_bench	67473332	248686967	1775614	10.66	39.28	0.2805
+baruch_document_MP_clear_node_	baruch_bench	67305568	67305568	629024	10.63	10.63	0.09936
+baruch_status_MP_status_ok_	baruch_bench	64155637	192183277	2339922	10.13	30.36	0.3696
+baruch_document_MP_compact_	baruch_bench	61405876	115531129	2	9.699	18.25	3.159e-07
+for_index	baruch_bench	58338803	58338803	431160	9.215	9.215	0.0681
+free	libc.so.6	55044044	151028197	1775614	8.694	23.86	0.2805
+baruch_inlines_MP_parse_inline_	baruch_bench	51537822	461418324	323084	8.141	72.88	0.05103
+_mm_malloc	baruch_bench	49717192	130012828	1775614	7.853	20.54	0.2805
+baruch_ext_table_MP_parse_row_	baruch_bench	43814161	103261955	50317	6.921	16.31	0.007948
+baruch_blocks_MP_try_extension_starts_	baruch_bench	41747510	524930267	205711	6.594	82.91	0.03249
+for_concat	baruch_bench	39090347	59662460	187060	6.174	9.424	0.02955
+unset_signal_ops	baruch_bench	39063508	39063508	3551228	6.17	6.17	0.5609
+for_cpystr	baruch_bench	38896018	69475140	1781205	6.144	10.97	0.2813
+baruch_inlines_MP_add_node_	baruch_bench	34817734	100864461	266373	5.5	15.93	0.04207
+baruch_document_MP_move_nodes_	baruch_bench	34504903	34504903	2	5.45	5.45	3.159e-07
+baruch_blocks_MP_incorporate_line_	baruch_bench	33868799	967494447	111958	5.35	152.8	0.01768
+baruch_inlines_MP_map_lines_	baruch_bench	33720737	89000971	79867	5.326	14.06	0.01262
+__memcpy_avx_unaligned_erms	libc.so.6	30579133	30579133	1635960	4.83	4.83	0.2584
+baruch_ext_table_MP_unescape_pipes_	baruch_bench	28738330	42530811	52590	4.539	6.718	0.008307
+baruch_document_MP_put_string_	baruch_bench	24413760	36688430	340406	3.856	5.795	0.05377
+baruch_document_MP_new_node_trusted_	baruch_bench	24255693	54636561	245007	3.831	8.63	0.0387
+baruch_document_MP_set_string_trusted_	baruch_bench	23558637	54322099	283839	3.721	8.58	0.04483
+baruch_ext_table_MP_convert_table_	baruch_bench	23372836	324853893	1984	3.692	51.31	0.0003134
+baruch_blocks_MP_add_text_	baruch_bench	23226041	215754849	109544	3.669	34.08	0.0173
+baruch_blocks_MP_try_core_starts_	baruch_bench	22682465	107351904	112210	3.583	16.96	0.01772
+baruch_ext_table_MP_add_cells_	baruch_bench	21859218	456205392	16771	3.453	72.06	0.002649
+baruch_document_MP_append_child_trusted_	baruch_bench	21344721	21344721	372569	3.371	3.371	0.05885
+baruch_document_MP_literal_trusted_	baruch_bench	21007000	113068038	150050	3.318	17.86	0.0237
+baruch_document_MP_line_first_trusted_	baruch_bench	20521732	20521732	1465838	3.241	3.241	0.2315
+baruch_document_MP_link_ok_	baruch_bench	20046804	191560920	267668	3.166	30.26	0.04228
+__intel_avx_rep_memcpy	baruch_bench	19753853	19753853	1042626	3.12	3.12	0.1647
+baruch_document_MP_node_kind_trusted_	baruch_bench	19538990	19538990	1953899	3.086	3.086	0.3086
+baruch_document_MP_append_child_	baruch_bench	18195165	231794670	248913	2.874	36.61	0.03932
+baruch_inlines_MP_parse_block_	baruch_bench	17832255	757389449	79867	2.817	119.6	0.01262
+baruch_blocks_state_MP_find_nonspace_	baruch_bench	17398608	22430549	352772	2.748	3.543	0.05572
+other (238 functions)	-	610469513	-	18992734	96.43	-	3

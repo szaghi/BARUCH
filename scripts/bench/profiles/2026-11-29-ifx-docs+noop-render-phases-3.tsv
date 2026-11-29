@@ -1,0 +1,27 @@
+# mode: profile-intel (ifx (IFX) 2026.2.0 20261001)
+# corpus: docs+noop, 6330965 bytes, sha256 5d648f0c4f0aa7dc
+# stage: render (inside baruch_options_MP_render_html_character_)
+# extensions: noop
+# runtime: /opt/intel/oneapi/compiler/2026.2/lib/libimf.so
+# profiler: valgrind-3.22.0
+# driver: stage render bytes 6330965 repeat 1 best  1.79658E+00 total  1.79658E+00 lines 111958 nodes 313202 texts 150427 text 4346165 output 7468929
+# tool: phases (callgrind --separate-callers=40), event Ir; the instructions of a function go to the innermost phase root on its chain of callers
+# total: 432924649 Ir collected, 68.38 per input byte (6330965 bytes); 432922930 in the phases (100 %), 1719 in no phase, 0 on truncated chains
+kind	name	Ir	share %	Ir/byte	calls	calls/byte	definition
+phase	walk	83087672	19.19	13.12	-	-	(baruch_walk_MP_walk_step_)
+phase	nodes	175563086	40.55	27.73	-	-	(baruch_html_MP_render_tree_|baruch_html_MP_render_core_|baruch_html_MP_code_block_|baruch_html_MP_plain_text_|baruch_html_MP_first_heading_text_|baruch_html_MP_in_tight_list_|baruch_html_MP_heading_level_|baruch_html_MP_istr_)
+phase	escaping	0	0	0	-	-	(baruch_html_MP_escape_html_|baruch_html_MP_escape_href_)
+phase	buffer	24037117	5.552	3.797	-	-	(baruch_html_MP_put_|baruch_html_MP_cr_)
+phase	hooks	149352653	34.5	23.59	-	-	((baruch_ext_[a-z0-9_]+_MP_[a-z0-9_]+_)|(baruch_bench_noop_MP_[a-z0-9_]+_)|(baruch_extension_MP_[a-z0-9_]+_))
+phase	document	882402	0.2038	0.1394	-	-	(baruch_html_MP_render_html_document_)
+phase	rest	1719	0.0003971	0.0002715	-	-	no phase root on the chain
+phase	truncated	0	0	0	-	-	chains cut at 40 frames with no root
+group	validation	43	9.932e-06	6.792e-06	-	-	^((baruch_document_MP_node_ok_|baruch_document_MP_kind_ok_|baruch_document_MP_link_ok_|baruch_document_MP_line_ok_|baruch_document_MP_sibling_ok_|baruch_document_MP_slot_ok_)|(baruch_status_MP_status_ok_)) 
+group	accessors	4970685	1.148	0.7851	-	-	^(baruch_document_MP_is_node_|baruch_document_MP_node_kind_|baruch_document_MP_parent_|baruch_document_MP_first_child_|baruch_document_MP_last_child_|baruch_document_MP_next_sibling_|baruch_document_MP_prev_sibling_|baruch_document_MP_children_number_|baruch_document_MP_span_first_|baruch_document_MP_span_last_|baruch_document_MP_int_slot_|baruch_document_MP_string_slot_|baruch_document_MP_heading_level_|baruch_document_MP_list_type_|baruch_document_MP_list_start_|baruch_document_MP_list_tight_|baruch_document_MP_literal_|baruch_document_MP_info_|baruch_document_MP_destination_|baruch_document_MP_title_|baruch_document_MP_label_|baruch_document_MP_attribute_|baruch_document_MP_has_attribute_|baruch_document_MP_attributes_number_|baruch_document_MP_attribute_name_|baruch_document_MP_attribute_value_|baruch_document_MP_get_string_|baruch_document_MP_string_equals_|baruch_document_MP_line_|baruch_document_MP_line_first_|baruch_document_MP_line_last_|baruch_document_MP_nth_attribute_) 
+group	runtime	82128730	18.97	12.97	-	-	^(for_\S*|_mm_malloc|_mm_free|unset_signal_ops|__intel_\S*|_intel_\S*|cvt_\S*|__libirc\S*) \[baruch_bench\]|\[lib(imf|ifcore|ifport|intlc|svml|irng)\.so
+group	libc	58761715	13.57	9.282	-	-	\[(libc\.so|libm\.so|ld-linux)
+group	allocator	107774595	24.89	17.02	-	-	^(malloc|free|realloc|calloc|cfree|_int_malloc|_int_free|_int_realloc|malloc_consolidate|unlink_chunk\S*|tcache\S*|sysmalloc|_mid_memalign|__libc_(malloc|free|realloc|calloc)|pgf90_alloc([0-9]\S*)?|pgf90_dealloc\S*|pgf90_auto_alloc\S*|pgf90_auto_dealloc\S*|__fort_\S*malloc\S*|__fort_\S*free\S*|for_allocate\S*|for_deallocate\S*|for_alloc\S*|for_dealloc\S*|_mm_malloc|_mm_free) 
+group	copies	8753154	2.022	1.383	-	-	^(__mem(cpy|move|set)\S*|mem(cpy|move|set)|__c_mcopy\S*|__c_mset\S*|__intel_\S*mem(cpy|move|set)\S*|_intel_fast_mem\S*) 
+count	buffer_allocations	-	-	-	0	0	(baruch_html_MP_put_)>(for_alloc\S*|for_realloc\S*|_mm_malloc|malloc|realloc)
+count	events	-	-	-	373382	0.05898	(baruch_html_MP_render_tree_)>(baruch_html_MP_render_core_)
+count	hook_calls	-	-	-	373382	0.05898	(baruch_html_MP_render_tree_)>((baruch_ext_[a-z0-9_]+_MP_([a-z0-9_]+_)?write_html_)|(baruch_bench_noop_MP_([a-z0-9_]+_)?write_html_)|(baruch_extension_MP_([a-z0-9_]+_)?write_html_))

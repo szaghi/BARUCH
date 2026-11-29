@@ -1,0 +1,27 @@
+# mode: profile-nvf (nvfortran 26.9-0 64-bit target on x86-64 Linux -tp alderlake )
+# corpus: docs, 6330965 bytes, sha256 5d648f0c4f0aa7dc
+# stage: load (inside baruch_document_load_character_)
+# extensions: none
+# runtime: /opt/nvidia/hpc_sdk/Linux_x86_64/26.9/compilers/lib/libnvf.so
+# profiler: valgrind-3.22.0
+# driver: stage load bytes 6330965 repeat 2 best  1.89448E+00 total  3.89284E+00 lines 111958
+# tool: dhat, one repetition of the stage: this run minus profile-nvf-docs-load.dhat-1.out; the top 40 allocation sites by bytes allocated and the top 40 by blocks, by bytes
+# total: 26242704 bytes allocated in 31 blocks, 4.897e-06 blocks and 4.145 bytes per input byte (6330965 bytes); 1 blocks at short-lived sites (mean lifetime under 500 instructions); 88783329 bytes read and 32550905 written in heap blocks
+site	blocks	bytes	mean size	mean lifetime	short-lived blocks	blocks/byte	bytes/byte
+baruch_input_sanitize_ (baruch_input.F90:88)	1	6335776	6.336e+06	1.447e+08	0	1.58e-07	1.001
+stringifor_string_t_string_assign_string_ (stringifor_string_t.F90:6895)	1	6335248	6.335e+06	8.428e+07	0	1.58e-07	1.001
+stringifor_string_t_to_valid_utf8_ (stringifor_string_t.F90:5472)	1	6334720	6.335e+06	1.562e+09	0	1.58e-07	1.001
+baruch_input_sanitize_ (baruch_input.F90:77)	1	6334160	6.334e+06	1.857e+09	0	1.58e-07	1.001
+baruch_input_index_lines_ (baruch_input.F90:130)	2	895712	4.479e+05	2.014e+09	0	3.159e-07	0.1415
+baruch_document_allocate_pools_ (baruch_document.F90:1434)	10	4928	492.8	2.085e+09	0	1.58e-06	0.0007784
+baruch_document_allocate_pools_ (baruch_document.F90:1438)	1	1056	1056	2.085e+09	0	1.58e-07	0.0001668
+baruch_document_allocate_pools_ (baruch_document.F90:1440)	2	576	288	2.085e+09	0	3.159e-07	9.098e-05
+baruch_document_allocate_pools_ (baruch_document.F90:1442)	3	192	64	2.085e+09	0	4.739e-07	3.033e-05
+baruch_document_allocate_pools_ (baruch_document.F90:1444)	3	144	48	2.085e+09	0	4.739e-07	2.275e-05
+baruch_input_sanitize_ (baruch_input.F90:47)	1	32	32	2.085e+09	0	1.58e-07	5.055e-06
+baruch_input_sanitize_ (baruch_input.F90:48)	1	32	32	903	0	1.58e-07	5.055e-06
+baruch_input_sanitize_ (baruch_input.F90:64)	1	32	32	1.941e+09	0	1.58e-07	5.055e-06
+baruch_status_status_ok_ (baruch_status.F90:40)	1	32	32	928	0	1.58e-07	5.055e-06
+stringifor_encodings_bom_encoding_ (stringifor_encodings.F90:68)	1	32	32	251	1	1.58e-07	5.055e-06
+stringifor_string_t_to_valid_utf8_ (stringifor_string_t.F90:5456)	1	32	32	1.853e+09	0	1.58e-07	5.055e-06
+other (0 sites)	0	0	-	-	0	0	0

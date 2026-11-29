@@ -1,0 +1,51 @@
+# mode: profile-intel (ifx (IFX) 2026.2.0 20261001)
+# corpus: docs, 6330965 bytes, sha256 5d648f0c4f0aa7dc
+# stage: load (inside baruch_document_MP_load_character_)
+# extensions: none
+# runtime: /opt/intel/oneapi/compiler/2026.2/lib/libimf.so
+# profiler: valgrind-3.22.0
+# driver: stage load bytes 6330965 repeat 1 best  1.47830E+01 total  1.47830E+01 lines 111958
+# tool: cachegrind (callgrind --cache-sim=yes --branch-sim=yes), top 40 functions by exclusive Ir
+# total: 1238715809 Ir, 368529858 data references, 1401984 D1 misses (0.38 %), 409876 LL misses (0.0255 % of all references), 158425135 branches, 247982 mispredicted (0.157 %); per input byte (6330965 bytes): 195.7 Ir, 0.2214 D1 misses, 0.06474 LL misses, 0.03917 mispredicted
+function	object	Ir	data refs	D1 misses	LL misses	branches	mispredicted	D1 miss %	LL miss %	mispredict %	D1 misses/byte
+stringifor_utf8_MP_utf8_subpart_len_	baruch_bench	392177665	37958927	197987	7	37979528	15743	0.522	1.63e-06	0.0415	0.03127
+stringifor_string_t_MP_to_valid_utf8_	baruch_bench	360101802	126337201	11	18	44213426	41	8.71e-06	3.7e-06	9.27e-05	1.737e-06
+stringifor_utf8_MP_utf8_unit_len_	baruch_bench	190022080	101124348	0	2	12636746	10	0	6.87e-07	7.91e-05	0
+baruch_input_MP_index_lines_	baruch_bench	128970957	12997897	211849	14005	38097884	227060	1.63	0.00986	0.596	0.03346
+for_cpystr	baruch_bench	126382782	82123692	98670	98619	12644367	19	0.12	0.0473	0.00015	0.01559
+for_index	baruch_bench	37985943	6330993	98923	3	12661977	6	1.56	6.77e-06	4.74e-05	0.01563
+__memcpy_avx_unaligned_erms	libc.so.6	2922796	1620815	791565	296928	147683	3201	48.8	6.54	2.17	0.125
+stringifor_utf8_MP_ascii_run_	baruch_bench	102671	26307	2627	5	37297	1419	9.99	0.00388	3.8	0.0004149
+stringifor_utf8_MP_utf8_first_error_	baruch_bench	29975	3200	2	4	3188	5	0.0625	0.0121	0.157	3.159e-07
+_int_malloc	libc.so.6	5548	1386	88	32	1143	138	6.35	0.461	12.1	1.39e-05
+for_check_mult_overflow64	baruch_bench	2394	800	7	3	246	21	0.875	0.0939	8.54	1.106e-06
+for_allocate_handle	baruch_bench	2208	736	20	0	320	45	2.72	0	14.1	3.159e-06
+malloc	libc.so.6	1457	551	38	0	285	30	6.9	0	10.5	6.002e-06
+_mm_malloc	baruch_bench	896	192	9	0	128	1	4.69	0	0.781	1.422e-06
+baruch_document_MP_allocate_pools_	baruch_bench	789	304	3	70	19	3	0.987	6.4	15.8	4.739e-07
+for_concat	baruch_bench	657	180	1	10	132	34	0.556	1.19	25.8	1.58e-07
+_int_free	libc.so.6	496	198	13	0	84	9	6.57	0	10.7	2.053e-06
+unset_signal_ops	baruch_bench	462	294	8	0	42	5	2.72	0	11.9	1.264e-06
+for_deallocate_handle	baruch_bench	380	150	11	0	70	10	7.33	0	14.3	1.737e-06
+baruch_input_MP_sanitize_	baruch_bench	358	169	22	51	21	13	13	9.68	61.9	3.475e-06
+free	libc.so.6	320	164	19	1	42	5	11.6	0.207	11.9	3.001e-06
+unlink_chunk.isra.0	libc.so.6	288	165	2	3	69	5	1.21	0.662	7.25	3.159e-07
+_int_free_merge_chunk	libc.so.6	266	116	9	2	44	9	7.76	0.524	20.5	1.422e-06
+for_cpstr_eq	baruch_bench	245	61	5	1	40	20	8.2	0.327	50	7.898e-07
+for_dealloc_allocatable_handle	baruch_bench	180	81	0	0	27	17	0	0	63	0
+__intel_avx_rep_memcpy	baruch_bench	170	60	1	1	20	1	1.67	0.435	5	1.58e-07
+stringifor_encodings_MP_bom_kind_	baruch_bench	165	64	0	14	5	2	0	6.11	40	0
+_int_free_maybe_consolidate	libc.so.6	144	84	3	0	20	11	3.57	0	55	4.739e-07
+sbrk	libc.so.6	144	64	10	0	27	10	15.6	0	37	1.58e-06
+baruch_document_MP_set_source_	baruch_bench	131	59	11	14	9	5	18.6	7.37	55.6	1.737e-06
+sysmalloc_mmap.isra.0	libc.so.6	126	44	3	2	22	2	6.82	1.18	9.09	4.739e-07
+do_deallocate_all	baruch_bench	120	56	7	13	16	6	12.5	7.39	37.5	1.106e-06
+baruch_document_MP_clear_node_	baruch_bench	107	53	3	7	13	10	5.66	4.38	76.9	4.739e-07
+do_deallocate_all'2	baruch_bench	99	37	6	7	16	9	16.2	5.15	56.2	9.477e-07
+for_alloc_allocatable_handle	baruch_bench	96	32	0	0	32	18	0	0	56.2	0
+mmap	libc.so.6	78	21	0	0	12	4	0	0	33.3	0
+alloc_perturb	libc.so.6	72	36	0	0	18	0	0	0	0	0
+baruch_document_MP_destroy_tree_	baruch_bench	72	32	22	21	19	16	68.8	20.2	84.2	3.475e-06
+__set_vma_name	libc.so.6	63	42	3	0	6	0	7.14	0	0	4.739e-07
+baruch_status_MP_status_ok_	baruch_bench	63	30	2	4	8	3	6.67	4.3	37.5	3.159e-07
+other (13 functions)	-	544	217	24	29	84	16	11.1	3.81	19	3.791e-06

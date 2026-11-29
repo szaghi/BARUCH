@@ -1,0 +1,51 @@
+# mode: profile-intel (ifx (IFX) 2026.2.0 20261001)
+# corpus: docs+table+strikethrough+tasklist+autolink+alert+footnote+container+math+frontmatter+anchor+attrs+import+toc+fence_title+underline, 6330965 bytes, sha256 5d648f0c4f0aa7dc
+# stage: parse (inside baruch_options_MP_parse_)
+# extensions: table strikethrough tasklist autolink alert footnote container math frontmatter anchor attrs import toc fence_title underline
+# runtime: /opt/intel/oneapi/compiler/2026.2/lib/libimf.so
+# profiler: valgrind-3.22.0
+# driver: stage parse bytes 6330965 repeat 1 best  1.94228E+01 total  1.94228E+01 lines 111958 nodes 373725 texts 149230 text 3857970 output 0
+# tool: callgrind, event Ir, top 40 functions by exclusive Ir
+# total: 5029931961 Ir collected, 794.5 per input byte (6330965 bytes)
+function	object	exclusive	inclusive	calls	exclusive/byte	inclusive/byte	calls/byte
+baruch_document_MP_node_ok_	baruch_bench	400662466	761661658	10955525	63.29	120.3	1.73
+__memcpy_avx_unaligned_erms	libc.so.6	285232207	285232207	3009788	45.05	45.05	0.4754
+for_allocate_handle	baruch_bench	250724403	556566352	3633687	39.6	87.91	0.574
+baruch_document_MP_node_kind_	baruch_bench	250130323	621945668	6760279	39.51	98.24	1.068
+baruch_status_MP_status_ok_	baruch_bench	232880579	365154539	11185799	36.78	57.68	1.767
+baruch_blocks_MP_try_extension_starts_	baruch_bench	205475751	1074626352	201464	32.46	169.7	0.03182
+_int_free	libc.so.6	196214941	196399378	3633699	30.99	31.02	0.574
+malloc	libc.so.6	163516021	164128156	3633687	25.83	25.92	0.574
+for_deallocate_handle	baruch_bench	138080106	508894526	3633687	21.81	80.38	0.574
+for_index	baruch_bench	127527223	127527223	854963	20.14	20.14	0.135
+free	libc.so.6	112644307	309041741	3633687	17.79	48.81	0.574
+_mm_malloc	baruch_bench	101743236	265871392	3633687	16.07	42	0.574
+unset_signal_ops	baruch_bench	79941114	79941114	7267374	12.63	12.63	1.148
+for_cpstr_eq	baruch_bench	75467863	75467863	2580128	11.92	11.92	0.4075
+baruch_ext_autolink_MP_in_link_	baruch_bench	74044117	287021207	299211	11.7	45.34	0.04726
+for_cpystr	baruch_bench	70431696	355586147	3220896	11.12	56.17	0.5088
+baruch_document_MP_clear_node_	baruch_bench	67273468	67273468	628724	10.63	10.63	0.09931
+baruch_document_MP_compact_	baruch_bench	64842859	120906373	2	10.24	19.1	3.159e-07
+baruch_document_MP_is_node_	baruch_bench	62465897	62465897	4805069	9.867	9.867	0.759
+baruch_ext_attrs_MP_attrs_post_process_	baruch_bench	61956179	317348108	1	9.786	50.13	1.58e-07
+baruch_extension_MP_block_start_	baruch_bench	53227320	58550052	887122	8.407	9.248	0.1401
+baruch_inlines_MP_parse_inline_	baruch_bench	47657962	446091951	290157	7.528	70.46	0.04583
+for_dealloc_allocatable_handle	baruch_bench	46226600	369979438	2311330	7.302	58.44	0.3651
+baruch_document_MP_kind_ok_	baruch_bench	45635766	79380487	437521	7.208	12.54	0.06911
+baruch_ext_autolink_MP_split_text_	baruch_bench	44235214	513757621	283304	6.987	81.15	0.04475
+baruch_ext_table_MP_parse_row_	baruch_bench	43813357	103257498	50314	6.92	16.31	0.007947
+baruch_ext_footnote_MP_document_order_	baruch_bench	41937835	192597385	1	6.624	30.42	1.58e-07
+baruch_ext_fence_title_MP_titled_	baruch_bench	41703697	189847569	373724	6.587	29.99	0.05903
+baruch_ext_autolink_MP_autolink_post_process_	baruch_bench	41417973	922518271	1	6.542	145.7	1.58e-07
+for_concat	baruch_bench	41226033	62586109	203456	6.512	9.886	0.03214
+baruch_document_MP_literal_	baruch_bench	40985340	326934684	372594	6.474	51.64	0.05885
+for_cpstr_le	baruch_bench	37324537	37324537	713287	5.896	5.896	0.1127
+for_cpstr_ge	baruch_bench	36977686	36977686	713287	5.841	5.841	0.1127
+baruch_document_MP_get_string_	baruch_bench	35112930	137322676	532030	5.546	21.69	0.08404
+baruch_document_MP_move_nodes_	baruch_bench	34896411	34896411	2	5.512	5.512	3.159e-07
+baruch_document_MP_next_sibling_	baruch_bench	34488403	85754948	932119	5.448	13.55	0.1472
+baruch_inlines_MP_add_node_	baruch_bench	34187608	99507533	261755	5.4	15.72	0.04135
+baruch_blocks_MP_incorporate_line_	baruch_bench	33973721	1737020381	111958	5.366	274.4	0.01768
+baruch_inlines_MP_map_lines_	baruch_bench	32373818	85684406	76641	5.114	13.53	0.01211
+baruch_ext_underline_MP_underline_post_process_	baruch_bench	29298167	105110764	1	4.628	16.6	1.58e-07
+other (346 functions)	-	1211976827	-	33011074	191.4	-	5.214

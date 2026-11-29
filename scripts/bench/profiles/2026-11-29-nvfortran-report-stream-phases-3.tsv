@@ -1,0 +1,37 @@
+# mode: profile-nvf (nvfortran 26.9-0 64-bit target on x86-64 Linux -tp alderlake )
+# corpus: report, 9489959 bytes, sha256 01cc0d05d36e9ced
+# stage: stream (inside baruch_bench_report_write_report_)
+# extensions: none
+# runtime: /opt/nvidia/hpc_sdk/Linux_x86_64/26.9/compilers/lib/libnvf.so
+# profiler: valgrind-3.22.0
+# driver: stage stream bytes 9489959 repeat 1 best  6.33545E+01 total  6.33545E+01
+# tool: phases (callgrind --separate-callers=40), event Ir; the instructions of a function go to the innermost phase root on its chain of callers
+# total: 9869914354 Ir collected, 1040 per input byte (9489959 bytes); 9862707146 in the phases (99.93 %), 7207208 in no phase, 0 on truncated chains
+kind	name	Ir	share %	Ir/byte	calls	calls/byte	definition
+phase	heading	103296780	1.047	10.88	-	-	(baruch_stream_heading_)
+phase	paragraph	1790531672	18.14	188.7	-	-	(baruch_stream_paragraph_)
+phase	list	436233774	4.42	45.97	-	-	(baruch_stream_begin_list_|baruch_stream_end_list_|baruch_stream_begin_item_|baruch_stream_end_item_|baruch_stream_item_)
+phase	code_block	501992811	5.086	52.9	-	-	(baruch_stream_code_block_)
+phase	table	6044047469	61.24	636.9	-	-	(baruch_stream_begin_table_|baruch_stream_table_row_|baruch_stream_end_table_)
+phase	flush	986114314	9.991	103.9	-	-	(baruch_stream_output_)
+phase	session	490326	0.004968	0.05167	-	-	(baruch_stream_open_file_|baruch_stream_open_unit_|baruch_stream_start_|baruch_stream_finish_)
+phase	rest	7207208	0.07302	0.7595	-	-	no phase root on the chain
+phase	truncated	0	0	0	-	-	chains cut at 40 frames with no root
+group	escaping	1333000026	13.51	140.5	-	-	^((baruch_stream_text_escaped_|baruch_stream_backslashes_|baruch_stream_delimited_|baruch_stream_ends_protected_|baruch_stream_one_line_|baruch_stream_is_raw_)|(baruch_writer_[a-z0-9_]+_)|(baruch_writer_inline_content_[a-z_]+)) 
+group	lines	231662832	2.347	24.41	-	-	^(baruch_stream_emit_|baruch_stream_emit_lines_|baruch_stream_prefixes_|baruch_stream_rstrip_|baruch_stream_separate_|baruch_stream_separation_|baruch_stream_row_line_) 
+group	buffer	10982688	0.1113	1.157	-	-	^(baruch_stream_put_) 
+group	validation	36167176	0.3664	3.811	-	-	^((baruch_document_node_ok_|baruch_document_kind_ok_|baruch_document_link_ok_|baruch_document_line_ok_|baruch_document_sibling_ok_|baruch_document_slot_ok_)|(baruch_status_status_ok_)) 
+group	accessors	1444400	0.01463	0.1522	-	-	^(baruch_document_is_node_|baruch_document_node_kind_|baruch_document_parent_|baruch_document_first_child_|baruch_document_last_child_|baruch_document_next_sibling_|baruch_document_prev_sibling_|baruch_document_children_number_|baruch_document_span_first_|baruch_document_span_last_|baruch_document_int_slot_|baruch_document_string_slot_|baruch_document_heading_level_|baruch_document_list_type_|baruch_document_list_start_|baruch_document_list_tight_|baruch_document_literal_|baruch_document_info_|baruch_document_destination_|baruch_document_title_|baruch_document_label_|baruch_document_attribute_|baruch_document_has_attribute_|baruch_document_attributes_number_|baruch_document_attribute_name_|baruch_document_attribute_value_|baruch_document_get_string_|baruch_document_string_equals_|baruch_document_line_|baruch_document_line_first_|baruch_document_line_last_|baruch_document_nth_attribute_) 
+group	runtime	5339338370	54.1	562.6	-	-	\[lib(nvf|nvc|nvomp|nvhpcatm|nvcpumath)\.so
+group	libc	2522546653	25.56	265.8	-	-	\[(libc\.so|libm\.so|ld-linux)
+group	allocator	3966091931	40.18	417.9	-	-	^(malloc|free|realloc|calloc|cfree|_int_malloc|_int_free|_int_realloc|malloc_consolidate|unlink_chunk\S*|tcache\S*|sysmalloc|_mid_memalign|__libc_(malloc|free|realloc|calloc)|pgf90_alloc([0-9]\S*)?|pgf90_dealloc\S*|pgf90_auto_alloc\S*|pgf90_auto_dealloc\S*|__fort_\S*malloc\S*|__fort_\S*free\S*|for_allocate\S*|for_deallocate\S*|for_alloc\S*|for_dealloc\S*|_mm_malloc|_mm_free) 
+group	copies	961874859	9.746	101.4	-	-	^(__mem(cpy|move|set)\S*|mem(cpy|move|set)|__c_mcopy\S*|__c_mset\S*|__intel_\S*mem(cpy|move|set)\S*|_intel_fast_mem\S*) 
+count	heading	-	-	-	4602	0.0004849	(baruch_bench_report_write_report_)>(baruch_stream_heading_)
+count	paragraph	-	-	-	27600	0.002908	(baruch_bench_report_write_report_)>(baruch_stream_paragraph_)
+count	begin_list	-	-	-	23000	0.002424	(baruch_bench_report_write_report_)>(baruch_stream_begin_list_)
+count	begin_item	-	-	-	18400	0.001939	(baruch_bench_report_write_report_)>(baruch_stream_begin_item_)
+count	item	-	-	-	36800	0.003878	(baruch_bench_report_write_report_)>(baruch_stream_item_)
+count	code_block	-	-	-	4600	0.0004847	(baruch_bench_report_write_report_)>(baruch_stream_code_block_)
+count	table_row	-	-	-	100000	0.01054	(baruch_bench_report_write_report_)>(baruch_stream_table_row_)
+count	flushes	-	-	-	228803	0.02411	\S+>(baruch_stream_output_)
+count	buffer_allocations	-	-	-	0	0	(baruch_stream_put_)>(pgf90_alloc([0-9]\S*)?|pgf90_auto_alloc\S*|malloc|realloc)

@@ -1,0 +1,27 @@
+# mode: profile-gnu (GNU Fortran (GCC) 16.2.0)
+# corpus: docs, 6330965 bytes, sha256 5d648f0c4f0aa7dc
+# stage: render (inside __baruch_options_MOD_render_html_character)
+# extensions: none
+# runtime: /opt/gcc/bin/16.2.0/lib64/libgfortran.so.5
+# profiler: valgrind-3.22.0
+# driver: stage render bytes 6330965 repeat 2 best  5.41704E-01 total  1.09779E+00 lines 111958 nodes 313202 texts 150427 text 4346165 output 7468929
+# tool: dhat, one repetition of the stage: this run minus profile-gnu-docs-render.dhat-1.out; the top 40 allocation sites by bytes allocated and the top 40 by blocks, by bytes
+# total: 20323972 bytes allocated in 52525 blocks, 0.008297 blocks and 3.21 bytes per input byte (6330965 bytes); 50849 blocks at short-lived sites (mean lifetime under 500 instructions); 29972819 bytes read and 15130784 written in heap blocks
+site	blocks	bytes	mean size	mean lifetime	short-lived blocks	blocks/byte	bytes/byte
+__baruch_html_MOD_render_html_document (baruch_html.F90:76)	1	12661974	1.266e+07	2.706e+08	0	1.58e-07	2
+__baruch_html_MOD_render_html_document (baruch_html.F90:93)	1	7468929	7.469e+06	3.035e+06	0	1.58e-07	1.18
+__baruch_html_MOD_render_core (baruch_html.F90:266)	20361	101805	5	409.7	20361	0.003216	0.01608
+__baruch_html_MOD_render_core (baruch_html.F90:264)	13574	47509	3.5	385.8	13574	0.002144	0.007504
+__baruch_html_MOD_render_core (baruch_html.F90:513)	13575	13575	1	228.5	13575	0.002144	0.002144
+__baruch_document_MOD_info_trusted (baruch_document.F90:2128)	1668	9779	5.863	287.5	1668	0.0002635	0.001545
+__baruch_html_MOD_code_block (baruch_html.F90:361)	1668	9779	5.863	4391	0	0.0002635	0.001545
+__baruch_document_MOD_get_string (baruch_document.F90:1580)	1621	9732	6.004	260.2	1621	0.000256	0.001537
+__baruch_html_MOD_href_escapes (baruch_html.F90:448)	1	779	779	2.705e+08	0	1.58e-07	0.000123
+__baruch_document_MOD_get_string (baruch_document.F90:1578)	47	47	1	90	47	7.424e-06	7.424e-06
+__baruch_html_MOD_render_core (baruch_html.F90:247)	3	41	13.67	461.3	3	4.739e-07	6.476e-06
+__baruch_html_MOD_text_escapes (baruch_html.F90:430)	1	19	19	2.705e+08	0	1.58e-07	3.001e-06
+__baruch_options_MOD_render_html_character (baruch_options.F90:295)	1	1	1	2.706e+08	0	1.58e-07	1.58e-07
+__baruch_options_MOD_render_html_character (baruch_options.F90:298)	1	1	1	2.706e+08	0	1.58e-07	1.58e-07
+__baruch_options_MOD_render_html_character (baruch_options.F90:300)	1	1	1	2.706e+08	0	1.58e-07	1.58e-07
+__baruch_status_MOD_status_ok (baruch_status.F90:40)	1	1	1	275	0	1.58e-07	1.58e-07
+other (0 sites)	0	0	-	-	0	0	0

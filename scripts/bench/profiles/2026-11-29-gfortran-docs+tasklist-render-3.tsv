@@ -1,0 +1,51 @@
+# mode: profile-gnu (GNU Fortran (GCC) 16.2.0)
+# corpus: docs+tasklist, 6330965 bytes, sha256 5d648f0c4f0aa7dc
+# stage: render (inside __baruch_options_MOD_render_html_character)
+# extensions: tasklist
+# runtime: /opt/gcc/bin/16.2.0/lib64/libgfortran.so.5
+# profiler: valgrind-3.22.0
+# driver: stage render bytes 6330965 repeat 1 best  1.35523E+00 total  1.35523E+00 lines 111958 nodes 313221 texts 150427 text 4346089 output 7469740
+# tool: callgrind, event Ir, top 40 functions by exclusive Ir
+# total: 333016182 Ir collected, 52.6 per input byte (6330965 bytes)
+function	object	exclusive	inclusive	calls	exclusive/byte	inclusive/byte	calls/byte
+__baruch_document_MOD_put_bytes	baruch_bench	68707093	82047748	222377	10.85	12.96	0.03513
+__baruch_html_MOD_render_tree	baruch_bench	39621597	332137756	1	6.258	52.46	1.58e-07
+__baruch_walk_MOD_walk_step	baruch_bench	30007302	55371611	374006	4.74	8.746	0.05908
+_int_free	libc.so.6	23002366	23002467	425961	3.633	3.633	0.06728
+__baruch_html_MOD_render_core	baruch_bench	18402244	138502200	373382	2.907	21.88	0.05898
+malloc	libc.so.6	17889844	17901154	425945	2.826	2.828	0.06728
+__baruch_ext_tasklist_MOD_task_write_html	baruch_bench	17178072	63489553	373420	2.713	10.03	0.05898
+__baruch_document_MOD_node_kind	baruch_bench	15310220	30620440	373420	2.418	4.837	0.05898
+__baruch_document_MOD_node_ok	baruch_bench	13443804	15310999	373439	2.123	2.418	0.05899
+free	libc.so.6	13204238	36205625	425943	2.086	5.719	0.06728
+go_to.1	baruch_bench	12790170	16622073	370345	2.02	2.626	0.0585
+__baruch_html_MOD_put	baruch_bench	11847617	16131370	282092	1.871	2.548	0.04456
+__memcpy_avx_unaligned_erms	libc.so.6	10017210	10017210	604416	1.582	1.582	0.09547
+__baruch_document_MOD_put_run	baruch_bench	9633582	13052877	229371	1.522	2.062	0.03623
+__baruch_document_MOD_put_string_trusted	baruch_bench	8005572	90053320	222377	1.265	14.22	0.03513
+__baruch_document_MOD_node_kind_trusted	baruch_bench	6848892	6848892	760988	1.082	1.082	0.1202
+__baruch_document_MOD_is_node	baruch_bench	4862078	4862078	374006	0.768	0.768	0.05908
+__baruch_document_MOD_next_sibling_trusted	baruch_bench	2818980	2818980	313220	0.4453	0.4453	0.04947
+__baruch_document_MOD_root	baruch_bench	2244042	2244042	374007	0.3545	0.3545	0.05908
+__baruch_status_MOD_status_ok	baruch_bench	1867217	1867259	373440	0.2949	0.2949	0.05899
+__baruch_document_MOD_parent_trusted	baruch_bench	1323180	1323180	147020	0.209	0.209	0.02322
+_gfortran_concat_string	libgfortran.so.5.0.0	895700	2163553	34450	0.1415	0.3417	0.005442
+__baruch_document_MOD_first_child_trusted	baruch_bench	547056	547056	60784	0.08641	0.08641	0.009601
+__baruch_kinds_nodes_MOD_is_core_block_kind	baruch_bench	498000	498000	83000	0.07866	0.07866	0.01311
+_gfortran_string_scan	libgfortran.so.5.0.0	373714	373714	1621	0.05903	0.05903	0.000256
+__baruch_html_MOD_cr	baruch_bench	315098	315098	34694	0.04977	0.04977	0.00548
+__baruch_document_MOD_list_tight_trusted	baruch_bench	282676	282676	16628	0.04465	0.04465	0.002626
+__baruch_document_MOD_heading_level_trusted	baruch_bench	203610	203610	13574	0.03216	0.03216	0.002144
+__baruch_html_MOD_code_block	baruch_bench	182341	5862954	1668	0.0288	0.9261	0.0002635
+__baruch_html_MOD_put_escaped	baruch_bench	140720	233229	1621	0.02223	0.03684	0.000256
+0x00000000048668d0	???	137800	1267853	68900	0.02177	0.2003	0.01088
+__baruch_document_MOD_string_length_trusted	baruch_bench	129578	129578	8638	0.02047	0.02047	0.001364
+__baruch_document_MOD_info_trusted	baruch_bench	99798	520781	1668	0.01576	0.08226	0.0002635
+__baruch_document_MOD_get_string	baruch_bench	90283	184743	1668	0.01426	0.02918	0.0002635
+__baruch_document_MOD_list_type_trusted	baruch_bench	63660	63660	4244	0.01006	0.01006	0.0006704
+__baruch_html_MOD_href_escapes	baruch_bench	10228	43113	1	0.001616	0.00681	1.58e-07
+malloc_consolidate	libc.so.6	5549	7133	2	0.0008765	0.001127	3.159e-07
+_int_malloc	libc.so.6	5153	12698	21	0.0008139	0.002006	3.317e-06
+__baruch_document_MOD_list_start_trusted	baruch_bench	2130	2130	142	0.0003364	0.0003364	2.243e-05
+unlink_chunk.isra.0	libc.so.6	1605	1605	74	0.0002535	0.0002535	1.169e-05
+other (24 functions)	-	6163	-	159	0.0009735	-	2.511e-05

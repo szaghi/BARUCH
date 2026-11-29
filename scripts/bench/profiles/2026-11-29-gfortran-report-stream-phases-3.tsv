@@ -1,0 +1,37 @@
+# mode: profile-gnu (GNU Fortran (GCC) 16.2.0)
+# corpus: report, 9489959 bytes, sha256 01cc0d05d36e9ced
+# stage: stream (inside __baruch_bench_report_MOD_write_report)
+# extensions: none
+# runtime: /opt/gcc/bin/16.2.0/lib64/libgfortran.so.5
+# profiler: valgrind-3.22.0
+# driver: stage stream bytes 9489959 repeat 1 best  2.84099E+01 total  2.84099E+01
+# tool: phases (callgrind --separate-callers=40), event Ir; the instructions of a function go to the innermost phase root on its chain of callers
+# total: 4374627507 Ir collected, 461 per input byte (9489959 bytes); 4343877107 in the phases (99.3 %), 30750400 in no phase, 0 on truncated chains
+kind	name	Ir	share %	Ir/byte	calls	calls/byte	definition
+phase	heading	46007537	1.052	4.848	-	-	((__baruch_stream_MOD_heading)(\.\w+)*)
+phase	paragraph	801637948	18.32	84.47	-	-	((__baruch_stream_MOD_paragraph)(\.\w+)*)
+phase	list	478736916	10.94	50.45	-	-	((__baruch_stream_MOD_begin_list|__baruch_stream_MOD_end_list|__baruch_stream_MOD_begin_item|__baruch_stream_MOD_end_item|__baruch_stream_MOD_item)(\.\w+)*)
+phase	code_block	198622807	4.54	20.93	-	-	((__baruch_stream_MOD_code_block)(\.\w+)*)
+phase	table	2600585884	59.45	274	-	-	((__baruch_stream_MOD_begin_table|__baruch_stream_MOD_table_row|__baruch_stream_MOD_end_table)(\.\w+)*)
+phase	flush	218274560	4.99	23	-	-	((__baruch_stream_MOD_output)(\.\w+)*)
+phase	session	11455	0.0002619	0.001207	-	-	((__baruch_stream_MOD_open_file|__baruch_stream_MOD_open_unit|__baruch_stream_MOD_start|__baruch_stream_MOD_finish)(\.\w+)*)
+phase	rest	30750400	0.7029	3.24	-	-	no phase root on the chain
+phase	truncated	0	0	0	-	-	chains cut at 40 frames with no root
+group	escaping	909251159	20.78	95.81	-	-	^(((__baruch_stream_MOD_text_escaped|__baruch_stream_MOD_backslashes|__baruch_stream_MOD_delimited|__baruch_stream_MOD_ends_protected|__baruch_stream_MOD_one_line|__baruch_stream_MOD_is_raw)(\.\w+)*)|((__baruch_writer_MOD_[a-z0-9_]+)(\.\w+)*)|([a-z_]+\.[0-9]+)) 
+group	lines	147315812	3.368	15.52	-	-	^((__baruch_stream_MOD_emit|__baruch_stream_MOD_emit_lines|__baruch_stream_MOD_prefixes|__baruch_stream_MOD_rstrip|__baruch_stream_MOD_separate|__baruch_stream_MOD_separation|__baruch_stream_MOD_row_line)(\.\w+)*) 
+group	buffer	9152240	0.2092	0.9644	-	-	^((__baruch_stream_MOD_put)(\.\w+)*) 
+group	validation	13267798	0.3033	1.398	-	-	^(((__baruch_document_MOD_node_ok|__baruch_document_MOD_kind_ok|__baruch_document_MOD_link_ok|__baruch_document_MOD_line_ok|__baruch_document_MOD_sibling_ok|__baruch_document_MOD_slot_ok)(\.\w+)*)|((__baruch_status_MOD_status_ok)(\.\w+)*)) 
+group	accessors	878600	0.02008	0.09258	-	-	^((__baruch_document_MOD_is_node|__baruch_document_MOD_node_kind|__baruch_document_MOD_parent|__baruch_document_MOD_first_child|__baruch_document_MOD_last_child|__baruch_document_MOD_next_sibling|__baruch_document_MOD_prev_sibling|__baruch_document_MOD_children_number|__baruch_document_MOD_span_first|__baruch_document_MOD_span_last|__baruch_document_MOD_int_slot|__baruch_document_MOD_string_slot|__baruch_document_MOD_heading_level|__baruch_document_MOD_list_type|__baruch_document_MOD_list_start|__baruch_document_MOD_list_tight|__baruch_document_MOD_literal|__baruch_document_MOD_info|__baruch_document_MOD_destination|__baruch_document_MOD_title|__baruch_document_MOD_label|__baruch_document_MOD_attribute|__baruch_document_MOD_has_attribute|__baruch_document_MOD_attributes_number|__baruch_document_MOD_attribute_name|__baruch_document_MOD_attribute_value|__baruch_document_MOD_get_string|__baruch_document_MOD_string_equals|__baruch_document_MOD_line|__baruch_document_MOD_line_first|__baruch_document_MOD_line_last|__baruch_document_MOD_nth_attribute)(\.\w+)*) 
+group	runtime	712645002	16.29	75.09	-	-	\[libgfortran
+group	libc	2315168483	52.92	244	-	-	\[(libc\.so|libm\.so|ld-linux)
+group	allocator	1871078469	42.77	197.2	-	-	^(malloc|free|realloc|calloc|cfree|_int_malloc|_int_free|_int_realloc|malloc_consolidate|unlink_chunk\S*|tcache\S*|sysmalloc|_mid_memalign|__libc_(malloc|free|realloc|calloc)|pgf90_alloc([0-9]\S*)?|pgf90_dealloc\S*|pgf90_auto_alloc\S*|pgf90_auto_dealloc\S*|__fort_\S*malloc\S*|__fort_\S*free\S*|for_allocate\S*|for_deallocate\S*|for_alloc\S*|for_dealloc\S*|_mm_malloc|_mm_free) 
+group	copies	356148009	8.141	37.53	-	-	^(__mem(cpy|move|set)\S*|mem(cpy|move|set)|__c_mcopy\S*|__c_mset\S*|__intel_\S*mem(cpy|move|set)\S*|_intel_fast_mem\S*) 
+count	heading	-	-	-	4602	0.0004849	((__baruch_bench_report_MOD_write_report)(\.\w+)*)>((__baruch_stream_MOD_heading)(\.\w+)*)
+count	paragraph	-	-	-	27600	0.002908	((__baruch_bench_report_MOD_write_report)(\.\w+)*)>((__baruch_stream_MOD_paragraph)(\.\w+)*)
+count	begin_list	-	-	-	23000	0.002424	((__baruch_bench_report_MOD_write_report)(\.\w+)*)>((__baruch_stream_MOD_begin_list)(\.\w+)*)
+count	begin_item	-	-	-	18400	0.001939	((__baruch_bench_report_MOD_write_report)(\.\w+)*)>((__baruch_stream_MOD_begin_item)(\.\w+)*)
+count	item	-	-	-	36800	0.003878	((__baruch_bench_report_MOD_write_report)(\.\w+)*)>((__baruch_stream_MOD_item)(\.\w+)*)
+count	code_block	-	-	-	4600	0.0004847	((__baruch_bench_report_MOD_write_report)(\.\w+)*)>((__baruch_stream_MOD_code_block)(\.\w+)*)
+count	table_row	-	-	-	100000	0.01054	((__baruch_bench_report_MOD_write_report)(\.\w+)*)>((__baruch_stream_MOD_table_row)(\.\w+)*)
+count	flushes	-	-	-	173603	0.01829	\S+>((__baruch_stream_MOD_output)(\.\w+)*)
+count	buffer_allocations	-	-	-	0	0	((__baruch_stream_MOD_put)(\.\w+)*)>(malloc|realloc|calloc)

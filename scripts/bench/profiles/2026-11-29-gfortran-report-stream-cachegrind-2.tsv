@@ -1,0 +1,51 @@
+# mode: profile-gnu (GNU Fortran (GCC) 16.2.0)
+# corpus: report, 9489959 bytes, sha256 01cc0d05d36e9ced
+# stage: stream (inside __baruch_bench_report_MOD_write_report)
+# extensions: none
+# runtime: /opt/gcc/bin/16.2.0/lib64/libgfortran.so.5
+# profiler: valgrind-3.22.0
+# driver: stage stream bytes 9489959 repeat 1 best  2.84099E+01 total  2.84099E+01
+# tool: cachegrind (callgrind --cache-sim=yes --branch-sim=yes), top 40 functions by exclusive Ir
+# total: 4374627507 Ir, 1808287993 data references, 547259 D1 misses (0.0303 %), 2142 LL misses (3.46e-05 % of all references), 923866879 branches, 45961088 mispredicted (4.97 %); per input byte (9489959 bytes): 461 Ir, 0.05767 D1 misses, 0.0002257 LL misses, 4.843 mispredicted
+function	object	Ir	data refs	D1 misses	LL misses	branches	mispredicted	D1 miss %	LL miss %	mispredict %	D1 misses/byte
+_int_free	libc.so.6	705388510	283406614	1044	0	118494278	4627778	0.000368	0	3.91	0.00011
+malloc	libc.so.6	503410339	218865258	39583	1	82116797	4883645	0.0181	1.38e-07	5.95	0.004171
+free	libc.so.6	359917876	185685715	12022	0	46476630	465173	0.00647	0	1	0.001267
+_gfortran_string_index	libgfortran.so.5.0.0	355522120	54138791	85267	0	87629751	4496386	0.157	0	5.13	0.008985
+__baruch_writer_MOD_escape_text	baruch_bench	341984385	122856540	1261	0	72874456	6046459	0.00103	0	8.3	0.0001329
+__memset_avx2_unaligned_erms	libc.so.6	187420314	175595602	44904	1047	173190469	438770	0.0256	0.000288	0.253	0.004732
+__memcpy_avx_unaligned_erms	libc.so.6	167918057	54505272	208742	13	45711862	7910312	0.383	5.84e-06	17.3	0.022
+_int_malloc	libc.so.6	141586645	54559871	14207	95	25273062	1352735	0.026	4.84e-05	5.35	0.001497
+__baruch_writer_MOD_last_closers	baruch_bench	105010125	37021172	16	0	24156174	1154825	4.32e-05	0	4.78	1.686e-06
+__baruch_stream_MOD_row_line	baruch_bench	98568391	40222067	1	20	20315451	631756	2.49e-06	1.44e-05	3.11	1.054e-07
+__baruch_writer_MOD_escape_markdown	baruch_bench	96596448	59443968	4	0	12538962	243157	6.73e-06	0	1.94	4.215e-07
+__baruch_stream_MOD_text_escaped	baruch_bench	86666351	29196451	1	0	16047975	604655	3.43e-06	0	3.77	1.054e-07
+realloc	libc.so.6	83035832	25387662	2191	0	16877327	683560	0.00863	0	4.05	0.0002309
+__baruch_writer_MOD_match_brackets	baruch_bench	75447625	20685096	2	0	18913491	1251132	9.67e-06	0	6.62	2.107e-07
+_gfortran_concat_string	libgfortran.so.5.0.0	55309216	18947344	0	0	4261632	118877	0	0	2.79	0
+_int_realloc	libc.so.6	50614445	16439764	3393	0	7268169	898873	0.0206	0	12.4	0.0003575
+_gfortran_string_len_trim	libgfortran.so.5.0.0	45871500	7346393	0	0	13149601	734404	0	0	5.58	0
+__baruch_inlines_scan_MOD_classify	baruch_bench	44513550	22751370	78	0	3956760	590798	0.000343	0	14.9	8.219e-06
+__baruch_writer_MOD_put_raw	baruch_bench	39409260	16378098	0	0	4000782	405703	0	0	10.1	0
+data_transfer_init	libgfortran.so.5.0.0	39366155	17784252	132	2	8489720	497216	0.000742	3.5e-06	5.86	1.391e-05
+__baruch_writer_MOD_put	baruch_bench	38677548	17496986	0	0	6446258	28152	0	0	0.437	0
+__baruch_stream_MOD_emit	baruch_bench	35035900	17717452	76	32	5927284	183215	0.000429	6.07e-05	3.09	8.008e-06
+__baruch_writer_MOD_block_start_escape.part.0	baruch_bench	30651251	10678255	0	0	2785378	39876	0	0	1.43	0
+__baruch_blocks_scan_MOD_scan_list_marker	baruch_bench	29028570	11154969	1	2	4592752	651342	8.96e-06	4.98e-06	14.2	1.054e-07
+__baruch_writer_MOD_reference_ends	baruch_bench	25074322	9311773	3414	0	4155721	644647	0.0367	0	15.5	0.0003597
+__baruch_writer_MOD_last_char	baruch_bench	22122600	12377749	0	0	2472737	296676	0	0	12	0
+malloc_consolidate	libc.so.6	20980743	7925814	15919	0	4465155	375961	0.201	0	8.42	0.001677
+pthread_mutex_trylock@@GLIBC_2.34	libc.so.6	20631570	11152200	2	0	2230440	122074	1.79e-05	0	5.47	2.107e-07
+pthread_rwlock_unlock@@GLIBC_2.34	libc.so.6	18909384	5785788	0	0	2361675	73615	0	0	3.12	0
+get_gfc_unit	libgfortran.so.5.0.0	17574937	7753810	145	0	2414492	387183	0.00187	0	16	1.528e-05
+__baruch_blocks_scan_MOD_scan_atx_start	baruch_bench	16433536	7947462	2	0	1448717	69953	2.52e-05	0	4.83	2.107e-07
+__baruch_writer_MOD_run_flanking	baruch_bench	15618150	6559800	0	0	1049568	34128	0	0	3.25	0
+_gfortran_string_verify	libgfortran.so.5.0.0	14847360	2067706	1	0	3607112	31761	4.84e-05	0	0.881	1.054e-07
+__baruch_stream_MOD_paragraph	baruch_bench	14128940	6618262	50	31	2067708	263274	0.000755	0.000149	12.7	5.269e-06
+__baruch_writer_MOD_bullets_break	baruch_bench	13802490	5981079	0	0	1380249	112013	0	0	8.12	0
+pthread_rwlock_rdlock@@GLIBC_2.34	libc.so.6	12861118	5596935	0	0	2214457	79351	0	0	3.58	0
+__baruch_stream_MOD_output.part.0.constprop.0	baruch_bench	12846630	8506555	0	8	1388826	420868	0	3.75e-05	30.3	0
+pthread_mutex_unlock@@GLIBC_2.2.5	libc.so.6	12825076	5018508	0	0	2230448	146217	0	0	6.56	0
+__baruch_stream_MOD_prefixes	baruch_bench	12460168	7435108	0	7	1662812	168509	0	3.52e-05	10.1	0
+__baruch_blocks_scan_MOD_scan_thematic_break	baruch_bench	12074556	5108466	0	0	1393218	296	0	0	0.0212	0
+other (239 functions)	-	394485514	174876016	114801	884	65828523	3795763	0.0656	0.000155	5.77	0.0121

@@ -1,0 +1,29 @@
+# mode: profile-intel (ifx (IFX) 2026.2.0 20261001)
+# corpus: docs, 6330965 bytes, sha256 5d648f0c4f0aa7dc
+# stage: load (inside baruch_document_MP_load_character_)
+# extensions: none
+# runtime: /opt/intel/oneapi/compiler/2026.2/lib/libimf.so
+# profiler: valgrind-3.22.0
+# driver: stage load bytes 6330965 repeat 1 best  3.59518E+00 total  3.59518E+00 lines 111958
+# tool: callers (callgrind, event Ir): the compiled code's functions, each with the inclusive instructions of the runtime and libc functions it calls (charged); compiled = a source file matching \.[fF](90|95|03|08|18)?$; entries alloc = (for_alloc\S*|for_realloc\S*|_mm_malloc|malloc|realloc), copy = (for_cpystr\S*|_intel_fast_mem(cpy|move)\S*|__intel_\S*mem(cpy|move)\S*|(__)?mem(cpy|move)\S*)
+# total: 1238715809 Ir collected, 195.7 per input byte (6330965 bytes); 1238715809 owned by 17 compiled functions (100 %), 0 not owned
+function	object	exclusive	charged	own	own %	calls	alloc calls	copy calls	own/byte	calls/byte	own/call
+stringifor_string_t_MP_to_valid_utf8_	baruch_bench	360101802	126520196	486621998	39.28	1	2	6318373	76.86	1.58e-07	4.866e+08
+stringifor_utf8_MP_utf8_subpart_len_	baruch_bench	392177665	0	392177665	31.66	12637406	0	0	61.95	1.996	31.03
+stringifor_utf8_MP_utf8_unit_len_	baruch_bench	190022080	0	190022080	15.34	12636746	0	0	30.01	1.996	15.04
+baruch_input_MP_index_lines_	baruch_bench	128970957	1475	128972432	10.41	1	2	0	20.37	1.58e-07	1.29e+08
+baruch_input_MP_sanitize_	baruch_bench	358	39381894	39382252	3.179	1	5	3	6.221	1.58e-07	3.938e+07
+baruch_document_MP_set_source_	baruch_bench	131	697413	697544	0.05631	1	1	1	0.1102	1.58e-07	6.975e+05
+stringifor_string_t_MP_string_assign_string_	baruch_bench	60	697128	697188	0.05628	1	1	1	0.1101	1.58e-07	6.972e+05
+stringifor_utf8_MP_ascii_run_	baruch_bench	102671	0	102671	0.008289	638	0	0	0.01622	0.0001008	160.9
+stringifor_utf8_MP_utf8_first_error_	baruch_bench	29975	0	29975	0.00242	1	0	0	0.004735	1.58e-07	2.998e+04
+baruch_document_MP_allocate_pools_	baruch_bench	789	8710	9499	0.0007668	1	19	0	0.0015	1.58e-07	9499
+stringifor_encodings_MP_bom_kind_	baruch_bench	165	1028	1193	9.631e-05	1	0	0	0.0001884	1.58e-07	1193
+baruch_status_MP_status_ok_	baruch_bench	63	491	554	4.472e-05	2	1	0	8.751e-05	3.159e-07	277
+stringifor_encodings_MP_bom_encoding_	baruch_bench	45	301	346	2.793e-05	1	1	0	5.465e-05	1.58e-07	346
+baruch_document_MP_load_character_	baruch_bench	50	140	190	1.534e-05	1	0	0	3.001e-05	1.58e-07	190
+baruch_document_MP_clear_node_	baruch_bench	107	0	107	8.638e-06	1	0	0	1.69e-05	1.58e-07	107
+baruch_document_MP_destroy_tree_	baruch_bench	72	0	72	5.812e-06	1	0	0	1.137e-05	1.58e-07	72
+baruch_document_MP_initialize_	baruch_bench	43	0	43	3.471e-06	1	0	0	6.792e-06	1.58e-07	43
+other (0 functions)	-	0	0	0	0	0	0	0	0	0	-
+not owned	-	-	-	0	0	-	-	-	0	-	-

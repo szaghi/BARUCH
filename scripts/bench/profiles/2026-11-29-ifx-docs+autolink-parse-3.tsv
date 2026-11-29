@@ -1,0 +1,51 @@
+# mode: profile-intel (ifx (IFX) 2026.2.0 20261001)
+# corpus: docs+autolink, 6330965 bytes, sha256 5d648f0c4f0aa7dc
+# stage: parse (inside baruch_options_MP_parse_)
+# extensions: autolink
+# runtime: /opt/intel/oneapi/compiler/2026.2/lib/libimf.so
+# profiler: valgrind-3.22.0
+# driver: stage parse bytes 6330965 repeat 1 best  1.07148E+01 total  1.07148E+01 lines 111958 nodes 313404 texts 150528 text 4346165 output 0
+# tool: callgrind, event Ir, top 40 functions by exclusive Ir
+# total: 1901457182 Ir collected, 300.3 per input byte (6330965 bytes)
+function	object	exclusive	inclusive	calls	exclusive/byte	inclusive/byte	calls/byte
+for_index	baruch_bench	129021136	129021136	641529	20.38	20.38	0.1013
+for_allocate_handle	baruch_bench	88961562	198304016	1289298	14.05	31.32	0.2036
+for_cpstr_eq	baruch_bench	80104385	80104385	2740756	12.65	12.65	0.4329
+baruch_document_MP_node_ok_	baruch_bench	78359491	119905202	2176487	12.38	18.94	0.3438
+_int_free	libc.so.6	69590230	69932725	1289310	10.99	11.05	0.2037
+baruch_document_MP_node_kind_	baruch_bench	58108056	144484896	1570488	9.178	22.82	0.2481
+malloc	libc.so.6	58015868	59059832	1289298	9.164	9.329	0.2036
+baruch_ext_autolink_MP_in_link_	baruch_bench	51221487	173987901	300933	8.091	27.48	0.04753
+baruch_inlines_MP_parse_inline_	baruch_bench	50910068	504953859	339077	8.041	79.76	0.05356
+for_deallocate_handle	baruch_bench	48993324	180810419	1289298	7.739	28.56	0.2036
+baruch_inlines_MP_add_node_	baruch_bench	47366106	124024711	282565	7.482	19.59	0.04463
+for_cpystr	baruch_bench	45894386	86132417	2098522	7.249	13.6	0.3315
+baruch_ext_autolink_MP_split_text_	baruch_bench	45795847	535106189	285030	7.234	84.52	0.04502
+baruch_status_MP_status_ok_	baruch_bench	41384591	41558843	2176696	6.537	6.564	0.3438
+__memcpy_avx_unaligned_erms	libc.so.6	40238284	40238284	1961996	6.356	6.356	0.3099
+baruch_document_MP_clear_node_	baruch_bench	40008370	40008370	373910	6.319	6.319	0.05906
+free	libc.so.6	39968248	109899029	1289298	6.313	17.36	0.2036
+baruch_blocks_MP_try_extension_starts_	baruch_bench	39470065	46744981	201743	6.234	7.384	0.03187
+_mm_malloc	baruch_bench	36100344	95160176	1289298	5.702	15.03	0.2036
+baruch_ext_autolink_MP_autolink_post_process_	baruch_bench	32550361	807433467	1	5.141	127.5	1.58e-07
+baruch_blocks_MP_incorporate_line_	baruch_bench	31411524	350890816	111958	4.962	55.42	0.01768
+baruch_document_MP_literal_	baruch_bench	31353300	250798392	285030	4.952	39.61	0.04502
+baruch_document_MP_new_node_trusted_	baruch_bench	31062141	69968257	313759	4.906	11.05	0.04956
+baruch_document_MP_kind_ok_	baruch_bench	29674127	45422891	285333	4.687	7.175	0.04507
+unset_signal_ops	baruch_bench	28364556	28364556	2578596	4.48	4.48	0.4073
+for_dealloc_allocatable_handle	baruch_bench	25752000	206324680	1287600	4.068	32.59	0.2034
+baruch_document_MP_get_string_	baruch_bench	25376277	100264601	384490	4.008	15.84	0.06073
+baruch_document_MP_set_string_trusted_	baruch_bench	23673426	55261005	285222	3.739	8.729	0.04505
+baruch_blocks_MP_add_text_	baruch_bench	23204887	122096831	109544	3.665	19.29	0.0173
+baruch_blocks_MP_try_core_starts_	baruch_bench	22509640	107135908	110226	3.555	16.92	0.01741
+baruch_document_MP_append_child_trusted_	baruch_bench	21426492	21426492	374002	3.384	3.384	0.05908
+baruch_document_MP_put_string_	baruch_bench	20557814	37183414	285525	3.247	5.873	0.0451
+baruch_document_MP_compact_	baruch_bench	18762793	44354915	1	2.964	7.006	1.58e-07
+baruch_blocks_state_MP_find_nonspace_	baruch_bench	16673996	21510809	337984	2.634	3.398	0.05339
+for_cpstr_ge	baruch_bench	15469850	15469850	298223	2.444	2.444	0.04711
+for_cpstr_le	baruch_bench	15460045	15460045	298223	2.442	2.442	0.04711
+baruch_document_MP_move_nodes_	baruch_bench	14411221	14411221	1	2.276	2.276	1.58e-07
+baruch_inlines_MP_map_lines_	baruch_bench	14194387	57964028	29261	2.242	9.156	0.004622
+baruch_document_MP_literal_trusted_	baruch_bench	13922580	76500776	99447	2.199	12.08	0.01571
+baruch_inlines_MP_handle_backticks_	baruch_bench	13001048	191716980	59159	2.054	30.28	0.009344
+other (221 functions)	-	343132869	-	13497735	54.2	-	2.132

@@ -1,0 +1,48 @@
+# mode: profile-nvf (nvfortran 26.9-0 64-bit target on x86-64 Linux -tp alderlake )
+# corpus: docs, 6330965 bytes, sha256 5d648f0c4f0aa7dc
+# stage: render (inside baruch_options_render_html_character_)
+# extensions: none
+# runtime: /opt/nvidia/hpc_sdk/Linux_x86_64/26.9/compilers/lib/libnvf.so
+# profiler: valgrind-3.22.0
+# driver: stage render bytes 6330965 repeat 1 best  1.48006E+00 total  1.48006E+00 lines 111958 nodes 313202 texts 150427 text 4346165 output 7468929
+# tool: callers (callgrind, event Ir): the compiled code's functions, each with the inclusive instructions of the runtime and libc functions it calls (charged); compiled = a source file matching \.[fF](90|95|03|08|18)?$; entries alloc = (pgf90_alloc([0-9]\S*)?|pgf90_auto_alloc\S*|malloc|realloc), copy = (pgf90_str_copy\S*|__c_mcopy\S*|(__)?mem(cpy|move)\S*)
+# total: 375101536 Ir collected, 59.25 per input byte (6330965 bytes); 375101536 owned by 36 compiled functions (100 %), 0 not owned
+function	object	exclusive	charged	own	own %	calls	alloc calls	copy calls	own/byte	calls/byte	own/call
+baruch_document_put_run_	baruch_bench	14167692	67382335	81550027	21.74	248556	0	248556	12.88	0.03926	328.1
+baruch_html_put_	baruch_bench	12985432	60724992	73710424	19.65	282292	0	282292	11.64	0.04459	261.1
+baruch_document_put_bytes_	baruch_bench	68331785	0	68331785	18.22	222377	0	0	10.79	0.03513	307.3
+baruch_walk_walk_step_	baruch_bench	30623216	1121904	31745120	8.463	373968	0	0	5.014	0.05907	84.89
+baruch_html_render_core_	baruch_bench	18134974	12034660	30169634	8.043	373382	0	13575	4.765	0.05898	80.8
+baruch_walk_walk_step_go_to	baruch_bench	16664670	1110978	17775648	4.739	370326	0	0	2.808	0.05849	48
+baruch_html_render_tree_	baruch_bench	16078299	5	16078304	4.286	1	0	0	2.54	1.58e-07	1.608e+07
+baruch_document_node_kind_trusted_	baruch_bench	11161150	0	11161150	2.976	797225	0	0	1.763	0.1259	14
+baruch_document_put_string_trusted_	baruch_bench	8005572	0	8005572	2.134	222377	0	0	1.265	0.03513	36
+baruch_html_istr_	baruch_bench	1194600	5430000	6624600	1.766	13575	13575	13575	1.046	0.002144	488
+baruch_document_is_node_	baruch_bench	5983488	0	5983488	1.595	373968	0	0	0.9451	0.05907	16
+baruch_document_next_sibling_trusted_	baruch_bench	4384814	0	4384814	1.169	313201	0	0	0.6926	0.04947	14
+baruch_walk_default_class_	baruch_bench	3938227	0	3938227	1.05	370326	0	0	0.6221	0.05849	10.63
+baruch_document_root_	baruch_bench	2991752	0	2991752	0.7976	373969	0	0	0.4726	0.05907	8
+baruch_document_parent_trusted_	baruch_bench	2687552	0	2687552	0.7165	191968	0	0	0.4245	0.03032	14
+baruch_html_code_block_	baruch_bench	260513	1709163	1969676	0.5251	1668	1668	1668	0.3111	0.0002635	1181
+baruch_html_in_tight_list_	baruch_bench	1453384	0	1453384	0.3875	44948	0	0	0.2296	0.0071	32.33
+baruch_html_render_html_document_	baruch_bench	635	1172611	1173246	0.3128	1	4	6	0.1853	1.58e-07	1.173e+06
+baruch_document_info_trusted_	baruch_bench	155124	981769	1136893	0.3031	1668	1668	1668	0.1796	0.0002635	681.6
+baruch_document_get_string_	baruch_bench	155194	723910	879104	0.2344	1668	1668	1621	0.1389	0.0002635	527
+baruch_document_first_child_trusted_	baruch_bench	850710	0	850710	0.2268	60765	0	0	0.1344	0.009598	14
+baruch_kinds_nodes_is_core_block_kind_	baruch_bench	746829	0	746829	0.1991	82981	0	0	0.118	0.01311	9
+baruch_html_cr_	baruch_bench	401574	0	401574	0.1071	36362	0	0	0.06343	0.005744	11.04
+baruch_document_list_tight_trusted_	baruch_bench	399072	0	399072	0.1064	16628	0	0	0.06303	0.002626	24
+baruch_document_heading_level_trusted_	baruch_bench	285054	0	285054	0.07599	13574	0	0	0.04503	0.002144	21
+baruch_document_string_length_trusted_	baruch_bench	164138	0	164138	0.04376	8638	0	0	0.02593	0.001364	19
+baruch_html_heading_level_	baruch_bench	149314	0	149314	0.03981	13574	0	0	0.02358	0.002144	11
+baruch_html_put_escaped_	baruch_bench	124992	0	124992	0.03332	1621	0	0	0.01974	0.000256	77.11
+baruch_html_href_escapes_	baruch_bench	13200	103368	116568	0.03108	1	1	257	0.01841	1.58e-07	1.166e+05
+baruch_document_list_type_trusted_	baruch_bench	89124	0	89124	0.02376	4244	0	0	0.01408	0.0006704	21
+baruch_html_put_plain_text_	baruch_bench	16945	0	16945	0.004517	585	0	0	0.002677	9.24e-05	28.97
+baruch_document_list_start_trusted_	baruch_bench	2982	0	2982	0.000795	142	0	0	0.000471	2.243e-05	21
+baruch_options_render_html_character_	baruch_bench	267	2713	2980	0.0007945	1	2	0	0.0004707	1.58e-07	2980
+baruch_html_text_escapes_	baruch_bench	59	476	535	0.0001426	1	1	1	8.451e-05	1.58e-07	535
+baruch_status_status_ok_	baruch_bench	64	231	295	7.865e-05	1	1	0	4.66e-05	1.58e-07	295
+baruch_document_source_length_	baruch_bench	19	5	24	6.398e-06	1	0	0	3.791e-06	1.58e-07	24
+other (0 functions)	-	0	0	0	0	0	0	0	0	0	-
+not owned	-	-	-	0	0	-	-	-	0	-	-

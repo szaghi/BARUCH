@@ -1,0 +1,51 @@
+# mode: profile-intel (ifx (IFX) 2026.2.0 20261001)
+# corpus: spec, 205025 bytes, sha256 257c41ad946f7a14
+# stage: parse (inside baruch_options_MP_parse_)
+# extensions: none
+# runtime: /opt/intel/oneapi/compiler/2026.2/lib/libimf.so
+# profiler: valgrind-3.22.0
+# driver: stage parse bytes 205025 repeat 1 best  2.01543E-01 total  2.01543E-01 lines 9756 nodes 6465 texts 2831 text 96851 output 0
+# tool: callgrind, event Ir, top 40 functions by exclusive Ir
+# total: 32963789 Ir collected, 160.8 per input byte (205025 bytes)
+function	object	exclusive	inclusive	calls	exclusive/byte	inclusive/byte	calls/byte
+baruch_blocks_MP_incorporate_line_	baruch_bench	2201369	17926228	9756	10.74	87.43	0.04758
+baruch_blocks_MP_add_text_	baruch_bench	1821091	6323580	9051	8.882	30.84	0.04415
+__memcpy_avx_unaligned_erms	libc.so.6	1503593	1503593	33994	7.334	7.334	0.1658
+for_cpstr_eq	baruch_bench	1491245	1491245	51422	7.273	7.273	0.2508
+baruch_blocks_state_MP_find_nonspace_	baruch_bench	1109718	1438564	22197	5.413	7.017	0.1083
+baruch_inlines_MP_parse_inline_	baruch_bench	1014257	7096113	5975	4.947	34.61	0.02914
+baruch_blocks_MP_try_core_starts_	baruch_bench	976963	3107861	4993	4.765	15.16	0.02435
+baruch_blocks_MP_continue_core_	baruch_bench	950617	3761582	8153	4.637	18.35	0.03977
+for_allocate_handle	baruch_bench	904797	2039620	13113	4.413	9.948	0.06396
+baruch_document_MP_clear_node_	baruch_bench	865202	865202	8086	4.22	4.22	0.03944
+for_cpystr	baruch_bench	848368	2351961	39019	4.138	11.47	0.1903
+baruch_inlines_MP_add_node_	baruch_bench	808806	2212365	5376	3.945	10.79	0.02622
+baruch_blocks_MP_try_extension_starts_	baruch_bench	801944	801944	9113	3.911	3.911	0.04445
+for_index	baruch_bench	763017	763017	3773	3.722	3.722	0.0184
+baruch_blocks_MP_lines_text_	baruch_bench	744561	1502336	1490	3.632	7.328	0.007267
+_int_free	libc.so.6	708178	711960	13111	3.454	3.473	0.06395
+baruch_blocks_state_MP_set_flag_	baruch_bench	682297	690511	19183	3.328	3.368	0.09356
+baruch_document_MP_new_node_trusted_	baruch_bench	639936	1441472	6464	3.121	7.031	0.03153
+malloc	libc.so.6	590352	623416	13113	2.879	3.041	0.06396
+baruch_document_MP_set_string_trusted_	baruch_bench	556764	1278274	6708	2.716	6.235	0.03272
+baruch_blocks_state_MP_char_at_	baruch_bench	523159	523159	39206	2.552	2.552	0.1912
+baruch_document_MP_node_kind_trusted_	baruch_bench	504270	504270	50427	2.46	2.46	0.246
+for_deallocate_handle	baruch_bench	498294	1839760	13113	2.43	8.973	0.06396
+baruch_document_MP_put_string_	baruch_bench	482976	721510	6708	2.356	3.519	0.03272
+baruch_document_MP_append_child_trusted_	baruch_bench	463452	463452	8106	2.26	2.26	0.03954
+baruch_blocks_state_MP_start_line_	baruch_bench	441900	521564	9756	2.155	2.544	0.04758
+baruch_document_MP_compact_	baruch_bench	407799	1040471	1	1.989	5.075	4.877e-06
+free	libc.so.6	406513	1118545	13113	1.983	5.456	0.06396
+baruch_document_MP_literal_trusted_	baruch_bench	381220	2038061	2723	1.859	9.941	0.01328
+baruch_blocks_state_MP_advance_bytes_	baruch_bench	378231	378231	3006	1.845	1.845	0.01466
+_mm_malloc	baruch_bench	367164	990580	13113	1.791	4.832	0.06396
+baruch_inlines_MP_map_lines_	baruch_bench	354118	1215862	814	1.727	5.93	0.00397
+baruch_inlines_MP_merge_texts_	baruch_bench	317710	2228992	814	1.55	10.87	0.00397
+baruch_document_MP_move_nodes_	baruch_bench	297413	297413	1	1.451	1.451	4.877e-06
+baruch_document_MP_line_first_trusted_	baruch_bench	295092	295092	21078	1.439	1.439	0.1028
+unset_signal_ops	baruch_bench	288486	288486	26226	1.407	1.407	0.1279
+for_dealloc_allocatable_handle	baruch_bench	262160	2101220	13108	1.279	10.25	0.06393
+baruch_blocks_state_MP_add_line_	baruch_bench	242410	242410	6926	1.182	1.182	0.03378
+baruch_blocks_scan_MP_scan_list_marker_	baruch_bench	220204	632070	4233	1.074	3.083	0.02065
+baruch_inlines_MP_parse_block_	baruch_bench	215378	12472280	814	1.05	60.83	0.00397
+other (133 functions)	-	5632765	-	198470	27.47	-	0.968

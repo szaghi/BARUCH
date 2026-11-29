@@ -1,0 +1,51 @@
+# mode: profile-intel (ifx (IFX) 2026.2.0 20261001)
+# corpus: docs+alert, 6330965 bytes, sha256 5d648f0c4f0aa7dc
+# stage: parse (inside baruch_options_MP_parse_)
+# extensions: alert
+# runtime: /opt/intel/oneapi/compiler/2026.2/lib/libimf.so
+# profiler: valgrind-3.22.0
+# driver: stage parse bytes 6330965 repeat 1 best  4.40678E+00 total  4.40678E+00 lines 111958 nodes 313200 texts 150426 text 4346159 output 0
+# tool: callgrind, event Ir, top 40 functions by exclusive Ir
+# total: 1145759650 Ir collected, 181 per input byte (6330965 bytes)
+function	object	exclusive	inclusive	calls	exclusive/byte	inclusive/byte	calls/byte
+for_cpstr_eq	baruch_bench	80067344	80067344	2739478	12.65	12.65	0.4327
+baruch_inlines_MP_parse_inline_	baruch_bench	50910068	504953859	339077	8.041	79.76	0.05356
+for_index	baruch_bench	50530922	50530922	210335	7.982	7.982	0.03322
+baruch_inlines_MP_add_node_	baruch_bench	47366106	124024711	282565	7.482	19.59	0.04463
+baruch_document_MP_clear_node_	baruch_bench	39987184	39987184	373712	6.316	6.316	0.05903
+baruch_blocks_MP_try_extension_starts_	baruch_bench	39470065	46744981	201743	6.234	7.384	0.03187
+baruch_document_MP_compact_	baruch_bench	37048206	87984655	2	5.852	13.9	3.159e-07
+for_cpystr	baruch_bench	32067458	61754140	1467095	5.065	9.754	0.2317
+baruch_blocks_MP_incorporate_line_	baruch_bench	31411524	350890809	111958	4.962	55.42	0.01768
+baruch_document_MP_new_node_trusted_	baruch_bench	31062141	69968257	313759	4.906	11.05	0.04956
+__memcpy_avx_unaligned_erms	libc.so.6	29686693	29686693	1362780	4.689	4.689	0.2153
+for_allocate_handle	baruch_bench	29630394	66743279	429426	4.68	10.54	0.06783
+baruch_document_MP_move_nodes_	baruch_bench	28818465	28818465	2	4.552	4.552	3.159e-07
+baruch_document_MP_set_string_trusted_	baruch_bench	23673426	55260962	285222	3.739	8.729	0.04505
+baruch_blocks_MP_add_text_	baruch_bench	23204887	122096860	109544	3.665	19.29	0.0173
+_int_free	libc.so.6	23157034	23499549	429436	3.658	3.712	0.06783
+baruch_blocks_MP_try_core_starts_	baruch_bench	22509640	107135944	110226	3.555	16.92	0.01741
+baruch_document_MP_append_child_trusted_	baruch_bench	21426492	21426492	374002	3.384	3.384	0.05908
+baruch_document_MP_put_string_	baruch_bench	20535912	31587645	285223	3.244	4.989	0.04505
+malloc	libc.so.6	19321626	20365271	429426	3.052	3.217	0.06783
+baruch_blocks_state_MP_find_nonspace_	baruch_bench	16673996	21510809	337984	2.634	3.398	0.05339
+for_deallocate_handle	baruch_bench	16318188	60428539	429426	2.578	9.545	0.06783
+for_cpstr_ge	baruch_bench	14796718	14796718	285256	2.337	2.337	0.04506
+for_cpstr_le	baruch_bench	14795654	14795654	285256	2.337	2.337	0.04506
+baruch_inlines_MP_map_lines_	baruch_bench	14194387	57964028	29261	2.242	9.156	0.004622
+baruch_document_MP_literal_trusted_	baruch_bench	13922580	76500790	99447	2.199	12.08	0.01571
+free	libc.so.6	13312216	36810109	429426	2.103	5.814	0.06783
+baruch_inlines_MP_handle_backticks_	baruch_bench	13001048	191716968	59159	2.054	30.28	0.009344
+baruch_document_MP_node_kind_trusted_	baruch_bench	12721960	12721960	1272196	2.009	2.009	0.2009
+_mm_malloc	baruch_bench	12023928	32389199	429426	1.899	5.116	0.06783
+baruch_inlines_MP_add_text_	baruch_bench	11645639	18405184	199815	1.839	2.907	0.03156
+baruch_blocks_MP_lines_text_	baruch_bench	11071903	23173443	26182	1.749	3.66	0.004136
+baruch_inlines_MP_merge_texts_	baruch_bench	10240997	34975557	29261	1.618	5.525	0.004622
+for_cpstr_ne	baruch_bench	9969144	9969144	348688	1.575	1.575	0.05508
+baruch_blocks_state_MP_set_flag_	baruch_bench	9465674	11002010	266362	1.495	1.738	0.04207
+unset_signal_ops	baruch_bench	9447372	9447372	858852	1.492	1.492	0.1357
+baruch_blocks_MP_continue_core_	baruch_bench	9352102	18479742	118214	1.477	2.919	0.01867
+baruch_inlines_MP_parse_block_	baruch_bench	9104863	675306534	29261	1.438	106.7	0.004622
+baruch_document_MP_line_first_trusted_	baruch_bench	8625484	8625484	616106	1.362	1.362	0.09732
+for_dealloc_allocatable_handle	baruch_bench	8578380	68935920	428919	1.355	10.89	0.06775
+other (212 functions)	-	224611830	-	7154651	35.48	-	1.13

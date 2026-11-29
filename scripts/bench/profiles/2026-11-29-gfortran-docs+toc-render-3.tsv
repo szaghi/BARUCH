@@ -1,0 +1,51 @@
+# mode: profile-gnu (GNU Fortran (GCC) 16.2.0)
+# corpus: docs+toc, 6330965 bytes, sha256 5d648f0c4f0aa7dc
+# stage: render (inside __baruch_options_MOD_render_html_character)
+# extensions: toc
+# runtime: /opt/gcc/bin/16.2.0/lib64/libgfortran.so.5
+# profiler: valgrind-3.22.0
+# driver: stage render bytes 6330965 repeat 1 best  3.28167E+01 total  3.28167E+01 lines 111958 nodes 313176 texts 150401 text 4345983 output 17143711
+# tool: callgrind, event Ir, top 40 functions by exclusive Ir
+# total: 7109317375 Ir collected, 1123 per input byte (6330965 bytes)
+function	object	exclusive	inclusive	calls	exclusive/byte	inclusive/byte	calls/byte
+_gfortran_string_index	libgfortran.so.5.0.0	1281894120	1281894120	3034746	202.5	202.5	0.4793
+__baruch_document_MOD_node_ok	baruch_bench	994152600	1132229350	27615350	157	178.8	4.362
+_int_free	libc.so.6	502753420	504526658	9227742	79.41	79.69	1.458
+malloc	libc.so.6	398132674	399013991	9084818	62.89	63.03	1.435
+__memcpy_avx_unaligned_erms	libc.so.6	375666120	375666120	19147810	59.34	59.34	3.024
+__baruch_ext_toc_MOD_slugify	baruch_bench	363860744	3290734792	143234	57.47	519.8	0.02262
+__baruch_document_MOD_node_kind	baruch_bench	356332722	712665444	8691042	56.28	112.6	1.373
+__baruch_document_MOD_first_child	baruch_bench	347099194	694198388	8465834	54.83	109.7	1.337
+__baruch_document_MOD_next_sibling	baruch_bench	342133766	684267532	8344726	54.04	108.1	1.318
+__baruch_ext_toc_MOD_next_node	baruch_bench	337579736	1794697268	8142576	53.32	283.5	1.286
+free	libc.so.6	281629306	776981772	9084816	44.48	122.7	1.435
+realloc	libc.so.6	192624311	309789793	3285855	30.43	48.93	0.519
+__baruch_ext_toc_MOD_toc_write_html	baruch_bench	183262654	6825942541	373356	28.95	1078	0.05897
+_gfortran_compare_string	libgfortran.so.5.0.0	150077330	212148170	5172570	23.71	33.51	0.817
+__baruch_status_MOD_status_ok	baruch_bench	138076772	138076814	27615351	21.81	21.81	4.362
+_gfortran_concat_string	libgfortran.so.5.0.0	102036116	238586951	3924466	16.12	37.69	0.6199
+_int_realloc	libc.so.6	80170158	117165461	1342653	12.66	18.51	0.2121
+__baruch_html_MOD_escape_html	baruch_bench	79295892	86463780	161356	12.53	13.66	0.02549
+__baruch_document_MOD_put_bytes	baruch_bench	68704785	82043868	222351	10.85	12.96	0.03512
+__baruch_document_MOD_parent	baruch_bench	66940536	133881072	1632696	10.57	21.15	0.2579
+__baruch_ext_toc_MOD_special	baruch_bench	57681338	1339575458	3036618	9.111	211.6	0.4796
+__memcmp_avx2_movbe	libc.so.6	51725700	51725700	5172570	8.17	8.17	0.817
+__baruch_html_MOD_render_tree	baruch_bench	39614757	7107789883	1	6.257	1123	1.58e-07
+__baruch_ext_toc_MOD_heading_title	baruch_bench	35444162	418987627	143234	5.599	66.18	0.02262
+__baruch_ext_toc_MOD_link	baruch_bench	30508842	3978671168	143234	4.819	628.4	0.02262
+__baruch_walk_MOD_walk_step	baruch_bench	30002152	55361948	373942	4.739	8.745	0.05907
+__baruch_html_MOD_render_core	baruch_bench	18398136	138488103	373304	2.906	21.87	0.05896
+__baruch_document_MOD_literal	baruch_bench	15812888	75046244	161356	2.498	11.85	0.02549
+0x00000000048668d0	???	15697864	136550835	7848932	2.48	21.57	1.24
+_int_malloc	libc.so.6	15158831	15556325	143571	2.394	2.457	0.02268
+go_to.1	baruch_bench	12787914	16619202	370274	2.02	2.625	0.05849
+__baruch_html_MOD_put	baruch_bench	11845988	29361270	282054	1.871	4.638	0.04455
+__baruch_document_MOD_kind_ok	baruch_bench	11673376	18288972	161356	1.844	2.889	0.02549
+__baruch_document_MOD_kind_ok.constprop.0	baruch_bench	11117106	18352048	176462	1.756	2.899	0.02787
+0x0000000004866190	???	10345140	62070840	5172570	1.634	9.804	0.817
+__baruch_document_MOD_heading_level	baruch_bench	10058334	28410382	176462	1.589	4.488	0.02787
+__baruch_document_MOD_attribute	baruch_bench	9883146	24349780	143234	1.561	3.846	0.02262
+__baruch_ext_toc_MOD_put	baruch_bench	9640488	61203166	267306	1.523	9.667	0.04222
+__baruch_document_MOD_put_run	baruch_bench	9632490	13051305	229345	1.521	2.062	0.03623
+__baruch_document_MOD_get_string	baruch_bench	8964863	18236595	163024	1.416	2.881	0.02575
+other (46 functions)	-	50900904	-	3183889	8.04	-	0.5029

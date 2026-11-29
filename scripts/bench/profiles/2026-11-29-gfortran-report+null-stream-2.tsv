@@ -1,0 +1,51 @@
+# mode: profile-gnu (GNU Fortran (GCC) 16.2.0)
+# corpus: report+null, 9489959 bytes, sha256 01cc0d05d36e9ced
+# stage: stream (inside __baruch_bench_report_MOD_write_report)
+# extensions: none
+# runtime: /opt/gcc/bin/16.2.0/lib64/libgfortran.so.5
+# profiler: valgrind-3.22.0
+# driver: stage stream bytes 9489959 repeat 1 best  2.29369E+01 total  2.29369E+01
+# tool: callgrind, event Ir, top 40 functions by exclusive Ir
+# total: 4371330667 Ir collected, 460.6 per input byte (9489959 bytes)
+function	object	exclusive	inclusive	calls	exclusive/byte	inclusive/byte	calls/byte
+_int_free	libc.so.6	705404453	715355468	11961566	74.33	75.38	1.26
+malloc	libc.so.6	503418624	621396982	11563957	53.05	65.48	1.219
+free	libc.so.6	359917875	1051112202	11674359	37.93	110.8	1.23
+_gfortran_string_index	libgfortran.so.5.0.0	355522120	355522120	3260137	37.46	37.46	0.3435
+__baruch_writer_MOD_escape_text	baruch_bench	341984385	1704527233	464406	36.04	179.6	0.04894
+__memset_avx2_unaligned_erms	libc.so.6	187424049	187424049	868023	19.75	19.75	0.09147
+__memcpy_avx_unaligned_erms	libc.so.6	167917906	167917906	11640016	17.69	17.69	1.227
+_int_malloc	libc.so.6	140310732	159153420	803729	14.79	16.77	0.08469
+__baruch_writer_MOD_last_closers	baruch_bench	105010125	211382327	464406	11.07	22.27	0.04894
+__baruch_stream_MOD_row_line	baruch_bench	98568391	2428203648	100001	10.39	255.9	0.01054
+__baruch_writer_MOD_escape_markdown	baruch_bench	96596448	2077891033	464406	10.18	219	0.04894
+__baruch_stream_MOD_text_escaped	baruch_bench	86666351	2250787132	464406	9.132	237.2	0.04894
+realloc	libc.so.6	83033864	200095565	1248719	8.75	21.08	0.1316
+__baruch_writer_MOD_match_brackets	baruch_bench	75447625	208997830	464406	7.95	22.02	0.04894
+_gfortran_concat_string	libgfortran.so.5.0.0	55309190	126506395	2176815	5.828	13.33	0.2294
+_int_realloc	libc.so.6	50614495	117061701	772546	5.333	12.34	0.08141
+_gfortran_string_len_trim	libgfortran.so.5.0.0	45871558	45871558	2305631	4.834	4.834	0.243
+__baruch_inlines_scan_MOD_classify	baruch_bench	44513550	65991303	989190	4.691	6.954	0.1042
+__baruch_writer_MOD_put_raw	baruch_bench	39409260	181655670	884094	4.153	19.14	0.09316
+data_transfer_init	libgfortran.so.5.0.0	39366352	364520998	210404	4.148	38.41	0.02217
+__baruch_writer_MOD_put	baruch_bench	38677548	52668118	920894	4.076	5.55	0.09704
+__baruch_stream_MOD_emit	baruch_bench	35035900	353190316	205804	3.692	37.22	0.02169
+__baruch_writer_MOD_block_start_escape.part.0	baruch_bench	30651251	121173955	464406	3.23	12.77	0.04894
+__baruch_blocks_scan_MOD_scan_list_marker	baruch_bench	29028570	30280950	463348	3.059	3.191	0.04883
+__baruch_writer_MOD_reference_ends	baruch_bench	25074322	56254987	464406	2.642	5.928	0.04894
+__baruch_writer_MOD_last_char	baruch_bench	22122600	73318124	626944	2.331	7.726	0.06606
+pthread_mutex_trylock@@GLIBC_2.34	libc.so.6	20631570	20631570	557610	2.174	2.174	0.05876
+malloc_consolidate	libc.so.6	19482748	20542597	62425	2.053	2.165	0.006578
+pthread_rwlock_unlock@@GLIBC_2.34	libc.so.6	18909257	18909257	457611	1.993	1.993	0.04822
+get_gfc_unit	libgfortran.so.5.0.0	17574804	64613072	384008	1.852	6.809	0.04046
+__baruch_blocks_scan_MOD_scan_atx_start	baruch_bench	16433536	16496608	464406	1.732	1.738	0.04894
+__baruch_writer_MOD_run_flanking	baruch_bench	15618150	50428788	262392	1.646	5.314	0.02765
+_gfortran_string_verify	libgfortran.so.5.0.0	14847360	14847360	505553	1.565	1.565	0.05327
+__baruch_stream_MOD_paragraph	baruch_bench	14128940	882968255	64400	1.489	93.04	0.006786
+__baruch_writer_MOD_bullets_break	baruch_bench	13802490	38646972	460083	1.454	4.072	0.04848
+pthread_rwlock_rdlock@@GLIBC_2.34	libc.so.6	12861074	12861074	384008	1.355	1.355	0.04046
+__baruch_stream_MOD_output.part.0.constprop.0	baruch_bench	12846630	218274517	173603	1.354	23	0.01829
+pthread_mutex_unlock@@GLIBC_2.2.5	libc.so.6	12825053	12825053	557611	1.351	1.351	0.05876
+__baruch_stream_MOD_prefixes	baruch_bench	12460168	60319020	228806	1.313	6.356	0.02411
+__baruch_blocks_scan_MOD_scan_thematic_break	baruch_bench	12074556	12074556	464406	1.272	1.272	0.04894
+other (205 functions)	-	393936787	-	24740540	41.51	-	2.607

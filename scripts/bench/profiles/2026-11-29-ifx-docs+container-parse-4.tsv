@@ -1,0 +1,51 @@
+# mode: profile-intel (ifx (IFX) 2026.2.0 20261001)
+# corpus: docs+container, 6330965 bytes, sha256 5d648f0c4f0aa7dc
+# stage: parse (inside baruch_options_MP_parse_)
+# extensions: container
+# runtime: /opt/intel/oneapi/compiler/2026.2/lib/libimf.so
+# profiler: valgrind-3.22.0
+# driver: stage parse bytes 6330965 repeat 1 best  5.77475E+00 total  5.77475E+00 lines 111958 nodes 312846 texts 150102 text 4342563 output 0
+# tool: callgrind, event Ir, top 40 functions by exclusive Ir
+# total: 1363049844 Ir collected, 215.3 per input byte (6330965 bytes)
+function	object	exclusive	inclusive	calls	exclusive/byte	inclusive/byte	calls/byte
+__memcpy_avx_unaligned_erms	libc.so.6	257818480	257818480	1147740	40.72	40.72	0.1813
+for_cpstr_eq	baruch_bench	79925680	79925680	2734453	12.62	12.62	0.4319
+baruch_inlines_MP_parse_inline_	baruch_bench	50825040	503965777	338182	8.028	79.6	0.05342
+for_index	baruch_bench	50605067	50605067	210596	7.993	7.993	0.03326
+baruch_inlines_MP_add_node_	baruch_bench	47168004	123535419	281670	7.45	19.51	0.04449
+baruch_document_MP_clear_node_	baruch_bench	39974986	39974986	373598	6.314	6.314	0.05901
+baruch_blocks_MP_try_extension_starts_	baruch_bench	39472039	54251200	201450	6.235	8.569	0.03182
+baruch_blocks_MP_incorporate_line_	baruch_bench	31491992	592414387	111958	4.974	93.57	0.01768
+baruch_document_MP_new_node_trusted_	baruch_bench	30946014	69706678	312586	4.888	11.01	0.04937
+for_allocate_handle	baruch_bench	29886246	67495682	433134	4.721	10.66	0.06842
+for_cpystr	baruch_bench	27146878	284965347	1242570	4.288	45.01	0.1963
+baruch_document_MP_set_string_trusted_	baruch_bench	23645123	55192967	284881	3.735	8.718	0.045
+_int_free	libc.so.6	23351062	23766417	433144	3.688	3.754	0.06842
+baruch_blocks_MP_add_text_	baruch_bench	23157042	120429712	109251	3.658	19.02	0.01726
+baruch_blocks_MP_try_core_starts_	baruch_bench	22448305	106885060	109933	3.546	16.88	0.01736
+baruch_document_MP_append_child_trusted_	baruch_bench	21390354	21390354	373368	3.379	3.379	0.05897
+baruch_document_MP_put_string_	baruch_bench	20530296	31575648	285145	3.243	4.987	0.04504
+malloc	libc.so.6	19487922	20717210	433134	3.078	3.272	0.06842
+baruch_document_MP_compact_	baruch_bench	18739374	44299747	1	2.96	6.997	1.58e-07
+baruch_blocks_state_MP_find_nonspace_	baruch_bench	16677671	21514568	338059	2.634	3.398	0.0534
+for_deallocate_handle	baruch_bench	16459092	61014295	433134	2.6	9.637	0.06842
+for_cpstr_ge	baruch_bench	14766974	14766974	284684	2.332	2.332	0.04497
+for_cpstr_le	baruch_bench	14765310	14765310	284684	2.332	2.332	0.04497
+baruch_document_MP_move_nodes_	baruch_bench	14394845	14394845	1	2.274	2.274	1.58e-07
+baruch_inlines_MP_map_lines_	baruch_bench	14263626	58049452	29507	2.253	9.169	0.004661
+baruch_document_MP_literal_trusted_	baruch_bench	13957020	76686340	99693	2.205	12.11	0.01575
+free	libc.so.6	13427164	37191925	433134	2.121	5.875	0.06842
+baruch_inlines_MP_handle_backticks_	baruch_bench	13001027	191675711	59159	2.054	30.28	0.009344
+baruch_document_MP_node_kind_trusted_	baruch_bench	12755380	12755380	1275538	2.015	2.015	0.2015
+for_cpstr_ne	baruch_bench	12343514	12343514	433301	1.95	1.95	0.06844
+_mm_malloc	baruch_bench	12127752	32844962	433134	1.916	5.188	0.06842
+baruch_ext_container_MP_container_block_start_	baruch_bench	11687261	14403223	110226	1.846	2.275	0.01741
+baruch_inlines_MP_add_text_	baruch_bench	11626464	18373475	199490	1.836	2.902	0.03151
+baruch_blocks_MP_lines_text_	baruch_bench	11002279	23064990	26166	1.738	3.643	0.004133
+baruch_inlines_MP_merge_texts_	baruch_bench	10231026	34934832	29507	1.616	5.518	0.004661
+unset_signal_ops	baruch_bench	9528948	9528948	866268	1.505	1.505	0.1368
+baruch_blocks_state_MP_set_flag_	baruch_bench	9476767	11013175	266692	1.497	1.74	0.04213
+baruch_blocks_MP_continue_core_	baruch_bench	9295516	18908769	117343	1.468	2.987	0.01853
+baruch_inlines_MP_parse_block_	baruch_bench	9139178	674821524	29507	1.444	106.6	0.004661
+baruch_document_MP_line_first_trusted_	baruch_bench	8683052	8683052	620218	1.372	1.372	0.09797
+other (232 functions)	-	245430074	-	7972812	38.77	-	1.259

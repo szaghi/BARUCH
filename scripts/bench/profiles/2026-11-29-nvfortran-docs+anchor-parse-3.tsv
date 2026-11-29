@@ -1,0 +1,51 @@
+# mode: profile-nvf (nvfortran 26.9-0 64-bit target on x86-64 Linux -tp alderlake )
+# corpus: docs+anchor, 6330965 bytes, sha256 5d648f0c4f0aa7dc
+# stage: parse (inside baruch_options_parse_)
+# extensions: anchor
+# runtime: /opt/nvidia/hpc_sdk/Linux_x86_64/26.9/compilers/lib/libnvf.so
+# profiler: valgrind-3.22.0
+# driver: stage parse bytes 6330965 repeat 1 best  6.18628E+00 total  6.18628E+00 lines 111958 nodes 313279 texts 150413 text 4343986 output 0
+# tool: callgrind, event Ir, top 40 functions by exclusive Ir
+# total: 1582667196 Ir collected, 250 per input byte (6330965 bytes)
+function	object	exclusive	inclusive	calls	exclusive/byte	inclusive/byte	calls/byte
+pgf90_str_copy_klen	libnvf.so	336461934	405739560	1516052	53.15	64.09	0.2395
+pgf90_str_index_klen	libnvf.so	100912491	100912491	205537	15.94	15.94	0.03247
+__builtin_va_gparg1	libnvc.so	69275360	69275360	2886870	10.94	10.94	0.456
+pgf90_alloc04a_i8	libnvf.so	68703265	104867140	554027	10.85	16.56	0.08751
+baruch_inlines_parse_inline_	baruch_bench	53944460	589649178	339077	8.521	93.14	0.05356
+baruch_inlines_source_byte_	baruch_bench	46080306	46080306	600038	7.279	7.279	0.09478
+baruch_document_compact_	baruch_bench	38231707	196288605	2	6.039	31	3.159e-07
+baruch_blocks_try_extension_starts_	baruch_bench	33870185	44027658	201743	5.35	6.954	0.03187
+baruch_document_clear_node_	baruch_bench	32521731	49529743	373813	5.137	7.823	0.05905
+_int_free	libc.so.6	31999585	32396968	593281	5.054	5.117	0.09371
+pgf90_dealloc03a_i8	libnvf.so	30402020	82711154	552764	4.802	13.06	0.08731
+baruch_document_move_nodes_	baruch_bench	28822178	28822178	2	4.553	4.553	3.159e-07
+malloc	libc.so.6	26693975	27957123	593266	4.216	4.416	0.09371
+baruch_blocks_incorporate_line_	baruch_bench	25664865	411234342	111958	4.054	64.96	0.01768
+baruch_document_put_string_	baruch_bench	21864803	101990265	285664	3.454	16.11	0.04512
+baruch_blocks_state_find_nonspace_	baruch_bench	19140860	25379848	337984	3.023	4.009	0.05339
+baruch_document_node_kind_trusted_	baruch_bench	18709936	18709936	1336424	2.955	2.955	0.2111
+baruch_blocks_try_core_starts_	baruch_bench	18426491	109143554	110226	2.911	17.24	0.01741
+free	libc.so.6	18391287	50786023	593267	2.905	8.022	0.09371
+baruch_document_line_first_trusted_	baruch_bench	17867074	32037512	616106	2.822	5.06	0.09732
+baruch_document_append_child_trusted_	baruch_bench	17578094	30826094	374002	2.777	4.869	0.05908
+baruch_document_detach_	baruch_bench	16652905	16652905	452062	2.63	2.63	0.0714
+baruch_document_node_ok_	baruch_bench	16122815	24301978	335816	2.547	3.839	0.05304
+__c_mset4_avx	libnvc.so	15515633	15902376	747742	2.451	2.512	0.1181
+baruch_document_node_kind_	baruch_bench	15358848	38397120	319976	2.426	6.065	0.05054
+baruch_document_new_node_trusted_	baruch_bench	14746673	64163716	313759	2.329	10.13	0.04956
+baruch_document_lines_number_	baruch_bench	14381280	18376080	798960	2.272	2.903	0.1262
+pgf90_allocated_i8	libnvf.so	13872470	13872470	2774494	2.191	2.191	0.4382
+pgf90_alloc04_chka_i8	libnvf.so	13599083	99597572	453275	2.148	15.73	0.0716
+baruch_inlines_add_node_	baruch_bench	13280555	140876465	282565	2.098	22.25	0.04463
+baruch_inlines_map_lines_	baruch_bench	12614047	115738071	29261	1.992	18.28	0.004622
+baruch_blocks_add_text_	baruch_bench	12329542	175228752	109544	1.947	27.68	0.0173
+baruch_blocks_lines_text_	baruch_bench	11175231	76297356	26182	1.765	12.05	0.004136
+baruch_document_set_string_trusted_	baruch_bench	10838436	109572842	285222	1.712	17.31	0.04505
+baruch_inlines_add_text_	baruch_bench	10294812	61137751	199815	1.626	9.657	0.03156
+baruch_blocks_state_set_flag_	baruch_bench	10043477	11468548	266362	1.586	1.812	0.04207
+baruch_blocks_definitions_scan_destination_	baruch_bench	10020929	10020929	8628	1.583	1.583	0.001363
+__fort_gmalloc_without_abort	libnvf.so	9996696	36248589	555372	1.579	5.726	0.08772
+baruch_document_get_string_	baruch_bench	9964744	63740722	106009	1.574	10.07	0.01674
+baruch_document_literal_trusted_	baruch_bench	9546912	136432914	99447	1.508	21.55	0.01571
+other (267 functions)	-	286749501	-	10891635	45.29	-	1.72

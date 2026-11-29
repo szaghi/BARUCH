@@ -1,0 +1,29 @@
+# mode: profile-nvf (nvfortran 26.9-0 64-bit target on x86-64 Linux -tp alderlake )
+# corpus: docs, 6330965 bytes, sha256 5d648f0c4f0aa7dc
+# stage: render (inside baruch_options_render_html_character_)
+# extensions: none
+# runtime: /opt/nvidia/hpc_sdk/Linux_x86_64/26.9/compilers/lib/libnvf.so
+# profiler: valgrind-3.22.0
+# driver: stage render bytes 6330965 repeat 2 best  7.64520E-01 total  1.54881E+00 lines 111958 nodes 313202 texts 150427 text 4346165 output 7468929
+# tool: dhat, one repetition of the stage: this run minus profile-nvf-docs-render.dhat-1.out; the top 40 allocation sites by bytes allocated and the top 40 by blocks, by bytes
+# total: 20980696 bytes allocated in 32164 blocks, 0.00508 blocks and 3.314 bytes per input byte (6330965 bytes); 47 blocks at short-lived sites (mean lifetime under 500 instructions); 30355205 bytes read and 15307422 written in heap blocks
+site	blocks	bytes	mean size	mean lifetime	short-lived blocks	blocks/byte	bytes/byte
+baruch_html_render_html_document_ (baruch_html.F90:76)	1	12679424	1.268e+07	3.729e+08	0	1.58e-07	2.003
+baruch_html_render_html_document_ (baruch_html.F90:93)	1	7486912	7.487e+06	1.169e+06	0	1.58e-07	1.183
+baruch_html_istr_ (baruch_html.F90:513)	13575	434400	32	1189	0	0.002144	0.06862
+baruch_html_render_core_ (baruch_html.F90:264)	6787	108592	16	855	0	0.001072	0.01715
+baruch_html_render_core_ (baruch_html.F90:266)	6787	108592	16	991	0	0.001072	0.01715
+baruch_document_info_trusted_ (baruch_document.F90:2128)	1668	53584	32.12	968.2	0	0.0002635	0.008464
+baruch_html_code_block_ (baruch_html.F90:361)	1668	53584	32.12	6066	0	0.0002635	0.008464
+baruch_document_get_string_ (baruch_document.F90:1580)	1621	52080	32.13	899.1	0	0.000256	0.008226
+baruch_document_get_string_ (baruch_document.F90:1578)	47	1504	32	474	47	7.424e-06	0.0002376
+baruch_html_href_escapes_ (baruch_html.F90:448)	1	816	816	1.171e+05	0	1.58e-07	0.0001289
+baruch_html_render_html_document_ (baruch_html.F90:78)	1	816	816	3.728e+08	0	1.58e-07	0.0001289
+baruch_options_render_html_character_ (baruch_options.F90:295)	1	176	176	3.729e+08	0	1.58e-07	2.78e-05
+baruch_html_render_html_document_ (baruch_html.F90:77)	1	48	48	3.729e+08	0	1.58e-07	7.582e-06
+baruch_html_text_escapes_ (baruch_html.F90:430)	1	48	48	1050	0	1.58e-07	7.582e-06
+baruch_options_render_html_character_ (baruch_options.F90:298)	1	32	32	3.729e+08	0	1.58e-07	5.055e-06
+baruch_options_render_html_character_ (baruch_options.F90:300)	1	32	32	3.729e+08	0	1.58e-07	5.055e-06
+baruch_status_status_ok_ (baruch_status.F90:40)	1	32	32	1478	0	1.58e-07	5.055e-06
+baruch_html_render_core_ (baruch_html.F90:247)	1	24	24	1135	0	1.58e-07	3.791e-06
+other (0 sites)	0	0	-	-	0	0	0

@@ -1,0 +1,51 @@
+# mode: profile-gnu (GNU Fortran (GCC) 16.2.0)
+# corpus: spec, 205025 bytes, sha256 257c41ad946f7a14
+# stage: parse (inside __baruch_options_MOD_parse)
+# extensions: none
+# runtime: /opt/gcc/bin/16.2.0/lib64/libgfortran.so.5
+# profiler: valgrind-3.22.0
+# driver: stage parse bytes 205025 repeat 1 best  1.65375E-01 total  1.65375E-01 lines 9756 nodes 6465 texts 2831 text 96851 output 0
+# tool: callgrind, event Ir, top 40 functions by exclusive Ir
+# total: 26741991 Ir collected, 130.4 per input byte (205025 bytes)
+function	object	exclusive	inclusive	calls	exclusive/byte	inclusive/byte	calls/byte
+__baruch_blocks_MOD_incorporate_line	baruch_bench	2040726	14892258	9756	9.954	72.64	0.04758
+__memcpy_avx_unaligned_erms	libc.so.6	1531083	1531083	33986	7.468	7.468	0.1658
+_gfortran_string_index	libgfortran.so.5.0.0	1429854	1429854	3768	6.974	6.974	0.01838
+__baruch_blocks_state_MOD_find_nonspace	baruch_bench	1408934	1705958	22197	6.872	8.321	0.1083
+__baruch_blocks_MOD_add_text	baruch_bench	1119035	5003522	9051	5.458	24.4	0.04415
+_int_free	libc.so.6	1078827	1125371	19677	5.262	5.489	0.09597
+__baruch_inlines_MOD_parse_inline	baruch_bench	934636	4348238	5975	4.559	21.21	0.02914
+__baruch_blocks_MOD_try_core_starts	baruch_bench	829784	2381779	4993	4.047	11.62	0.02435
+malloc	libc.so.6	815129	847099	18896	3.976	4.132	0.09216
+__baruch_blocks_MOD_lines_text	baruch_bench	700656	1764631	1490	3.417	8.607	0.007267
+__baruch_blocks_MOD_continue_core	baruch_bench	674534	3031295	8153	3.29	14.79	0.03977
+__baruch_blocks_state_MOD_set_flag	baruch_bench	649141	680619	19183	3.166	3.32	0.09356
+__baruch_blocks_MOD_parse_blocks	baruch_bench	634470	15945805	1	3.095	77.77	4.877e-06
+_gfortran_string_len_trim	libgfortran.so.5.0.0	613284	613284	51107	2.991	2.991	0.2493
+free	libc.so.6	585781	1619010	18896	2.857	7.897	0.09216
+__baruch_document_MOD_set_string_trusted	baruch_bench	583596	691706	6708	2.846	3.374	0.03272
+__baruch_document_MOD_clear_node	baruch_bench	497882	653066	6466	2.428	3.185	0.03154
+__baruch_inlines_MOD_flush_text.part.0	baruch_bench	455491	1391960	3050	2.222	6.789	0.01488
+__baruch_document_MOD_append_child_trusted	baruch_bench	432787	432787	8106	2.111	2.111	0.03954
+__baruch_document_MOD_node_kind_trusted	baruch_bench	424791	424791	47199	2.072	2.072	0.2302
+__baruch_blocks_state_MOD_start_line	baruch_bench	388399	675388	9756	1.894	3.294	0.04758
+__baruch_document_MOD_move_nodes	baruch_bench	387933	387933	1	1.892	1.892	4.877e-06
+__baruch_document_MOD_compact	baruch_bench	367824	1041833	1	1.794	5.081	4.877e-06
+__baruch_blocks_MOD_try_extension_starts	baruch_bench	355407	355407	9113	1.733	1.733	0.04445
+__baruch_blocks_state_MOD_advance_bytes	baruch_bench	340806	340806	3006	1.662	1.662	0.01466
+__baruch_document_MOD_line_first_trusted	baruch_bench	337248	337248	21078	1.645	1.645	0.1028
+__baruch_inlines_MOD_add_node	baruch_bench	334202	847233	2326	1.63	4.132	0.01134
+__baruch_blocks_scan_MOD_is_space_or_tab	baruch_bench	332344	570219	19755	1.621	2.781	0.09635
+__baruch_document_MOD_new_node_trusted	baruch_bench	303808	1098880	6464	1.482	5.36	0.03153
+__baruch_inlines_MOD_map_lines	baruch_bench	303081	1790770	814	1.478	8.734	0.00397
+__baruch_inlines_MOD_parse_block	baruch_bench	282605	8966652	814	1.378	43.73	0.00397
+__memset_avx2_unaligned_erms	libc.so.6	279344	279344	16409	1.362	1.362	0.08003
+__baruch_inlines_MOD_merge_texts	baruch_bench	263601	1255791	814	1.286	6.125	0.00397
+__baruch_blocks_state_MOD_add_line	baruch_bench	249336	249336	6926	1.216	1.216	0.03378
+__baruch_blocks_MOD_close_blocks	baruch_bench	195701	3709424	1646	0.9545	18.09	0.008028
+__baruch_blocks_state_MOD_char_at	baruch_bench	191632	191632	14454	0.9347	0.9347	0.0705
+__baruch_inlines_MOD_add_text	baruch_bench	178782	228487	3534	0.872	1.114	0.01724
+__baruch_document_MOD_line_last_trusted	baruch_bench	175728	175728	10983	0.8571	0.8571	0.05357
+__baruch_blocks_MOD_add_block	baruch_bench	163709	383873	1674	0.7985	1.872	0.008165
+__baruch_blocks_scan_MOD_scan_open_fence	baruch_bench	163466	243176	4940	0.7973	1.186	0.02409
+other (120 functions)	-	3706614	-	110833	18.08	-	0.5406

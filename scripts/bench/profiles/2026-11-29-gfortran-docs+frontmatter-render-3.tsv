@@ -1,0 +1,51 @@
+# mode: profile-gnu (GNU Fortran (GCC) 16.2.0)
+# corpus: docs+frontmatter, 6330965 bytes, sha256 5d648f0c4f0aa7dc
+# stage: render (inside __baruch_options_MOD_render_html_character)
+# extensions: frontmatter
+# runtime: /opt/gcc/bin/16.2.0/lib64/libgfortran.so.5
+# profiler: valgrind-3.22.0
+# driver: stage render bytes 6330965 repeat 1 best  1.36535E+00 total  1.36535E+00 lines 111958 nodes 313168 texts 150410 text 4345718 output 7468446
+# tool: callgrind, event Ir, top 40 functions by exclusive Ir
+# total: 330708617 Ir collected, 52.24 per input byte (6330965 bytes)
+function	object	exclusive	inclusive	calls	exclusive/byte	inclusive/byte	calls/byte
+__baruch_document_MOD_put_bytes	baruch_bench	68702516	82042110	222360	10.85	12.96	0.03512
+__baruch_html_MOD_render_tree	baruch_bench	39614003	329838586	1	6.257	52.1	1.58e-07
+__baruch_walk_MOD_walk_step	baruch_bench	30001611	55360111	373933	4.739	8.744	0.05906
+_int_free	libc.so.6	22996591	22996692	425863	3.632	3.632	0.06727
+__baruch_html_MOD_render_core	baruch_bench	18400597	138491381	373345	2.906	21.88	0.05897
+malloc	libc.so.6	17886482	17889363	425865	2.825	2.826	0.06727
+__baruch_document_MOD_node_kind	baruch_bench	15307227	30614454	373347	2.418	4.836	0.05897
+__baruch_ext_frontmatter_MOD_fm_write_html	baruch_bench	14933880	61228908	373347	2.359	9.671	0.05897
+__baruch_document_MOD_node_ok	baruch_bench	13440492	15307227	373347	2.123	2.418	0.05897
+free	libc.so.6	13201758	36198342	425863	2.085	5.718	0.06727
+go_to.1	baruch_bench	12787344	16617879	370291	2.02	2.625	0.05849
+__baruch_html_MOD_put	baruch_bench	11845528	16128752	282037	1.871	2.548	0.04455
+__memcpy_avx_unaligned_erms	libc.so.6	10015802	10015802	604332	1.582	1.582	0.09546
+__baruch_document_MOD_put_run	baruch_bench	9632868	13051831	229354	1.522	2.062	0.03623
+__baruch_document_MOD_put_string_trusted	baruch_bench	8004960	90047070	222360	1.264	14.22	0.03512
+__baruch_document_MOD_node_kind_trusted	baruch_bench	6848073	6848073	760897	1.082	1.082	0.1202
+__baruch_document_MOD_is_node	baruch_bench	4861129	4861129	373933	0.7678	0.7678	0.05906
+__baruch_document_MOD_next_sibling_trusted	baruch_bench	2818503	2818503	313167	0.4452	0.4452	0.04947
+__baruch_document_MOD_root	baruch_bench	2243604	2243604	373934	0.3544	0.3544	0.05906
+__baruch_status_MOD_status_ok	baruch_bench	1866757	1866799	373348	0.2949	0.2949	0.05897
+__baruch_document_MOD_parent_trusted	baruch_bench	1323171	1323171	147019	0.209	0.209	0.02322
+_gfortran_concat_string	libgfortran.so.5.0.0	895570	2163239	34445	0.1415	0.3417	0.005441
+__baruch_document_MOD_first_child_trusted	baruch_bench	546876	546876	60764	0.08638	0.08638	0.009598
+__baruch_kinds_nodes_MOD_is_core_block_kind	baruch_bench	497874	497874	82979	0.07864	0.07864	0.01311
+_gfortran_string_scan	libgfortran.so.5.0.0	373714	373714	1621	0.05903	0.05903	0.000256
+__baruch_html_MOD_cr	baruch_bench	315080	315080	34692	0.04977	0.04977	0.00548
+__baruch_document_MOD_list_tight_trusted	baruch_bench	282676	282676	16628	0.04465	0.04465	0.002626
+__baruch_document_MOD_heading_level_trusted	baruch_bench	203580	203580	13572	0.03216	0.03216	0.002144
+__baruch_html_MOD_code_block	baruch_bench	182341	5862922	1668	0.0288	0.9261	0.0002635
+__baruch_html_MOD_put_escaped	baruch_bench	140720	233229	1621	0.02223	0.03684	0.000256
+0x00000000048668d0	???	137780	1267669	68890	0.02176	0.2002	0.01088
+__baruch_document_MOD_string_length_trusted	baruch_bench	129578	129578	8638	0.02047	0.02047	0.001364
+__baruch_document_MOD_info_trusted	baruch_bench	99798	520781	1668	0.01576	0.08226	0.0002635
+__baruch_document_MOD_get_string	baruch_bench	90283	184743	1668	0.01426	0.02918	0.0002635
+__baruch_document_MOD_list_type_trusted	baruch_bench	63660	63660	4244	0.01006	0.01006	0.0006704
+__baruch_html_MOD_href_escapes	baruch_bench	10228	43113	1	0.001616	0.00681	1.58e-07
+__baruch_document_MOD_list_start_trusted	baruch_bench	2130	2130	142	0.0003364	0.0003364	2.243e-05
+_int_malloc	libc.so.6	1983	2881	2	0.0003132	0.0004551	3.159e-07
+__memset_avx2_unaligned_erms	libc.so.6	582	582	8	9.193e-05	9.193e-05	1.264e-06
+malloc_consolidate	libc.so.6	379	484	1	5.986e-05	7.645e-05	1.58e-07
+other (20 functions)	-	889	-	27	0.0001404	-	4.265e-06

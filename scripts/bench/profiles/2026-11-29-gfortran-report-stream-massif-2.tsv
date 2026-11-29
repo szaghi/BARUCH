@@ -1,0 +1,22 @@
+# mode: profile-gnu (GNU Fortran (GCC) 16.2.0)
+# corpus: report, 9489959 bytes, sha256 01cc0d05d36e9ced
+# stage: stream (inside __baruch_bench_report_MOD_write_report)
+# extensions: none
+# runtime: /opt/gcc/bin/16.2.0/lib64/libgfortran.so.5
+# profiler: valgrind-3.22.0
+# driver: stage stream bytes 9489959 repeat 1 best  9.33786E+00 total  9.33786E+00
+# tool: massif, the peak snapshot; top 40 allocation sites of its heap tree
+# total: peak heap 15223887 bytes (14.52 MiB) and 1195065 bytes of allocator overhead, at 851907285 instructions; 1.604 bytes per input byte (9489959 bytes)
+site	bytes at the peak	share %	bytes/byte
+__baruch_bench_report_MOD_make_report (baruch_bench_report.F90:104)	9600000	63.1	1.012
+__baruch_bench_report_MOD_make_report (baruch_bench_report.F90:84)	1265305	8.31	0.1333
+__baruch_bench_report_MOD_make_report (baruch_bench_report.F90:95)	965381	6.34	0.1017
+__baruch_bench_report_MOD_make_report (baruch_bench_report.F90:81)	883200	5.8	0.09307
+__baruch_bench_report_MOD_make_report (baruch_bench_report.F90:91)	722308	4.74	0.07611
+__baruch_bench_report_MOD_make_report (baruch_bench_report.F90:93)	650835	4.28	0.06858
+__baruch_bench_report_MOD_make_report (baruch_bench_report.F90:102)	636718	4.18	0.06709
+__baruch_bench_report_MOD_make_report (baruch_bench_report.F90:80)	294400	1.93	0.03102
+__baruch_bench_report_MOD_make_report (baruch_bench_report.F90:83)	169547	1.11	0.01787
+_gfortrani_xmalloc (memory.c:38)	30800	0.202	0.003246
+other (0 sites)	0	0	0
+below the threshold	5393	0.0354	0.0005683

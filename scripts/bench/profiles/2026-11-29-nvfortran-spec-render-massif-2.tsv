@@ -1,0 +1,22 @@
+# mode: profile-nvf (nvfortran 26.9-0 64-bit target on x86-64 Linux -tp alderlake )
+# corpus: spec, 205025 bytes, sha256 257c41ad946f7a14
+# stage: render (inside baruch_options_render_html_character_)
+# extensions: none
+# runtime: /opt/nvidia/hpc_sdk/Linux_x86_64/26.9/compilers/lib/libnvf.so
+# profiler: valgrind-3.22.0
+# driver: stage render bytes 205025 repeat 1 best  1.78570E-02 total  1.78570E-02 lines 9756 nodes 6465 texts 2831 text 96851 output 228446
+# tool: massif, the peak snapshot; top 40 allocation sites of its heap tree
+# total: peak heap 3021936 bytes (2.88 MiB) and 608 bytes of allocator overhead, at 55106570 instructions; 14.74 bytes per input byte (205025 bytes)
+site	bytes at the peak	share %	bytes/byte
+baruch_document_allocate_pools_ (baruch_document.F90:1434)	1476400	48.9	7.201
+baruch_document_reserve_for_source_ (baruch_document.F90:1518)	410080	13.6	2
+(allocator or runtime only)	233344	7.72	1.138
+baruch_document_set_source_ (baruch_document.F90:1932)	205056	6.79	1
+baruch_inlines_start_ (baruch_inlines.F90:222)	205056	6.79	1
+baruch_document_allocate_pools_ (baruch_document.F90:1440)	164064	5.43	0.8002
+baruch_document_compact_ (baruch_document.F90:683)	153392	5.08	0.7482
+baruch_input_index_lines_ (baruch_input.F90:130)	78112	2.58	0.381
+baruch_document_compact_ (baruch_document.F90:649)	52752	1.75	0.2573
+baruch_document_compact_ (baruch_document.F90:684)	39072	1.29	0.1906
+other (0 sites)	0	0	0
+below the threshold	4608	0.152	0.02248

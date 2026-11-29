@@ -1,0 +1,51 @@
+# mode: profile-intel (ifx (IFX) 2026.2.0 20261001)
+# corpus: docs+anchor, 6330965 bytes, sha256 5d648f0c4f0aa7dc
+# stage: parse (inside baruch_options_MP_parse_)
+# extensions: anchor
+# runtime: /opt/intel/oneapi/compiler/2026.2/lib/libimf.so
+# profiler: valgrind-3.22.0
+# driver: stage parse bytes 6330965 repeat 1 best  4.80481E+00 total  4.80481E+00 lines 111958 nodes 313279 texts 150413 text 4343986 output 0
+# tool: callgrind, event Ir, top 40 functions by exclusive Ir
+# total: 1212570077 Ir collected, 191.5 per input byte (6330965 bytes)
+function	object	exclusive	inclusive	calls	exclusive/byte	inclusive/byte	calls/byte
+for_cpstr_eq	baruch_bench	80069904	80069904	2739567	12.65	12.65	0.4327
+baruch_inlines_MP_parse_inline_	baruch_bench	50910068	504953871	339077	8.041	79.76	0.05356
+for_index	baruch_bench	50667047	50667047	212150	8.003	8.003	0.03351
+baruch_inlines_MP_add_node_	baruch_bench	47366106	124024711	282565	7.482	19.59	0.04463
+baruch_document_MP_compact_	baruch_bench	45849659	95549440	2	7.242	15.09	3.159e-07
+baruch_document_MP_clear_node_	baruch_bench	39997991	39997991	373813	6.318	6.318	0.05905
+baruch_blocks_MP_try_extension_starts_	baruch_bench	39470065	46744981	201743	6.234	7.384	0.03187
+for_cpystr	baruch_bench	32569012	64511228	1489846	5.144	10.19	0.2353
+__memcpy_avx_unaligned_erms	libc.so.6	31964628	31964628	1387134	5.049	5.049	0.2191
+baruch_blocks_MP_incorporate_line_	baruch_bench	31411524	350890700	111958	4.962	55.42	0.01768
+for_allocate_handle	baruch_bench	31187862	70214286	451998	4.926	11.09	0.07139
+baruch_document_MP_new_node_trusted_	baruch_bench	31062141	69968257	313759	4.906	11.05	0.04956
+baruch_document_MP_move_nodes_	baruch_bench	28822176	28822176	2	4.553	4.553	3.159e-07
+_int_free	libc.so.6	24375496	24723920	452010	3.85	3.905	0.0714
+baruch_document_MP_set_string_trusted_	baruch_bench	23673426	55260865	285222	3.739	8.729	0.04505
+baruch_blocks_MP_add_text_	baruch_bench	23204887	122096727	109544	3.665	19.29	0.0173
+baruch_blocks_MP_try_core_starts_	baruch_bench	22509640	107135956	110226	3.555	16.92	0.01741
+baruch_document_MP_append_child_trusted_	baruch_bench	21426492	21426492	374002	3.384	3.384	0.05908
+baruch_document_MP_put_string_	baruch_bench	20567822	37196649	285664	3.249	5.875	0.04512
+malloc	libc.so.6	20337316	21398502	451998	3.212	3.38	0.07139
+for_deallocate_handle	baruch_bench	17175924	63593814	451998	2.713	10.04	0.07139
+baruch_blocks_state_MP_find_nonspace_	baruch_bench	16673996	21510809	337984	2.634	3.398	0.05339
+baruch_ext_anchor_MP_anchor_post_process_	baruch_bench	15447488	67351282	1	2.44	10.64	1.58e-07
+for_cpstr_ge	baruch_bench	14796406	14796406	285250	2.337	2.337	0.04506
+for_cpstr_le	baruch_bench	14795348	14795348	285250	2.337	2.337	0.04506
+baruch_inlines_MP_map_lines_	baruch_bench	14194387	57964028	29261	2.242	9.156	0.004622
+free	libc.so.6	14011948	38733924	451998	2.213	6.118	0.07139
+baruch_document_MP_literal_trusted_	baruch_bench	13922580	76500728	99447	2.199	12.08	0.01571
+baruch_inlines_MP_handle_backticks_	baruch_bench	13001048	191716968	59159	2.054	30.28	0.009344
+baruch_document_MP_node_kind_trusted_	baruch_bench	12721960	12721960	1272196	2.009	2.009	0.2009
+_mm_malloc	baruch_bench	12655944	34054446	451998	1.999	5.379	0.07139
+baruch_document_MP_node_ok_	baruch_bench	12091966	18553808	335816	1.91	2.931	0.05304
+baruch_document_MP_node_kind_	baruch_bench	11839112	29437792	319976	1.87	4.65	0.05054
+baruch_inlines_MP_add_text_	baruch_bench	11645639	18405184	199815	1.839	2.907	0.03156
+baruch_blocks_MP_lines_text_	baruch_bench	11071903	23173443	26182	1.749	3.66	0.004136
+baruch_inlines_MP_merge_texts_	baruch_bench	10240997	34975557	29261	1.618	5.525	0.004622
+for_cpstr_ne	baruch_bench	10163006	10163006	355467	1.605	1.605	0.05615
+unset_signal_ops	baruch_bench	9943956	9943956	903996	1.571	1.571	0.1428
+baruch_blocks_state_MP_set_flag_	baruch_bench	9465674	11002010	266362	1.495	1.738	0.04207
+baruch_blocks_MP_continue_core_	baruch_bench	9352102	18479754	118214	1.477	2.919	0.01867
+other (229 functions)	-	259915431	-	8816845	41.05	-	1.393

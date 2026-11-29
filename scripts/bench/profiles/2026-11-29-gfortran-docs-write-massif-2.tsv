@@ -1,0 +1,21 @@
+# mode: profile-gnu (GNU Fortran (GCC) 16.2.0)
+# corpus: docs, 6330965 bytes, sha256 5d648f0c4f0aa7dc
+# stage: write (inside __baruch_options_MOD_write_markdown_character)
+# extensions: none
+# runtime: /opt/gcc/bin/16.2.0/lib64/libgfortran.so.5
+# profiler: valgrind-3.22.0
+# driver: stage write bytes 6330965 repeat 1 best  3.73507E+00 total  3.73507E+00 lines 111958 nodes 313202 texts 150427 text 4346165 output 6329188
+# tool: massif, the peak snapshot; top 40 allocation sites of its heap tree
+# total: peak heap 89674911 bytes (85.52 MiB) and 6711073 bytes of allocator overhead, at 2752890066 instructions; 14.16 bytes per input byte (6330965 bytes)
+site	bytes at the peak	share %	bytes/byte
+__baruch_document_MOD_allocate_pools (baruch_document.F90:1436)	45583056	50.8	7.2
+__baruch_writer_MOD_write_markdown_document (baruch_writer.F90:186)	12661974	14.1	2
+__baruch_document_MOD_set_source (baruch_document.F90:1932)	6330987	7.06	1
+read_whole.2 (baruch_bench.F90:440)	6330965	7.06	1
+__baruch_writer_MOD_write_markdown_document (baruch_writer.F90:235)	6329188	7.06	0.9997
+__baruch_document_MOD_compact (baruch_document.F90:733)	5967767	6.65	0.9426
+__baruch_writer_MOD_write_markdown_document (baruch_writer.F90:189)	3758424	4.19	0.5937
+__baruch_document_MOD_compact (baruch_document.F90:684)	1793560	2	0.2833
+__baruch_input_MOD_index_lines (baruch_input.F90:130)	895664	0.999	0.1415
+other (0 sites)	0	0	0
+below the threshold	23326	0.026	0.003684

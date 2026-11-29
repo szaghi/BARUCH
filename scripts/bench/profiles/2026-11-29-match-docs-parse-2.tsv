@@ -1,0 +1,50 @@
+# mode: profile-gnu (GNU Fortran (GCC) 16.2.0), profile-nvf (nvfortran 26.9-0 64-bit target on x86-64 Linux -tp alderlake ), profile-intel (ifx (IFX) 2026.2.0 20261001)
+# corpus: docs, 6330965 bytes, sha256 5d648f0c4f0aa7dc
+# stage: parse
+# extensions: none
+# profiler: valgrind-3.22.0
+# tool: match (callgrind, the instructions each compiled procedure owns: its own and those of the runtime and libc functions it calls), gfortran, nvfortran, ifx matched by procedure name; top 40 procedures by their largest cost
+# total: gfortran 809102726 Ir (127.8 per input byte); nvfortran 1371593958 Ir (216.6 per input byte); ifx 1064936335 Ir (168.2 per input byte) (6330965 bytes)
+# gap: nvfortran - gfortran: 562491232 Ir (88.85 per input byte); the 9 procedures of largest difference explain 82.07 %; ifx - gfortran: 255833609 Ir (40.41 per input byte); the 7 procedures of largest difference explain 80.4 %
+procedure	key	gfortran own	gfortran calls	gfortran own/call	gfortran calls/byte	nvfortran own	nvfortran calls	nvfortran own/call	nvfortran calls/byte	ifx own	ifx calls	ifx own/call	ifx calls/byte	nvfortran - gfortran	ifx - gfortran
+baruch_inlines::parse_inline	baruch_inlines_parse_inline	46497229	339077	137.1	0.05356	53944460	339077	159.1	0.05356	119966724	339077	353.8	0.05356	7447231	73469495
+baruch_document::put_string	baruch_document_put_string	0	0	-	0	98734406	285222	346.2	0.04505	31587637	285222	110.7	0.04505	98734406	31587637
+baruch_inlines::map_lines	baruch_inlines_map_lines	81013692	29261	2769	0.004622	86684360	29261	2962	0.004622	50138185	29261	1713	0.004622	5670668	-30875507
+baruch_document::compact	baruch_document_compact	23341359	1	2.334e+07	1.58e-07	76908871	1	7.691e+07	1.58e-07	29943492	1	2.994e+07	1.58e-07	53567512	6602133
+baruch_document::literal_trusted	baruch_document_literal_trusted	21289019	99447	214.1	0.01571	75308113	99447	757.3	0.01571	49903380	99447	501.8	0.01571	54019094	28614361
+baruch_blocks::lines_text	baruch_blocks_lines_text	21942310	26182	838.1	0.004136	68994703	26182	2635	0.004136	22129925	26182	845.2	0.004136	47052393	187615
+baruch_inlines::add_text	baruch_inlines_add_text	12731752	194068	65.6	0.03065	61137780	199815	306	0.03156	18405196	199815	92.11	0.03156	48406028	5673444
+baruch_document::get_string	baruch_document_get_string	13236693	99460	133.1	0.01571	59745345	99460	600.7	0.01571	26600550	99460	267.4	0.01571	46508652	13363857
+baruch_blocks::paragraph_text	baruch_blocks_paragraph_text	13928902	23029	604.8	0.003638	54292006	23029	2358	0.003638	25481012	23029	1106	0.003638	40363104	11552110
+baruch_document::clear_node	baruch_document_clear_node	31746219	314319	101	0.04965	49515831	373708	132.5	0.05903	39986756	373708	107	0.05903	17769612	8240537
+baruch_inlines::add_node	baruch_inlines_add_node	20945868	130630	160.3	0.02063	13280555	282565	47	0.04463	47366106	282565	167.6	0.04463	-7665313	26420238
+baruch_inlines::source_byte	baruch_inlines_source_byte	0	0	-	0	46080306	600038	76.8	0.09478	556	12	46.33	1.895e-06	46080306	556
+baruch_inlines::handle_backticks	baruch_inlines_handle_backticks	29340395	59159	496	0.009344	37319885	59159	630.8	0.009344	41774874	59159	706.1	0.009344	7979490	12434479
+baruch_inlines_scan::code_content	baruch_inlines_scan_code_content	9698182	59158	163.9	0.009344	36594095	59158	618.6	0.009344	20291655	59158	343	0.009344	26895913	10593473
+baruch_inlines::parse_block	baruch_inlines_parse_block	25876240	29261	884.3	0.004622	34158264	29261	1167	0.004622	24950384	29261	852.7	0.004622	8282024	-925856
+baruch_blocks::incorporate_line	baruch_blocks_incorporate_line	30936765	111958	276.3	0.01768	26000739	111958	232.2	0.01768	31411524	111958	280.6	0.01768	-4936026	474759
+baruch_document::new_node_trusted	baruch_document_new_node_trusted	14746673	313759	47	0.04956	14746673	313759	47	0.04956	31062141	313759	99	0.04956	0	16315468
+baruch_document::set_string_trusted	baruch_document_set_string_trusted	30035775	285222	105.3	0.04505	10838436	285222	38	0.04505	23673426	285222	83	0.04505	-19197339	-6362349
+baruch_blocks_state::find_nonspace	baruch_blocks_state_find_nonspace	25395850	337984	75.14	0.05339	19140860	337984	56.63	0.05339	16673996	337984	49.33	0.05339	-6254990	-8721854
+baruch_inlines::flush_text	baruch_inlines_flush_text	25016982	151935	164.7	0.024	5519424	168523	32.75	0.02662	0	0	-	0	-19497558	-25016982
+baruch_blocks::add_text	baruch_blocks_add_text	14747387	109544	134.6	0.0173	12329542	109544	112.6	0.0173	23204887	109544	211.8	0.0173	-2417845	8457500
+baruch_blocks::try_core_starts	baruch_blocks_try_core_starts	18827560	110226	170.8	0.01741	18426491	110226	167.2	0.01741	22509640	110226	204.2	0.01741	-401069	3682080
+baruch_document::append_child_trusted	baruch_document_append_child_trusted	19998007	374002	53.47	0.05908	17578094	374002	47	0.05908	21426492	374002	57.29	0.05908	-2419913	1428485
+baruch_blocks_scan::scan_list_marker	baruch_blocks_scan_scan_list_marker	3170969	99259	31.95	0.01568	4086777	99259	41.17	0.01568	19088708	99259	192.3	0.01568	915808	15917739
+baruch_document::move_nodes	baruch_document_move_nodes	18796065	1	1.88e+07	1.58e-07	14411222	1	1.441e+07	1.58e-07	14411221	1	1.441e+07	1.58e-07	-4384843	-4384844
+baruch_document::node_kind_trusted	baruch_document_node_kind_trusted	10625841	1180649	9	0.1865	18709936	1336424	14	0.2111	12721960	1272196	10	0.2009	8084095	2096119
+baruch_document::lines_number	baruch_document_lines_number	292620	29262	10	0.004622	18376080	798960	23	0.1262	175572	29262	6	0.004622	18083460	-117048
+baruch_document::line_first_trusted	baruch_document_line_first_trusted	9857696	616106	16	0.09732	17867074	616106	29	0.09732	8625484	616106	14	0.09732	8009378	-1232212
+baruch_blocks::try_extension_starts	baruch_blocks_try_extension_starts	7867977	201743	39	0.03187	8674949	201743	43	0.03187	17753384	201743	88	0.03187	806972	9885407
+baruch_inlines::handle_close_bracket	baruch_inlines_handle_close_bracket	6795005	10028	677.6	0.001584	17660526	10028	1761	0.001584	13123983	10028	1309	0.001584	10865521	6328978
+baruch_document::detach	baruch_document_detach	23994	558	43	8.814e-05	16649132	451957	36.84	0.07139	711088	18566	38.3	0.002933	16625138	687094
+baruch_inlines::merge_texts	baruch_inlines_merge_texts	11912542	29261	407.1	0.004622	16526991	29261	564.8	0.004622	14527995	29261	496.5	0.004622	4614449	2615453
+baruch_inlines::closing_backticks	baruch_inlines_closing_backticks	15970362	59159	270	0.009344	16117354	59159	272.4	0.009344	11283773	59159	190.7	0.009344	146992	-4686589
+baruch_inlines_scan::unescape	baruch_inlines_scan_unescape	6115367	10265	595.7	0.001621	12374387	10265	1205	0.001621	8379400	10265	816.3	0.001621	6259020	2264033
+baruch_blocks_definitions::scan_destination	baruch_blocks_definitions_scan_destination	11604512	8633	1344	0.001364	10020929	8628	1161	0.001363	5319937	8633	616.2	0.001364	-1583583	-6284575
+baruch_blocks_state::set_flag	baruch_blocks_state_set_flag	10104924	266362	37.94	0.04207	11469215	266362	43.06	0.04207	11002010	266362	41.3	0.04207	1364291	897086
+baruch_blocks_scan::is_space_or_tab	baruch_blocks_scan_is_space_or_tab	11187891	387652	28.86	0.06123	5676749	436673	13	0.06897	3392176	424022	8	0.06698	-5511142	-7795715
+baruch_inlines::process_emphasis	baruch_inlines_process_emphasis	8500689	37893	224.3	0.005985	10605797	37893	279.9	0.005985	3378863	37893	89.17	0.005985	2105108	-5121826
+baruch_blocks::continue_core	baruch_blocks_continue_core	7172644	118214	60.68	0.01867	5371937	118214	45.44	0.01867	9352102	118214	79.11	0.01867	-1800707	2179458
+baruch_blocks_state::char_at	baruch_blocks_state_char_at	1996814	150451	13.27	0.02376	8710287	504717	17.26	0.07972	6861002	513679	13.36	0.08114	6713473	4864188
+other (158 procedures)	-	135813955	-	-	-	181005377	-	-	-	186339139	-	-	-	45191422	50525184

@@ -1,0 +1,24 @@
+# the instructions of v0.1.0 against cmark and now (szaghi/BARUCH#6, G4): callgrind, one repetition of each stage, profile.sh
+# v0.1.0: src/lib as at 8336f4f (a scratch copy of the tree of the night align-opt-3-4 step 02, whose src/lib differs from
+# 8336f4f in the streaming writer only), measured with profile.sh --mode MODE --corpus FILE --stage S on 2026-11-29;
+# now: the latest summaries of scripts/bench/profiles; cmark: its latest summaries. parse = load + parse (the load
+# of v0.1.0 is the current one: no step after v0.1.0 changed baruch_input). Ir/B = instructions per input byte.
+corpus	stage	compiler	cmark Ir/B	v0.1.0 Ir	v0.1.0 Ir/B	v0.1.0 ratio	now Ir/B	now ratio
+generated	parse	gfortran	132.3	3344144961	334.1	2.52	216.2	1.63
+generated	parse	nvfortran	132.3	4715732262	471.1	3.56	356.4	2.69
+generated	parse	ifx	132.3	3773563569	377.0	2.85	273.9	2.07
+generated	render	gfortran	20.5	818778336	81.8	3.98	42.1	2.05
+generated	render	nvfortran	20.5	1818749959	181.7	8.85	71.8	3.50
+generated	render	ifx	20.5	1257170913	125.6	6.12	54.7	2.66
+generated	write	gfortran	195.1	3936027662	393.2	2.02	307.7	1.58
+generated	write	nvfortran	195.1	9866854989	985.7	5.05	662.9	3.40
+generated	write	ifx	195.1	6523333063	651.7	3.34	476.9	2.45
+docs	parse	gfortran	99.5	2066898851	326.5	3.28	241.1	2.42
+docs	parse	nvfortran	99.5	3972767677	627.5	6.30	545.7	5.48
+docs	parse	ifx	99.5	2771564076	437.8	4.40	363.9	3.66
+docs	render	gfortran	19.8	551810527	87.2	4.41	34.7	1.75
+docs	render	nvfortran	19.8	1023729821	161.7	8.18	59.2	3.00
+docs	render	ifx	19.8	719071945	113.6	5.75	43.3	2.19
+docs	write	gfortran	198.6	1794552795	283.5	1.43	240.7	1.21
+docs	write	nvfortran	198.6	4284181933	676.7	3.41	496.9	2.50
+docs	write	ifx	198.6	3025286032	477.9	2.41	373.4	1.88

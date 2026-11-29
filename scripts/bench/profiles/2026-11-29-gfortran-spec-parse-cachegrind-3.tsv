@@ -1,0 +1,51 @@
+# mode: profile-gnu (GNU Fortran (GCC) 16.2.0)
+# corpus: spec, 205025 bytes, sha256 257c41ad946f7a14
+# stage: parse (inside __baruch_options_MOD_parse)
+# extensions: none
+# runtime: /opt/gcc/bin/16.2.0/lib64/libgfortran.so.5
+# profiler: valgrind-3.22.0
+# driver: stage parse bytes 205025 repeat 1 best  5.13947E-01 total  5.13947E-01 lines 9756 nodes 6465 texts 2831 text 96851 output 0
+# tool: cachegrind (callgrind --cache-sim=yes --branch-sim=yes), top 40 functions by exclusive Ir
+# total: 26741991 Ir, 14839082 data references, 80643 D1 misses (0.543 %), 19338 LL misses (0.0465 % of all references), 4222251 branches, 189992 mispredicted (4.5 %); per input byte (205025 bytes): 130.4 Ir, 0.3933 D1 misses, 0.09432 LL misses, 0.9267 mispredicted
+function	object	Ir	data refs	D1 misses	LL misses	branches	mispredicted	D1 miss %	LL miss %	mispredict %	D1 misses/byte
+__baruch_blocks_MOD_incorporate_line	baruch_bench	2040726	1273624	0	27	125136	6641	0	0.000815	5.31	0
+__memcpy_avx_unaligned_erms	libc.so.6	1531083	2163663	45557	13035	1103564	29553	2.11	0.353	2.68	0.2222
+_gfortran_string_index	libgfortran.so.5.0.0	1429854	231652	80	3	355145	6429	0.0345	0.000181	1.81	0.0003902
+__baruch_blocks_state_MOD_find_nonspace	baruch_bench	1408934	816018	1	7	161505	14173	0.000123	0.000315	8.78	4.877e-06
+__baruch_blocks_MOD_add_text	baruch_bench	1119035	616179	0	29	108116	6105	0	0.00167	5.65	0
+_int_free	libc.so.6	1078827	454377	84	2	164053	2006	0.0185	0.00013	1.22	0.0004097
+__baruch_inlines_MOD_parse_inline	baruch_bench	934636	343346	23	31	156572	12605	0.0067	0.00243	8.05	0.0001122
+__baruch_blocks_MOD_try_core_starts	baruch_bench	829784	487435	0	59	49994	1290	0	0.00448	2.58	0
+malloc	libc.so.6	815129	358686	715	2	132705	5961	0.199	0.00017	4.49	0.003487
+__baruch_blocks_MOD_lines_text	baruch_bench	700656	316592	13	18	85772	5490	0.00411	0.00177	6.4	6.341e-05
+__baruch_blocks_MOD_continue_core	baruch_bench	674534	384891	0	26	44602	10374	0	0.00245	23.3	0
+__baruch_blocks_state_MOD_set_flag	baruch_bench	649141	328340	337	14	57746	4780	0.103	0.00143	8.28	0.001644
+__baruch_blocks_MOD_parse_blocks	baruch_bench	634470	556335	5	38	19548	27	0.000899	0.00319	0.138	2.439e-05
+_gfortran_string_len_trim	libgfortran.so.5.0.0	613284	102214	2480	0	160530	6208	2.43	0	3.87	0.0121
+free	libc.so.6	585781	302338	165	0	75585	890	0.0546	0	1.18	0.0008048
+__baruch_document_MOD_set_string_trusted	baruch_bench	583596	308568	855	849	60372	2275	0.277	0.0952	3.77	0.00417
+__baruch_document_MOD_clear_node	baruch_bench	497882	310368	3667	2832	25864	0	1.18	0.35	0	0.01789
+__baruch_inlines_MOD_flush_text.part.0	baruch_bench	455491	139349	17	9	44518	5885	0.0122	0.00151	13.2	8.292e-05
+__baruch_document_MOD_append_child_trusted	baruch_bench	432787	304870	4	5	32299	1416	0.00131	0.000678	4.38	1.951e-05
+__baruch_document_MOD_node_kind_trusted	baruch_bench	424791	283194	50	1	94398	1006	0.0177	0.000141	1.07	0.0002439
+__baruch_blocks_state_MOD_start_line	baruch_bench	388399	244418	0	11	23724	4082	0	0.00174	17.2	0
+__baruch_document_MOD_move_nodes	baruch_bench	387933	329735	8315	14	9700	8	2.52	0.00195	0.0825	0.04056
+__baruch_document_MOD_compact	baruch_bench	367824	172616	5216	65	39564	3004	3.02	0.012	7.59	0.02544
+__baruch_blocks_MOD_try_extension_starts	baruch_bench	355407	264277	0	5	9113	11	0	0.000807	0.121	0
+__baruch_blocks_state_MOD_advance_bytes	baruch_bench	340806	102151	0	10	73629	2219	0	0.00226	3.01	0
+__baruch_document_MOD_line_first_trusted	baruch_bench	337248	147546	1196	1	63234	4	0.811	0.000206	0.00633	0.005833
+__baruch_inlines_MOD_add_node	baruch_bench	334202	95500	0	8	33624	4058	0	0.00186	12.1	0
+__baruch_blocks_scan_MOD_is_space_or_tab	baruch_bench	332344	154549	15	2	39511	1025	0.00971	0.000411	2.59	7.316e-05
+__baruch_document_MOD_new_node_trusted	baruch_bench	303808	161600	3	4	12928	86	0.00186	0.000859	0.665	1.463e-05
+__baruch_inlines_MOD_map_lines	baruch_bench	303081	109654	6	14	34304	7788	0.00547	0.00339	22.7	2.926e-05
+__baruch_inlines_MOD_parse_block	baruch_bench	282605	168843	3	17	21917	1380	0.00178	0.00377	6.3	1.463e-05
+__memset_avx2_unaligned_erms	libc.so.6	279344	130809	5895	1231	122765	427	4.51	0.3	0.348	0.02875
+__baruch_inlines_MOD_merge_texts	baruch_bench	263601	93348	5	21	39736	6100	0.00536	0.00588	15.4	2.439e-05
+__baruch_blocks_state_MOD_add_line	baruch_bench	249336	159298	21	6	13852	0	0.0132	0.00147	0	0.0001024
+__baruch_blocks_MOD_close_blocks	baruch_bench	195701	107318	1	14	14279	1711	0.000932	0.00462	12	4.877e-06
+__baruch_blocks_state_MOD_char_at	baruch_bench	191632	122043	1	2	28908	2634	0.000819	0.000638	9.11	4.877e-06
+__baruch_inlines_MOD_add_text	baruch_bench	178782	87382	2	5	21204	339	0.00229	0.00188	1.6	9.755e-06
+__baruch_document_MOD_line_last_trusted	baruch_bench	175728	87864	953	2	32949	0	1.08	0.000759	0	0.004648
+__baruch_blocks_MOD_add_block	baruch_bench	163709	99772	0	12	14340	1980	0	0.00455	13.8	0
+__baruch_blocks_scan_MOD_scan_open_fence	baruch_bench	163466	38711	336	7	42861	3750	0.868	0.00346	8.75	0.001639
+other (120 functions)	-	3706614	1879609	4622	900	472085	26272	0.246	0.0161	5.57	0.02254

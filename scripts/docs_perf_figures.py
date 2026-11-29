@@ -1418,6 +1418,23 @@ BACKLOG = (
               r'reserve_nodes)$|^baruch_writer_(grow_matrix|grow|grow_logical|ensure)$', '', 'none', 'memory: a reservation too large for a small '
               'document (the doubling stays as the fallback)', 'candidate'),
     Candidate('istr', 'Integers written without an internal `write`', r'^baruch_(html|writer|document)_istr$', '', 'none', 'none', 'candidate'),
+    Candidate('in-place', 'Literals read in place by the renderer and the writer', r'^baruch_document_(put_bytes|put_run|'
+              r'put_string_trusted|put_source_trusted|string_length_trusted|string_count_trusted|string_char_trusted|'
+              r'string_equals_trusted|source_byte_trusted|literal_trusted|info_trusted|destination_trusted|title_trusted|'
+              r'label_trusted|source_slice_trusted|string_slot_trusted|get_string)$', '14-literals-in-place', 'internal',
+              'none to the output (HTML and Markdown byte-identical): internal sinks of the document, not exported',
+              'candidate'),
+    Candidate('tombstones', 'Fewer tombstones, a cheaper compaction', r'^baruch_document_(compact|move_nodes|number_live|'
+              r'renew_trusted|detach_trusted)$|^baruch_inlines_(keep_spare|make_node|merge_texts)$', '15-no-compaction',
+              'internal', 'the trees node for node as before; a handle no longer tells the order the nodes were made in',
+              'candidate'),
+    Candidate('trusted-writes', 'Trusted writes inside the parser', r'^baruch_document_(new_node_trusted|'
+              r'append_child_trusted|insert_before_trusted|insert_after_trusted|set_span_trusted|set_int_slot_trusted|'
+              r'set_string_trusted|node_kind_trusted|parent_trusted|first_child_trusted|last_child_trusted|'
+              r'next_sibling_trusted|prev_sibling_trusted|span_first_trusted|span_last_trusted|int_slot_trusted|'
+              r'heading_level_trusted|list_type_trusted|list_start_trusted|list_tight_trusted|line_first_trusted|'
+              r'line_last_trusted)$', '16-no-checks', 'internal', 'a parser defect would no longer be caught by the '
+              'public checks (the public methods keep them; the debug modes and the fuzzer run the parser)', 'candidate'),
     Candidate('build', 'Building the tree node by node', r'^baruch_document_(new_node|clear_node|append_child|set_span|'
               r'set_literal|store_string|put_string|detach|unlink|set_int_slot)$|^baruch_inlines_(add_node|add_text_node|'
               r'insert_emph)$|^baruch_blocks_state_set_flag$', '',

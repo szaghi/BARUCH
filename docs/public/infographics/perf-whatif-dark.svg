@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="840" height="880" viewBox="0 0 840 880" role="img" aria-label="Instructions per input byte each what-if experiment saves on the load and parse, the rendering, the tree writer and the streaming writer, generated document, gfortran and nvfortran (ifx for the experiments that target it)">
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="1132" viewBox="0 0 840 1132" role="img" aria-label="Instructions per input byte each what-if experiment saves on the load and parse, the rendering, the tree writer and the streaming writer, generated document, gfortran and nvfortran (ifx for the experiments that target it)">
 <title>Instructions per input byte each what-if experiment saves on the load and parse, the rendering, the tree writer and the streaming writer, generated document, gfortran and nvfortran (ifx for the experiments that target it)</title>
-<rect width="840" height="880" rx="14" fill="#060c07"/>
+<rect width="840" height="1132" rx="14" fill="#060c07"/>
 <text x="24.0" y="36.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="600" text-anchor="start" fill="#7fbf78">WHAT-IF: INSTRUCTIONS SAVED PER INPUT BYTE, BY STAGE</text>
 <rect x="24.0" y="48.0" width="12.0" height="12.0" rx="2" fill="#39ff6a"/>
 <text x="42.0" y="58.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#b8f5b0">load+parse</text>
@@ -136,6 +136,41 @@
 <rect x="174.4" y="812.0" width="1.9" height="20.0" rx="0" fill="#6dff92" fill-opacity="0.45" stroke="#060c07" stroke-width="1"/>
 <rect x="176.3" y="812.0" width="0.1" height="20.0" rx="0" fill="#b8f5b0" fill-opacity="0.85" stroke="#060c07" stroke-width="1"/>
 <text x="184.3" y="826.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#7fbf78">4.4 Ir/B</text>
-<line x1="174.0" y1="78.0" x2="174.0" y2="836.0" stroke="#18281a" stroke-width="1"/>
-<text x="174.0" y="854.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" text-anchor="middle" fill="#7fbf78">0</text>
+<text x="164.0" y="854.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="400" text-anchor="end" fill="#b8f5b0">14 · gfortran</text>
+<rect x="174.0" y="840.0" width="9.7" height="20.0" rx="0" fill="#4f8a4a" stroke="#060c07" stroke-width="1"/>
+<rect x="183.7" y="840.0" width="39.4" height="20.0" rx="0" fill="#6dff92" fill-opacity="0.45" stroke="#060c07" stroke-width="1"/>
+<text x="231.1" y="854.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#7fbf78">92.5 Ir/B</text>
+<text x="164.0" y="882.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="400" text-anchor="end" fill="#b8f5b0">14 · nvfortran</text>
+<rect x="174.0" y="868.0" width="35.0" height="20.0" rx="0" fill="#4f8a4a" stroke="#060c07" stroke-width="1"/>
+<rect x="209.0" y="868.0" width="169.4" height="20.0" rx="0" fill="#6dff92" fill-opacity="0.45" stroke="#060c07" stroke-width="1"/>
+<text x="386.4" y="882.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#7fbf78">385.2 Ir/B</text>
+<text x="164.0" y="910.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="400" text-anchor="end" fill="#b8f5b0">14 · ifx</text>
+<rect x="174.0" y="896.0" width="19.9" height="20.0" rx="0" fill="#4f8a4a" stroke="#060c07" stroke-width="1"/>
+<rect x="193.9" y="896.0" width="91.2" height="20.0" rx="0" fill="#6dff92" fill-opacity="0.45" stroke="#060c07" stroke-width="1"/>
+<text x="293.1" y="910.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#7fbf78">209.3 Ir/B</text>
+<text x="164.0" y="938.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="400" text-anchor="end" fill="#b8f5b0">15 · gfortran</text>
+<rect x="174.0" y="924.0" width="23.8" height="20.0" rx="0" fill="#39ff6a" stroke="#060c07" stroke-width="1"/>
+<text x="205.8" y="938.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#7fbf78">44.9 Ir/B  more: write</text>
+<text x="164.0" y="966.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="400" text-anchor="end" fill="#b8f5b0">15 · nvfortran</text>
+<rect x="174.0" y="952.0" width="21.4" height="20.0" rx="0" fill="#39ff6a" stroke="#060c07" stroke-width="1"/>
+<rect x="195.4" y="952.0" width="0.1" height="20.0" rx="0" fill="#b8f5b0" fill-opacity="0.85" stroke="#060c07" stroke-width="1"/>
+<text x="203.5" y="966.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#7fbf78">40.5 Ir/B  more: write</text>
+<text x="164.0" y="994.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="400" text-anchor="end" fill="#b8f5b0">15 · ifx</text>
+<rect x="174.0" y="980.0" width="12.5" height="20.0" rx="0" fill="#39ff6a" stroke="#060c07" stroke-width="1"/>
+<text x="194.5" y="994.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#7fbf78">23.5 Ir/B  more: write</text>
+<text x="164.0" y="1022.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="400" text-anchor="end" fill="#b8f5b0">16 · gfortran</text>
+<rect x="174.0" y="1008.0" width="15.6" height="20.0" rx="0" fill="#39ff6a" stroke="#060c07" stroke-width="1"/>
+<rect x="189.6" y="1008.0" width="0.1" height="20.0" rx="0" fill="#b8f5b0" fill-opacity="0.85" stroke="#060c07" stroke-width="1"/>
+<text x="197.7" y="1022.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#7fbf78">29.6 Ir/B</text>
+<text x="164.0" y="1050.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="400" text-anchor="end" fill="#b8f5b0">16 · nvfortran</text>
+<rect x="174.0" y="1036.0" width="17.4" height="20.0" rx="0" fill="#39ff6a" stroke="#060c07" stroke-width="1"/>
+<rect x="191.4" y="1036.0" width="0.2" height="20.0" rx="0" fill="#b8f5b0" fill-opacity="0.85" stroke="#060c07" stroke-width="1"/>
+<text x="199.5" y="1050.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#7fbf78">33 Ir/B</text>
+<text x="164.0" y="1078.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="400" text-anchor="end" fill="#b8f5b0">16 · ifx</text>
+<rect x="174.0" y="1064.0" width="14.5" height="20.0" rx="0" fill="#39ff6a" stroke="#060c07" stroke-width="1"/>
+<rect x="188.5" y="1064.0" width="0.1" height="20.0" rx="0" fill="#6dff92" fill-opacity="0.45" stroke="#060c07" stroke-width="1"/>
+<rect x="188.6" y="1064.0" width="0.2" height="20.0" rx="0" fill="#b8f5b0" fill-opacity="0.85" stroke="#060c07" stroke-width="1"/>
+<text x="196.8" y="1078.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#7fbf78">27.9 Ir/B</text>
+<line x1="174.0" y1="78.0" x2="174.0" y2="1088.0" stroke="#18281a" stroke-width="1"/>
+<text x="174.0" y="1106.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" text-anchor="middle" fill="#7fbf78">0</text>
 </svg>

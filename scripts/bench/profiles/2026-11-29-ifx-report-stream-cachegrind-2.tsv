@@ -1,0 +1,51 @@
+# mode: profile-intel (ifx (IFX) 2026.2.0 20261001)
+# corpus: report, 9489959 bytes, sha256 01cc0d05d36e9ced
+# stage: stream (inside baruch_bench_report_MP_write_report_)
+# extensions: none
+# runtime: /opt/intel/oneapi/compiler/2026.2/lib/libimf.so
+# profiler: valgrind-3.22.0
+# driver: stage stream bytes 9489959 repeat 1 best  1.27656E+02 total  1.27656E+02
+# tool: cachegrind (callgrind --cache-sim=yes --branch-sim=yes), top 40 functions by exclusive Ir
+# total: 7662680952 Ir, 3010762465 data references, 1717695 D1 misses (0.0571 %), 2843 LL misses (2.66e-05 % of all references), 1093135682 branches, 45126801 mispredicted (4.13 %); per input byte (9489959 bytes): 807.5 Ir, 0.181 D1 misses, 0.0002996 LL misses, 4.755 mispredicted
+function	object	Ir	data refs	D1 misses	LL misses	branches	mispredicted	D1 miss %	LL miss %	mispredict %	D1 misses/byte
+do_deallocate_all'2	baruch_bench	680825949	336540627	22954	6	81483584	6700108	0.00682	5.9e-07	8.22	0.002419
+for_allocate_handle	baruch_bench	602093655	200697885	9311	0	87259950	141922	0.00464	0	0.163	0.0009811
+_int_free	libc.so.6	496599809	205387572	5606	0	78608439	1514479	0.00273	0	1.93	0.0005907
+baruch_writer_MP_escape_text_	baruch_bench	424654749	141498357	24140	4	58778865	4829544	0.0171	7.07e-07	8.22	0.002544
+malloc	libc.so.6	396342431	166790072	93577	1	62174494	628016	0.0561	1.78e-07	1.01	0.009861
+for_deallocate_handle	baruch_bench	331587772	130889910	140	0	61081958	803221	0.000107	0	1.31	1.475e-05
+do_deallocate_all	baruch_bench	290227340	123532480	35516	8	50551484	1754696	0.0288	1.93e-06	3.47	0.003742
+free	libc.so.6	272787662	140793632	21212	0	35198408	173607	0.0151	0	0.493	0.002235
+for_index_back	baruch_bench	263960074	62173016	0	0	30445955	469917	0	0	1.54	0
+_mm_malloc	baruch_bench	244327860	52355970	591	21	34903980	0	0.00113	7.08e-06	0	6.228e-05
+unset_signal_ops	baruch_bench	193591266	123194442	0	0	17599206	7	0	0	3.98e-05	0
+__intel_avx_rep_memcpy	baruch_bench	188721832	90569504	257858	55	16823258	5119177	0.285	1.97e-05	30.4	0.02717
+for_index	baruch_bench	172456271	33678062	110912	0	49101973	2521565	0.329	0	5.14	0.01169
+for_dealloc_allocatable_handle	baruch_bench	164681860	74106837	0	0	24702279	209592	0	0	0.848	0
+for_concat	baruch_bench	160345062	47282168	4047	0	31587360	2242606	0.00856	0	7.1	0.0004265
+baruch_writer_MP_escape_markdown_	baruch_bench	148145514	106813380	262	0	2786436	29624	0.000245	0	1.06	2.761e-05
+for_cpstr_ge	baruch_bench	121211328	32768476	6	0	16384238	1082824	1.83e-05	0	6.61	6.322e-07
+for_cpstr_le	baruch_bench	120758703	32876400	1	1	19349931	823426	3.04e-06	6.51e-07	4.26	1.054e-07
+baruch_writer_MP_last_closers_	baruch_bench	120017640	33583457	0	2	22036344	862630	0	1.3e-06	3.91	0
+for_check_mult_overflow64	baruch_bench	117925736	42795040	2859	1	11927704	650455	0.00668	6.22e-07	5.45	0.0003013
+for_cpystr	baruch_bench	113484350	60421327	580	1	14583223	816996	0.00096	5.75e-07	5.6	6.112e-05
+baruch_stream_MP_row_line_	baruch_bench	109152717	39227324	1	31	10739915	650966	2.55e-06	2.09e-05	6.06	1.054e-07
+baruch_stream_MP_text_escaped_	baruch_bench	108271993	24548599	0	0	21390996	564393	0	0	2.64	0
+for_cpstr_eq	baruch_bench	101553111	26320226	10315	0	17205581	511472	0.0392	0	2.97	0.001087
+baruch_writer_MP_match_brackets_	baruch_bench	100921665	29044404	3642	16	17773359	896711	0.0125	1.23e-05	5.05	0.0003838
+baruch_blocks_scan_MP_scan_list_marker_	baruch_bench	70696520	24779795	0	0	5453427	412230	0	0	7.56	0
+__memcpy_avx_unaligned_erms	libc.so.6	69845676	24622431	173850	145	17662168	2785498	0.706	0.000153	15.8	0.01832
+baruch_inlines_scan_MP_classify_	baruch_bench	65286540	34621650	9240	5	4945950	12837	0.0267	5e-06	0.26	0.0009737
+baruch_writer_MP_put_raw_	baruch_bench	61047204	35828166	14	0	3116688	257017	3.91e-05	0	8.25	1.475e-06
+_mm_free	baruch_bench	52355964	17451988	17	0	17451988	0	9.74e-05	0	0	1.791e-06
+baruch_writer_MP_put_	baruch_bench	49728276	23022350	0	0	4604470	10535	0	0	0.229	0
+for_write_seq_xmit	baruch_bench	44789574	18054712	0	43	7985738	16230	0	6.84e-05	0.203	0
+_int_malloc	libc.so.6	41851866	16208005	54017	316	7400869	562637	0.333	0.000544	7.6	0.005692
+for__acquire_lun	baruch_bench	41720931	17333180	312	14	7459365	50628	0.0018	2.37e-05	0.679	3.288e-05
+for_trim	baruch_bench	40137835	6906972	0	0	7769230	995292	0	0	12.8	0
+for__resource_acquire	baruch_bench	39485772	21936540	3	0	5849744	390108	1.37e-05	0	6.67	3.161e-07
+baruch_writer_MP_last_char_	baruch_bench	39311696	16609175	0	0	2647294	187505	0	0	7.08	0
+baruch_stream_MP_emit_	baruch_bench	38212016	15992452	0	29	1215412	190893	0	5.35e-05	15.7	0
+baruch_writer_MP_block_start_escape_	baruch_bench	36669030	12533672	0	0	3250842	463183	0	0	14.2	0
+for_flush	baruch_bench	36283027	10242577	0	19	2777648	239101	0	4.08e-05	8.61	0
+other (201 functions)	-	890612676	356729633	876712	2125	119065929	4555153	0.246	0.00017	3.83	0.09238
