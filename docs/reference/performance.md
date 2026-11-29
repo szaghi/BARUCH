@@ -5,6 +5,9 @@ CommonMark reference implementation in C, on the same inputs and the same machin
 are a baseline, so that a later change can be compared with them (`--compare`). cmark is a local measuring aid, never
 a dependency and never run in CI.
 
+Where the time goes inside each stage, function by function and on each compiler, is the subject of
+[Performance analysis](/reference/performance-analysis).
+
 ## Running the benchmark
 
 ```bash

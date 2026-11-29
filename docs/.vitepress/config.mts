@@ -45,6 +45,7 @@ const docs = [
     { text: 'VitePress',    link: '/reference/vitepress' },
     { text: 'Conformance',  link: '/reference/conformance' },
     { text: 'Performance',  link: '/reference/performance' },
+    { text: 'Performance analysis', link: '/reference/performance-analysis' },
     { text: 'API',          link: '/api/' },
   ] },
   { text: 'Project', items: [

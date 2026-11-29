@@ -46,6 +46,7 @@ modes = static-gnu shared-gnu
         tests-gnu tests-gnu-debug tests-gnu-coverage tests-gnu-omp
         tests-nvf tests-nvf-debug tests-nvf-omp
         tests-intel tests-intel-debug
+        profile-gnu profile-nvf profile-intel
 
 [common-variables]
 $STD_GNU = -std=f2018
@@ -143,6 +144,29 @@ help      = Tests, ifx, all checks on but bounds (an ifx false positive, see the
 template  = template-tests template-intel
 cflags    = -c -O0 -g -check all,nobounds -traceback -warn all $STD_INT
 
+# ── profile modes: the benchmark driver alone, release flags plus debug information, built into build/profile/MODE/
+# for scripts/profile.sh (plan szaghi/BARUCH#5, step 1.1). Each compiler keeps the optimisation of its tests mode
+# (what scripts/bench.sh times), so a profile describes the code the benchmark measures: gfortran -O3 -funroll-loops
+# (the release profile) with -g and the frame pointer, nvfortran -O4 -fast (the release profile) with -gopt (debug
+# information that keeps the optimisation), ifx -O3 with -g
+[profile-gnu]
+help      = Benchmark driver for profiling, gfortran, release flags with -g -fno-omit-frame-pointer
+template  = template-profile template-gnu template-release
+cflags    = -c -g -fno-omit-frame-pointer $STD_GNU
+build_dir = build/profile/profile-gnu/
+
+[profile-nvf]
+help      = Benchmark driver for profiling, nvfortran, release flags with -gopt
+template  = template-profile template-nvf template-release
+cflags    = -c -gopt
+build_dir = build/profile/profile-nvf/
+
+[profile-intel]
+help      = Benchmark driver for profiling, ifx, -O3 with -g
+template  = template-profile template-intel
+cflags    = -c -O3 -g $STD_INT
+build_dir = build/profile/profile-intel/
+
 # ── templates: left wins when a mode lists several, so the role template (lib, tests) comes first ──
 [template-base]
 src             = src/lib/ src/third_party/
@@ -193,6 +217,10 @@ output    = libbaruch.so
 [template-tests]
 src       = src/lib/ src/third_party/ src/tests/
 build_dir = exe/
+
+[template-profile]
+src       = src/lib/ src/third_party/ src/tests/bench/
+target    = src/tests/bench/baruch_bench.F90
 
 # ── rules ────────────────────────────────────────────────────────────────────
 [rule-makecoverage]

@@ -90,36 +90,12 @@ if [[ -n "$tsv" ]]; then table "$tsv"; exit 0; fi
 if [[ -z "$cmark" ]]; then cmark=$(command -v cmark || true); fi
 [[ -z "$cmark" || -x "$cmark" ]] || die "no cmark executable $cmark"
 
-# the corpora
+# the corpora (scripts/bench/corpora.sh)
 dir=build/bench/corpus
-mkdir -p "$dir" || die "cannot create $dir"
-# the specification, pinned (https://raw.githubusercontent.com/commonmark/commonmark-spec/0.31.2/spec.txt, CC-BY-SA 4.0)
-spec=src/tests/spec/commonmark-0.31.2/spec.txt
-[[ "$(sha256sum "$spec" 2>/dev/null | cut -d' ' -f1)" == 257c41ad946f7a1414a499aca402a1aa8fdac3678532266611348c1cf54f4b80 ]] \
-  || die "$spec is not the pinned CommonMark 0.31.2 specification"
-cp "$spec" "$dir/spec.md" || die 'cannot copy the specification'
-python3 -I scripts/bench/generate.py "$dir/generated.md" > /dev/null || die 'the generator failed'
-corpora=(spec generated)
-if [[ -n "$docs" ]]; then
-  [[ -d "$docs" ]] || die "no directory $docs"
-  docs=$(cd "$docs" && pwd)
-  : > "$dir/docs.md"
-  pages=0
-  for repo in "$docs"/*/; do
-    repo=${repo%/}
-    name=$(basename "$repo")
-    skip=0
-    for e in "${excludes[@]}"; do [[ "$name" == "$e" ]] && skip=1; done
-    [[ $skip -eq 0 && -d "$repo/docs" ]] || continue
-    while IFS= read -r page; do
-      cat "$page" >> "$dir/docs.md" && printf '\n\n' >> "$dir/docs.md"
-      pages=$((pages + 1))
-    done < <(find "$repo/docs" \( -name node_modules -o -name dist -o -name api -o -name third_party \
-                                  -o -name .vitepress \) -prune -o -type f -name '*.md' -print | LC_ALL=C sort)
-  done
-  [[ $pages -gt 0 ]] || die "no page under $docs/*/docs"
-  corpora+=(docs docs+ext)
-fi
+# shellcheck source=bench/corpora.sh
+source scripts/bench/corpora.sh
+make_corpora "$dir" "$docs" "${excludes[@]}" || die 'the corpora cannot be made'
+[[ -z "$docs" ]] || docs=$(cd "$docs" && pwd)
 # the GFM and VitePress extensions of scripts/corpus.sh but toc: in a concatenation each [[toc]] lists the headings of
 # every page (27 markers, 6336 headings, 10 MB of tables of contents in the 2026-11-28 corpus), which no page does
 extensions=(table strikethrough tasklist autolink alert footnote
