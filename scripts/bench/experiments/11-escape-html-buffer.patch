@@ -1,0 +1,158 @@
+--- a/src/lib/baruch_html.F90	2026-11-29 12:28:39.143360289 +0100
++++ b/src/lib/baruch_html.F90	2026-11-29 12:28:59.843035136 +0100
+@@ -50,8 +50,9 @@
+    character(:), allocatable :: chars        !< Bytes, `chars(1:used)` written.
+    integer(I4P)              :: used = 0_I4P !< Bytes written.
+    contains
+-      procedure, pass(self) :: put !< Append bytes.
+-      procedure, pass(self) :: cr  !< Append a line feed unless the output is empty or ends with one.
++      procedure, pass(self) :: put         !< Append bytes.
++      procedure, pass(self) :: put_escaped !< Append a text HTML-escaped.
++      procedure, pass(self) :: cr          !< Append a line feed unless the output is empty or ends with one.
+ endtype html_buffer
+ 
+ contains
+@@ -187,7 +188,7 @@
+       if (ierr /= BARUCH_OK .or. node == 0_I4P) exit
+       if (plain /= 0_I4P) then ! inside an image: its content as plain text, the alt attribute
+          if (node /= plain) then
+-            if (event == EVENT_TEXT) call out%put(plain_text(doc, node))
++            if (event == EVENT_TEXT) call put_plain_text(doc, node, out)
+             cycle
+          endif
+          plain = 0_I4P
+@@ -282,13 +283,15 @@
+          call out%put('<hr />'//LF)
+       endif
+    case(NODE_TEXT)
+-      call out%put(escape_html(literal_trusted(doc, n)))
++      call out%put_escaped(literal_trusted(doc, n))
+    case(NODE_SOFTBREAK)
+       call out%put(LF)
+    case(NODE_LINEBREAK)
+       call out%put('<br />'//LF)
+    case(NODE_CODE)
+-      call out%put('<code>'//escape_html(literal_trusted(doc, n))//'</code>')
++      call out%put('<code>')
++      call out%put_escaped(literal_trusted(doc, n))
++      call out%put('</code>')
+    case(NODE_HTML_INLINE)
+       call out%put(literal_trusted(doc, n))
+    case(NODE_EMPH)
+@@ -306,7 +309,11 @@
+    case(NODE_LINK)
+       if (enter) then
+          call out%put('<a href="'//escape_href(destination_trusted(doc, n))//'"')
+-         if (len(title_trusted(doc, n)) > 0) call out%put(' title="'//escape_html(title_trusted(doc, n))//'"')
++         if (len(title_trusted(doc, n)) > 0) then
++            call out%put(' title="')
++            call out%put_escaped(title_trusted(doc, n))
++            call out%put('"')
++         endif
+          call out%put('>')
+       else
+          call out%put('</a>')
+@@ -316,7 +323,10 @@
+          call out%put('<img src="'//escape_href(destination_trusted(doc, n))//'" alt="')
+          plain = n
+       else
+-         if (len(title_trusted(doc, n)) > 0) call out%put('" title="'//escape_html(title_trusted(doc, n)))
++         if (len(title_trusted(doc, n)) > 0) then
++            call out%put('" title="')
++            call out%put_escaped(title_trusted(doc, n))
++         endif
+          call out%put('" />')
+       endif
+    case default ! an extension kind no extension writes: transparent
+@@ -324,7 +334,7 @@
+          if (event == EVENT_ENTER_BLOCK .or. event == EVENT_LEAVE_BLOCK) call out%cr()
+       elseif (enter) then
+          if (event == EVENT_ENTER_BLOCK) call out%cr()
+-         call out%put(escape_html(literal_trusted(doc, n)))
++         call out%put_escaped(literal_trusted(doc, n))
+          if (event == EVENT_ENTER_BLOCK) call out%cr()
+       endif
+    endselect
+@@ -345,25 +355,28 @@
+    else
+       e = scan(info, ' '//achar(9)//LF//achar(11)//achar(12)//achar(13))
+       if (e == 0) e = len(info) + 1
+-      call out%put('<pre><code class="language-'//escape_html(info(1:e-1))//'">')
++      call out%put('<pre><code class="language-')
++      call out%put_escaped(info(1:e-1))
++      call out%put('">')
+    endif
+-   call out%put(escape_html(literal_trusted(doc, n))//'</code></pre>'//LF)
++   call out%put_escaped(literal_trusted(doc, n))
++   call out%put('</code></pre>'//LF)
+    endsubroutine code_block
+ 
+-   function plain_text(doc, n) result(text)
+-   !< The plain text of an inline leaf, as cmark writes it inside an image's alt attribute: a literal HTML-escaped, a
+-   !< line break as a space.
+-   type(markdown_document), intent(in) :: doc  !< Document.
+-   integer(I4P),            intent(in) :: n    !< Node.
+-   character(:), allocatable           :: text !< Text.
++   subroutine put_plain_text(doc, n, out)
++   !< Write the plain text of an inline leaf, as cmark writes it inside an image's alt attribute: a literal HTML-escaped,
++   !< a line break as a space.
++   type(markdown_document), intent(in)    :: doc !< Document.
++   integer(I4P),            intent(in)    :: n   !< Node.
++   type(html_buffer),       intent(inout) :: out !< Output.
+ 
+    select case(node_kind_trusted(doc, n))
+    case(NODE_SOFTBREAK, NODE_LINEBREAK)
+-      text = ' '
++      call out%put(' ')
+    case default
+-      text = escape_html(literal_trusted(doc, n))
++      call out%put_escaped(literal_trusted(doc, n))
+    endselect
+-   endfunction plain_text
++   endsubroutine put_plain_text
+ 
+    function first_heading_text(doc, slots) result(text)
+    !< The plain text of the first heading of a document (empty if none): its texts, code spans and line breaks, in
+@@ -451,6 +464,42 @@
+    self%used = need
+    endsubroutine put
+ 
++   subroutine put_escaped(self, text)
++   !< Append a text HTML-escaped as `escape_html` returns it, with no intermediate string: each run of bytes the escaping
++   !< keeps is appended at once, each of `&<>"` as its character reference.
++   class(html_buffer), intent(inout) :: self !< Buffer.
++   character(*),       intent(in)    :: text !< Text.
++   integer(I4P)                      :: i    !< Position in `text`.
++   integer(I4P)                      :: a    !< First byte of the run kept.
++   integer(I4P)                      :: c    !< Byte value.
++
++   ! the bytes are compared as integers (a comparison of characters is a runtime call with some compilers, ifx); the
++   ! four escaped bytes are below 63, so letters and most punctuation take one comparison
++   a = 1_I4P
++   do i=1, len(text, kind=I4P)
++      c = iachar(text(i:i), kind=I4P)
++      if (c > 62_I4P) cycle
++      select case(c)
++      case(34_I4P) ! `"`
++         if (i > a) call self%put(text(a:i-1_I4P))
++         call self%put('&quot;')
++      case(38_I4P) ! `&`
++         if (i > a) call self%put(text(a:i-1_I4P))
++         call self%put('&amp;')
++      case(60_I4P) ! `<`
++         if (i > a) call self%put(text(a:i-1_I4P))
++         call self%put('&lt;')
++      case(62_I4P) ! `>`
++         if (i > a) call self%put(text(a:i-1_I4P))
++         call self%put('&gt;')
++      case default
++         cycle
++      endselect
++      a = i + 1_I4P
++   enddo
++   if (a <= len(text, kind=I4P)) call self%put(text(a:))
++   endsubroutine put_escaped
++
+    subroutine cr(self)
+    !< Append a line feed unless the output is empty or already ends with one.
+    class(html_buffer), intent(inout) :: self !< Buffer.
