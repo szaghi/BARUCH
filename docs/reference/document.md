@@ -160,6 +160,8 @@ as written (`SLOT_CODE_TICKS`, `STRING_RAW`) ([Inlines](/reference/inlines)).
 ## Typed accessors
 
 They check the kind: on a node of another kind they return the default (0, false, empty) with `BARUCH_ERR_KIND`.
+A string accessor (`literal`, `info`, `destination`, `title`, `label`, and `line`, `source_slice` and the attributes'
+ones) allocates its result once: the value is assigned on the branch that finds it, never after an empty string.
 
 | Method | Kinds | |
 |---|---|---|

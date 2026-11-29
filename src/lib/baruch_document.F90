@@ -967,9 +967,11 @@ contains
    character(:), allocatable, intent(out), optional :: errmsg !< Message.
    character(:), allocatable                        :: value  !< Content.
 
-   value = ''
-   if (self%kind_ok(n, LITERAL_KINDS, LITERAL_WHAT, 'literal', stat, errmsg, extensions=.true.)) &
+   if (self%kind_ok(n, LITERAL_KINDS, LITERAL_WHAT, 'literal', stat, errmsg, extensions=.true.)) then
       value = self%get_string(self%strs_(STRING_LITERAL, n))
+   else
+      value = ''
+   endif
    endfunction literal
 
    subroutine set_literal(self, n, value, stat, errmsg)
@@ -992,9 +994,11 @@ contains
    character(:), allocatable, intent(out), optional :: errmsg !< Message.
    character(:), allocatable                        :: value  !< Info string.
 
-   value = ''
-   if (self%kind_ok(n, [NODE_CODE_BLOCK], 'a code block', 'info', stat, errmsg)) &
+   if (self%kind_ok(n, [NODE_CODE_BLOCK], 'a code block', 'info', stat, errmsg)) then
       value = self%get_string(self%strs_(STRING_INFO, n))
+   else
+      value = ''
+   endif
    endfunction info
 
    subroutine set_info(self, n, value, stat, errmsg)
@@ -1017,9 +1021,11 @@ contains
    character(:), allocatable, intent(out), optional :: errmsg !< Message.
    character(:), allocatable                        :: value  !< Destination.
 
-   value = ''
-   if (self%kind_ok(n, LINK_KINDS, LINK_WHAT, 'destination', stat, errmsg)) &
+   if (self%kind_ok(n, LINK_KINDS, LINK_WHAT, 'destination', stat, errmsg)) then
       value = self%get_string(self%strs_(STRING_DESTINATION, n))
+   else
+      value = ''
+   endif
    endfunction destination
 
    subroutine set_destination(self, n, value, stat, errmsg)
@@ -1042,9 +1048,11 @@ contains
    character(:), allocatable, intent(out), optional :: errmsg !< Message.
    character(:), allocatable                        :: value  !< Title.
 
-   value = ''
-   if (self%kind_ok(n, LINK_KINDS, LINK_WHAT, 'title', stat, errmsg)) &
+   if (self%kind_ok(n, LINK_KINDS, LINK_WHAT, 'title', stat, errmsg)) then
       value = self%get_string(self%strs_(STRING_TITLE, n))
+   else
+      value = ''
+   endif
    endfunction title
 
    subroutine set_title(self, n, value, stat, errmsg)
@@ -1067,9 +1075,11 @@ contains
    character(:), allocatable, intent(out), optional :: errmsg !< Message.
    character(:), allocatable                        :: value  !< Label.
 
-   value = ''
-   if (self%kind_ok(n, LINK_KINDS, LINK_WHAT, 'label', stat, errmsg)) &
+   if (self%kind_ok(n, LINK_KINDS, LINK_WHAT, 'label', stat, errmsg)) then
       value = self%get_string(self%strs_(STRING_LABEL, n))
+   else
+      value = ''
+   endif
    endfunction label
 
    subroutine set_label(self, n, value, stat, errmsg)
@@ -1207,9 +1217,12 @@ contains
    character(:), allocatable                        :: name   !< Name.
    integer(I4P)                                     :: a      !< Record.
 
-   name = ''
    a = self%nth_attribute(n, i, 'attribute_name', stat, errmsg)
-   if (a /= 0_I4P) name = self%get_string(self%attr_name_(a))
+   if (a /= 0_I4P) then
+      name = self%get_string(self%attr_name_(a))
+   else
+      name = ''
+   endif
    endfunction attribute_name
 
    function attribute_value(self, n, i, stat, errmsg) result(value)
@@ -1222,9 +1235,12 @@ contains
    character(:), allocatable                        :: value  !< Value.
    integer(I4P)                                     :: a      !< Record.
 
-   value = ''
    a = self%nth_attribute(n, i, 'attribute_value', stat, errmsg)
-   if (a /= 0_I4P) value = self%get_string(self%attr_value_(a))
+   if (a /= 0_I4P) then
+      value = self%get_string(self%attr_value_(a))
+   else
+      value = ''
+   endif
    endfunction attribute_value
 
    subroutine remove_attribute(self, n, name, stat, errmsg)
@@ -1327,15 +1343,19 @@ contains
    character(:), allocatable, intent(out), optional :: errmsg !< Message.
    character(:), allocatable                        :: text   !< Bytes.
 
-   text = ''
    if (first < 1_I4P .or. last < first - 1_I4P .or. last > self%source_length()) then
+      text = ''
       call status_error(BARUCH_ERR_ARGUMENT, 'markdown_document%source_slice: bytes '//istr(first)//' to '// &
                         istr(last)//' are not a range of the source (1 to '//istr(self%source_length())//')', &
                         stat, errmsg)
       return
    endif
    call status_ok(stat, errmsg)
-   if (last >= first) text = self%source_(first:last)
+   if (last >= first) then
+      text = self%source_(first:last)
+   else
+      text = ''
+   endif
    endfunction source_slice
 
    pure function lines_number(self) result(number)
@@ -1356,8 +1376,10 @@ contains
    character(:), allocatable, intent(out), optional :: errmsg !< Message.
    character(:), allocatable                        :: text   !< Line.
 
-   text = ''
-   if (.not. self%line_ok(i, 'line', stat, errmsg)) return
+   if (.not. self%line_ok(i, 'line', stat, errmsg)) then
+      text = ''
+      return
+   endif
    text = self%source_(self%line_first_(i):self%line_last_(i))
    endfunction line
 
