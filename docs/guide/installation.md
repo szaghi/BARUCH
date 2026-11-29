@@ -140,7 +140,7 @@ gfortran -I BARUCH/lib/gnu/static/mod my_program.f90 BARUCH/lib/gnu/static/libba
 
 | Mode | Builds | Compiler |
 |---|---|---|
-| `static-gnu`, `shared-gnu` | `libbaruch.a` in `lib/gnu/static/`, `libbaruch.so` in `lib/gnu/shared/`, modules in `mod/` beside them | gfortran |
+| `static-gnu`, `shared-gnu` | `libbaruch.a` in `lib/gnu/static/` (with [link-time optimisation](#link-time-optimisation)), `libbaruch.so` in `lib/gnu/shared/`, modules in `mod/` beside them | gfortran |
 | `static-nvf`, `shared-nvf` | the same in `lib/nvf/static/`, `lib/nvf/shared/` | nvfortran |
 | `static-intel`, `shared-intel` | the same in `lib/intel/static/`, `lib/intel/shared/` | ifx |
 | `tests-gnu`, `tests-nvf`, `tests-intel` | the test programs in `exe/`, optimised (what CI runs) | each |
@@ -149,6 +149,28 @@ gfortran -I BARUCH/lib/gnu/static/mod my_program.f90 BARUCH/lib/gnu/static/libba
 | `tests-gnu-omp`, `tests-nvf-omp` | the tests with OpenMP: eight threads parse, render and write in `baruch_test_threads` (gfortran fails it, see [Compiler](#compiler)) | gfortran, nvfortran |
 
 The test modes share `exe/`: remove it before switching mode or compiler.
+
+### Link-time optimisation
+
+`static-gnu`, and so the installer's gfortran build, compiles with `-flto=auto -ffat-lto-objects`: each object of
+`libbaruch.a` holds GCC's intermediate code beside its machine code. Linked by gfortran, a program then gets BARUCH
+optimised across its modules with no flag of its own (GCC's linker plugin finds the intermediate code; `-flto` at the
+link does the same explicitly). Measured with callgrind on one parse, rendering and writing of the benchmark's 10 MB
+generated document, a program linked against the archive runs 12.5 % fewer instructions in the parse
+(300.0 to 262.6 per input byte), 8.0 % in the rendering (80.8 to 74.3) and 7.9 % in the writer (389.8 to 359.1)
+([the what-if](/reference/performance-analysis#cross-module-optimisation-a-what-if)). What it needs:
+
+| | |
+|---|---|
+| the link | gfortran, the version that built the archive (as for the module files); the link takes longer, the library being optimised there: 2.4 s instead of 0.1 s for the benchmark's driver |
+| the archive | 9.7 MB instead of 3.7 MB |
+| opting out | `-fno-lto` at the link: the machine code of the objects is linked as it is, the instructions of a build without link-time optimisation |
+
+The other library modes have none. `shared-gnu`: the shared library linked with `-flto` measured 3.7 % fewer
+instructions in the parse, 0.4 % and 1.3 % in the rendering and the writer, under the 5 % of a stage that the plan asked of it (szaghi/BARUCH#6, step 3.1).
+ifx's `-ipo` writes objects of intermediate code only, which a plain archive and FoBiS's link cannot read, and
+nvfortran 26.9 ignores `-Mipa`. The test modes, which the benchmark builds, have none either: their numbers are those
+of a build without it.
 
 ```bash
 fobis build --mode tests-gnu && bash scripts/run_tests.sh

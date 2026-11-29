@@ -1496,6 +1496,15 @@ across modules (0 calls left), but not `node_ok` (the same 0.96, 0.36 and 2.1 ca
 status reset, not the handle check. ifx's `-ipo` removes 5.2-5.9 % and inlines neither. Neither changes the
 ranking of the compilers: nvfortran runs 1.8 to 2.5 times the instructions of gfortran with `-flto`.
 
+Measured again once the status reset and the handle checks had left the library's own calls (szaghi/BARUCH#6, phase
+2; experiment `10-link-time-optimisation-g2`, the same patch as 07, counted as two whole runs of the driver on the
+10 MB generated document), `-flto=auto` still removes 11.9 % of gfortran's parse (304.4 to 268.2 instructions per
+input byte), 8.2 % of the rendering (81.8 to 75.1) and 8.0 % of the writer (393.5 to 362.0); ifx's `-ipo` 6.3 %,
+12.5 % and 4.8 %. The gain was not the status reset alone. `static-gnu` has compiled with `-flto=auto
+-ffat-lto-objects` since (step 3.1): a program linked against its archive by gfortran gets the cross-module
+optimisation, 12.5 %, 8.0 % and 7.9 % fewer instructions in the three stages
+([Installation](/guide/installation#link-time-optimisation)). The benchmark's test modes do not use it.
+
 ## Against cmark
 
 Where cmark's lead comes from. cmark 0.31.2 is built with `-O2 -g` (outside the repository, as the

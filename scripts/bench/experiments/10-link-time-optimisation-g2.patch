@@ -1,0 +1,41 @@
+diff -ru a/fobos b/fobos
+--- a/fobos
++++ b/fobos
+@@ -94,6 +94,8 @@
+ [tests-gnu]
+ help      = Tests, gfortran, optimised (fortran-toolchains matrix: family gnu)
+ template  = template-tests template-gnu template-release
++cflags    = -c -flto=auto $STD_GNU
++lflags    = -flto=auto
+ 
+ [tests-gnu-debug]
+ help      = Tests, gfortran, all checks on
+@@ -134,6 +136,8 @@
+ [tests-intel]
+ help      = Tests, ifx, optimised (fortran-toolchains matrix: family intel)
+ template  = template-tests template-intel-release template-intel
++cflags    = -c -O3 -ipo $STD_INT
++lflags    = -ipo
+ 
+ # ifx, all checks on but bounds: the debug profile's flags with -check all,nobounds in place of -check all. ifx
+ # 2025.3 and 2026.2 report a false out-of-bounds on len(self%raw(a:b)) through a class() dummy (StringiFor's
+@@ -153,7 +157,8 @@
+ [profile-gnu]
+ help      = Benchmark driver for profiling, gfortran, release flags with -g -fno-omit-frame-pointer
+ template  = template-profile template-gnu template-release
+-cflags    = -c -g -fno-omit-frame-pointer $STD_GNU
++cflags    = -c -g -fno-omit-frame-pointer -flto=auto $STD_GNU
++lflags    = -g -flto=auto
+ build_dir = build/profile/profile-gnu/
+ 
+ [profile-nvf]
+@@ -165,7 +170,8 @@
+ [profile-intel]
+ help      = Benchmark driver for profiling, ifx, -O3 with -g -fno-omit-frame-pointer
+ template  = template-profile template-intel
+-cflags    = -c -O3 -g -fno-omit-frame-pointer $STD_INT
++cflags    = -c -O3 -g -fno-omit-frame-pointer -ipo $STD_INT
++lflags    = -g -ipo
+ build_dir = build/profile/profile-intel/
+ 
+ # ── templates: left wins when a mode lists several, so the role template (lib, tests) comes first ──

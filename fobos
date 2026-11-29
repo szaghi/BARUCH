@@ -57,9 +57,15 @@ $EXDIRS  = BeFoR64/src/tests/ FACE/src/tests/ PENF/src/tests/ StringiFor/src/tes
            BeFoR64/scripts/ FACE/scripts/ PENF/scripts/ StringiFor/scripts/
 
 # ── library modes ────────────────────────────────────────────────────────────
+# link-time optimisation (plan szaghi/BARUCH#6, step 3.1, D3): the objects carry GCC's intermediate code beside the
+# machine code (-ffat-lto-objects), and a gfortran link of a client program optimises across BARUCH's modules on its
+# own (the linker plugin; -fno-lto at the link opts out): 7.9-12.5 % fewer instructions in the parse, the rendering
+# and the writer, as the whole-program build of the benchmark measures. shared-gnu keeps no -flto: measured on a
+# shared library, the gain is 0.4-3.7 % (under the 5 % of the step's gate)
 [static-gnu]
-help      = Static library, gfortran, optimised
+help      = Static library, gfortran, optimised, with link-time optimisation for the client's link
 template  = template-lib-static template-gnu template-release
+cflags    = -c -flto=auto -ffat-lto-objects $STD_GNU
 build_dir = lib/gnu/static/
 
 [shared-gnu]
