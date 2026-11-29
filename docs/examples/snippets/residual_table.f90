@@ -13,7 +13,8 @@ integer                 :: step    !< Time step.
 
 call report%open('residuals.md')
 call report%heading(2, 'Residuals')
-call report%begin_table([character(10) :: 'step', 'rho', 'energy'], widths=[4, 8, 8])
+call report%begin_table([character(10) :: 'step', 'rho', 'energy'], widths=[4, 8, 8], &
+                        align=[GFM_ALIGN_RIGHT, GFM_ALIGN_RIGHT, GFM_ALIGN_RIGHT])
 rho = 1.0_real64
 energy = 2.0_real64
 do step=1, 6

@@ -1,5 +1,6 @@
 call report%heading(2, 'Residuals')
-call report%begin_table([character(12) :: 'iteration', 'residual'], widths=[9, 8])
+call report%begin_table([character(12) :: 'iteration', 'residual'], widths=[9, 8], &
+                        align=[GFM_ALIGN_RIGHT, GFM_ALIGN_RIGHT])
 h = 1.0_real64 / (N + 1)
 u = 0.0_real64
 do it=1, MAX_ITERATIONS

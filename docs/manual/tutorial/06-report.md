@@ -30,7 +30,9 @@ is an error (`stat`), not a guess.
 <<< @/examples/snippets/t06_report-loop.f90
 
 `begin_table` writes the header and the delimiter row; its cells fix the column count, and `widths` pads the cells so
-the columns line up in the file (the default writes them unpadded). Each `table_row` writes one row and flushes it:
+the columns line up in the file (the default writes them unpadded). `align` sets each column's alignment, here
+`GFM_ALIGN_RIGHT` for both, so the numbers line up on the right: the delimiter row gets its colons (`--:`) and the
+padding goes on the left of each cell, so the file reads as the table renders. Each `table_row` writes one row and flushes it:
 the row is in the file before the next iteration starts. A row is a `character` array (here `row`, filled with the
 iteration and the residual); a row with another number of cells is refused (`stat`), and nothing is written.
 
