@@ -1,0 +1,570 @@
+diff -ru a/src/lib/baruch_document.F90 b/src/lib/baruch_document.F90
+--- a/src/lib/baruch_document.F90
++++ b/src/lib/baruch_document.F90
+@@ -301,7 +301,7 @@
+       if (self%ext_kind_(e) == kind .or. self%string_equals(self%ext_name_(e), name)) then
+          call status_error(BARUCH_ERR_ARGUMENT, 'markdown_document%register_kind: kind '//istr(kind)//' "'//name// &
+                            '" clashes with the registered kind '//istr(self%ext_kind_(e))//' "'// &
+-                           self%get_string(self%ext_name_(e))//'"', stat, errmsg)
++                           get_string(self, self%ext_name_(e))//'"', stat, errmsg)
+          return
+       endif
+    enddo
+@@ -355,7 +355,7 @@
+    name = node_kind_name(kind)
+    if (kind < NODE_EXTENSION_FIRST) return
+    e = ext_index(self, kind)
+-   if (e > 0) name = self%get_string(self%ext_name_(e))
++   if (e > 0) name = get_string(self, self%ext_name_(e))
+    endfunction kind_name
+ 
+    ! nodes and links
+@@ -402,7 +402,7 @@
+    integer(I4P)                                     :: kind   !< Kind.
+ 
+    kind = NODE_NONE
+-   if (self%node_ok(n, 'node_kind', stat, errmsg)) kind = self%kind_(n)
++   if (node_ok(self, n, 'node_kind', stat, errmsg)) kind = self%kind_(n)
+    endfunction node_kind
+ 
+    function parent(self, n, stat, errmsg) result(p)
+@@ -414,7 +414,7 @@
+    integer(I4P)                                     :: p      !< Parent.
+ 
+    p = 0_I4P
+-   if (self%node_ok(n, 'parent', stat, errmsg)) p = self%parent_(n)
++   if (node_ok(self, n, 'parent', stat, errmsg)) p = self%parent_(n)
+    endfunction parent
+ 
+    function first_child(self, n, stat, errmsg) result(c)
+@@ -426,7 +426,7 @@
+    integer(I4P)                                     :: c      !< Child.
+ 
+    c = 0_I4P
+-   if (self%node_ok(n, 'first_child', stat, errmsg)) c = self%first_(n)
++   if (node_ok(self, n, 'first_child', stat, errmsg)) c = self%first_(n)
+    endfunction first_child
+ 
+    function last_child(self, n, stat, errmsg) result(c)
+@@ -438,7 +438,7 @@
+    integer(I4P)                                     :: c      !< Child.
+ 
+    c = 0_I4P
+-   if (self%node_ok(n, 'last_child', stat, errmsg)) c = self%last_(n)
++   if (node_ok(self, n, 'last_child', stat, errmsg)) c = self%last_(n)
+    endfunction last_child
+ 
+    function next_sibling(self, n, stat, errmsg) result(s)
+@@ -450,7 +450,7 @@
+    integer(I4P)                                     :: s      !< Sibling.
+ 
+    s = 0_I4P
+-   if (self%node_ok(n, 'next_sibling', stat, errmsg)) s = self%next_(n)
++   if (node_ok(self, n, 'next_sibling', stat, errmsg)) s = self%next_(n)
+    endfunction next_sibling
+ 
+    function prev_sibling(self, n, stat, errmsg) result(s)
+@@ -462,7 +462,7 @@
+    integer(I4P)                                     :: s      !< Sibling.
+ 
+    s = 0_I4P
+-   if (self%node_ok(n, 'prev_sibling', stat, errmsg)) s = self%prev_(n)
++   if (node_ok(self, n, 'prev_sibling', stat, errmsg)) s = self%prev_(n)
+    endfunction prev_sibling
+ 
+    function children_number(self, n, stat, errmsg) result(number)
+@@ -475,7 +475,7 @@
+    integer(I4P)                                     :: c      !< Child.
+ 
+    number = 0_I4P
+-   if (.not. self%node_ok(n, 'children_number', stat, errmsg)) return
++   if (.not. node_ok(self, n, 'children_number', stat, errmsg)) return
+    c = self%first_(n)
+    do while (c /= 0_I4P)
+       number = number + 1_I4P
+@@ -493,7 +493,7 @@
+    character(:), allocatable, intent(out), optional :: errmsg !< Message.
+    integer(I4P)                                     :: l      !< Last child of the parent.
+ 
+-   if (.not. self%link_ok(parent, child, 'append_child', stat, errmsg)) return
++   if (.not. link_ok(self, parent, child, 'append_child', stat, errmsg)) return
+    call self%detach(child)
+    l = self%last_(parent)
+    self%parent_(child) = parent
+@@ -516,7 +516,7 @@
+    character(:), allocatable, intent(out), optional :: errmsg !< Message.
+    integer(I4P)                                     :: f      !< First child of the parent.
+ 
+-   if (.not. self%link_ok(parent, child, 'prepend_child', stat, errmsg)) return
++   if (.not. link_ok(self, parent, child, 'prepend_child', stat, errmsg)) return
+    call self%detach(child)
+    f = self%first_(parent)
+    self%parent_(child) = parent
+@@ -541,7 +541,7 @@
+ 
+    if (.not. sibling_ok(self, sibling, node, 'insert_before', stat, errmsg)) return
+    p = self%parent_(sibling)
+-   if (.not. self%link_ok(p, node, 'insert_before', stat, errmsg)) return
++   if (.not. link_ok(self, p, node, 'insert_before', stat, errmsg)) return
+    call insert_before_trusted(self, sibling, node)
+    endsubroutine insert_before
+ 
+@@ -556,7 +556,7 @@
+ 
+    if (.not. sibling_ok(self, sibling, node, 'insert_after', stat, errmsg)) return
+    p = self%parent_(sibling)
+-   if (.not. self%link_ok(p, node, 'insert_after', stat, errmsg)) return
++   if (.not. link_ok(self, p, node, 'insert_after', stat, errmsg)) return
+    call insert_after_trusted(self, sibling, node)
+    endsubroutine insert_after
+ 
+@@ -571,7 +571,7 @@
+    integer(I4P)                                     :: s      !< Its next sibling.
+    integer(I4P)                                     :: p      !< Its parent.
+ 
+-   if (.not. self%node_ok(n, 'unlink', stat, errmsg)) return
++   if (.not. node_ok(self, n, 'unlink', stat, errmsg)) return
+    if (self%kind_(n) == NODE_DOCUMENT) then
+       call status_error(BARUCH_ERR_LINK, 'markdown_document%unlink: node '//istr(n)//' is the root', stat, errmsg)
+       return
+@@ -753,7 +753,7 @@
+    integer(I4P),              intent(out), optional :: stat   !< Status.
+    character(:), allocatable, intent(out), optional :: errmsg !< Message.
+ 
+-   if (.not. self%node_ok(n, 'set_span', stat, errmsg)) return
++   if (.not. node_ok(self, n, 'set_span', stat, errmsg)) return
+    if (first < 0_I4P .or. last < first - 1_I4P) then
+       call status_error(BARUCH_ERR_ARGUMENT, 'markdown_document%set_span: span '//istr(first)//':'//istr(last)// &
+                         ' of node '//istr(n)//' is not a byte range', stat, errmsg)
+@@ -772,7 +772,7 @@
+    integer(I4P)                                     :: first  !< First byte.
+ 
+    first = 0_I4P
+-   if (self%node_ok(n, 'span_first', stat, errmsg)) first = self%span_(1, n)
++   if (node_ok(self, n, 'span_first', stat, errmsg)) first = self%span_(1, n)
+    endfunction span_first
+ 
+    function span_last(self, n, stat, errmsg) result(last)
+@@ -784,7 +784,7 @@
+    integer(I4P)                                     :: last   !< Last byte.
+ 
+    last = -1_I4P
+-   if (self%node_ok(n, 'span_last', stat, errmsg)) last = self%span_(2, n)
++   if (node_ok(self, n, 'span_last', stat, errmsg)) last = self%span_(2, n)
+    endfunction span_last
+ 
+    ! slots, any kind
+@@ -798,7 +798,7 @@
+    integer(I4P)                                     :: value  !< Value.
+ 
+    value = 0_I4P
+-   if (.not. self%node_ok(n, 'int_slot', stat, errmsg)) return
++   if (.not. node_ok(self, n, 'int_slot', stat, errmsg)) return
+    if (.not. slot_ok(slot, NODE_INT_SLOTS, 'int_slot', stat, errmsg)) return
+    value = self%ints_(slot, n)
+    endfunction int_slot
+@@ -812,7 +812,7 @@
+    integer(I4P),              intent(out), optional :: stat   !< Status.
+    character(:), allocatable, intent(out), optional :: errmsg !< Message.
+ 
+-   if (.not. self%node_ok(n, 'set_int_slot', stat, errmsg)) return
++   if (.not. node_ok(self, n, 'set_int_slot', stat, errmsg)) return
+    if (.not. slot_ok(slot, NODE_INT_SLOTS, 'set_int_slot', stat, errmsg)) return
+    self%ints_(slot, n) = value
+    endsubroutine set_int_slot
+@@ -827,9 +827,9 @@
+    character(:), allocatable                        :: value  !< Value.
+ 
+    value = ''
+-   if (.not. self%node_ok(n, 'string_slot', stat, errmsg)) return
++   if (.not. node_ok(self, n, 'string_slot', stat, errmsg)) return
+    if (.not. slot_ok(slot, NODE_STRING_SLOTS, 'string_slot', stat, errmsg)) return
+-   value = self%get_string(self%strs_(slot, n))
++   value = get_string(self, self%strs_(slot, n))
+    endfunction string_slot
+ 
+    subroutine set_string_slot(self, n, slot, value, stat, errmsg)
+@@ -841,7 +841,7 @@
+    integer(I4P),              intent(out), optional :: stat   !< Status.
+    character(:), allocatable, intent(out), optional :: errmsg !< Message.
+ 
+-   if (.not. self%node_ok(n, 'set_string_slot', stat, errmsg)) return
++   if (.not. node_ok(self, n, 'set_string_slot', stat, errmsg)) return
+    if (.not. slot_ok(slot, NODE_STRING_SLOTS, 'set_string_slot', stat, errmsg)) return
+    call store_string(self, n, slot, value, 'set_string_slot', stat, errmsg)
+    endsubroutine set_string_slot
+@@ -856,7 +856,7 @@
+    integer(I4P)                                     :: level  !< Level.
+ 
+    level = 0_I4P
+-   if (self%kind_ok(n, [NODE_HEADING], 'a heading', 'heading_level', stat, errmsg)) &
++   if (kind_ok(self, n, [NODE_HEADING], 'a heading', 'heading_level', stat, errmsg)) &
+       level = self%ints_(SLOT_HEADING_LEVEL, n)
+    endfunction heading_level
+ 
+@@ -868,7 +868,7 @@
+    integer(I4P),              intent(out), optional :: stat   !< Status.
+    character(:), allocatable, intent(out), optional :: errmsg !< Message.
+ 
+-   if (.not. self%kind_ok(n, [NODE_HEADING], 'a heading', 'set_heading_level', stat, errmsg)) return
++   if (.not. kind_ok(self, n, [NODE_HEADING], 'a heading', 'set_heading_level', stat, errmsg)) return
+    if (level < 1_I4P .or. level > 6_I4P) then
+       call status_error(BARUCH_ERR_ARGUMENT, 'markdown_document%set_heading_level: level '//istr(level)// &
+                         ' is not 1 to 6', stat, errmsg)
+@@ -886,7 +886,7 @@
+    integer(I4P)                                     :: ltype  !< Type.
+ 
+    ltype = 0_I4P
+-   if (self%kind_ok(n, [NODE_LIST], 'a list', 'list_type', stat, errmsg)) ltype = self%ints_(SLOT_LIST_TYPE, n)
++   if (kind_ok(self, n, [NODE_LIST], 'a list', 'list_type', stat, errmsg)) ltype = self%ints_(SLOT_LIST_TYPE, n)
+    endfunction list_type
+ 
+    subroutine set_list_type(self, n, ltype, stat, errmsg)
+@@ -897,7 +897,7 @@
+    integer(I4P),              intent(out), optional :: stat   !< Status.
+    character(:), allocatable, intent(out), optional :: errmsg !< Message.
+ 
+-   if (.not. self%kind_ok(n, [NODE_LIST], 'a list', 'set_list_type', stat, errmsg)) return
++   if (.not. kind_ok(self, n, [NODE_LIST], 'a list', 'set_list_type', stat, errmsg)) return
+    if (ltype /= LIST_BULLET .and. ltype /= LIST_ORDERED) then
+       call status_error(BARUCH_ERR_ARGUMENT, 'markdown_document%set_list_type: type '//istr(ltype)// &
+                         ' is neither LIST_BULLET nor LIST_ORDERED', stat, errmsg)
+@@ -915,7 +915,7 @@
+    integer(I4P)                                     :: start  !< Start number.
+ 
+    start = 0_I4P
+-   if (self%kind_ok(n, [NODE_LIST], 'a list', 'list_start', stat, errmsg)) start = self%ints_(SLOT_LIST_START, n)
++   if (kind_ok(self, n, [NODE_LIST], 'a list', 'list_start', stat, errmsg)) start = self%ints_(SLOT_LIST_START, n)
+    endfunction list_start
+ 
+    subroutine set_list_start(self, n, start, stat, errmsg)
+@@ -926,7 +926,7 @@
+    integer(I4P),              intent(out), optional :: stat   !< Status.
+    character(:), allocatable, intent(out), optional :: errmsg !< Message.
+ 
+-   if (.not. self%kind_ok(n, [NODE_LIST], 'a list', 'set_list_start', stat, errmsg)) return
++   if (.not. kind_ok(self, n, [NODE_LIST], 'a list', 'set_list_start', stat, errmsg)) return
+    if (start < 0_I4P) then
+       call status_error(BARUCH_ERR_ARGUMENT, 'markdown_document%set_list_start: start '//istr(start)// &
+                         ' is negative', stat, errmsg)
+@@ -944,7 +944,7 @@
+    logical                                          :: tight  !< Tight.
+ 
+    tight = .false.
+-   if (self%kind_ok(n, [NODE_LIST], 'a list', 'list_tight', stat, errmsg)) tight = self%ints_(SLOT_LIST_TIGHT, n) == 1_I4P
++   if (kind_ok(self, n, [NODE_LIST], 'a list', 'list_tight', stat, errmsg)) tight = self%ints_(SLOT_LIST_TIGHT, n) == 1_I4P
+    endfunction list_tight
+ 
+    subroutine set_list_tight(self, n, tight, stat, errmsg)
+@@ -955,7 +955,7 @@
+    integer(I4P),              intent(out), optional :: stat   !< Status.
+    character(:), allocatable, intent(out), optional :: errmsg !< Message.
+ 
+-   if (.not. self%kind_ok(n, [NODE_LIST], 'a list', 'set_list_tight', stat, errmsg)) return
++   if (.not. kind_ok(self, n, [NODE_LIST], 'a list', 'set_list_tight', stat, errmsg)) return
+    self%ints_(SLOT_LIST_TIGHT, n) = merge(1_I4P, 0_I4P, tight)
+    endsubroutine set_list_tight
+ 
+@@ -968,8 +968,8 @@
+    character(:), allocatable                        :: value  !< Content.
+ 
+    value = ''
+-   if (self%kind_ok(n, LITERAL_KINDS, LITERAL_WHAT, 'literal', stat, errmsg, extensions=.true.)) &
+-      value = self%get_string(self%strs_(STRING_LITERAL, n))
++   if (kind_ok(self, n, LITERAL_KINDS, LITERAL_WHAT, 'literal', stat, errmsg, extensions=.true.)) &
++      value = get_string(self, self%strs_(STRING_LITERAL, n))
+    endfunction literal
+ 
+    subroutine set_literal(self, n, value, stat, errmsg)
+@@ -980,7 +980,7 @@
+    integer(I4P),              intent(out), optional :: stat   !< Status.
+    character(:), allocatable, intent(out), optional :: errmsg !< Message.
+ 
+-   if (.not. self%kind_ok(n, LITERAL_KINDS, LITERAL_WHAT, 'set_literal', stat, errmsg, extensions=.true.)) return
++   if (.not. kind_ok(self, n, LITERAL_KINDS, LITERAL_WHAT, 'set_literal', stat, errmsg, extensions=.true.)) return
+    call store_string(self, n, STRING_LITERAL, value, 'set_literal', stat, errmsg)
+    endsubroutine set_literal
+ 
+@@ -993,8 +993,8 @@
+    character(:), allocatable                        :: value  !< Info string.
+ 
+    value = ''
+-   if (self%kind_ok(n, [NODE_CODE_BLOCK], 'a code block', 'info', stat, errmsg)) &
+-      value = self%get_string(self%strs_(STRING_INFO, n))
++   if (kind_ok(self, n, [NODE_CODE_BLOCK], 'a code block', 'info', stat, errmsg)) &
++      value = get_string(self, self%strs_(STRING_INFO, n))
+    endfunction info
+ 
+    subroutine set_info(self, n, value, stat, errmsg)
+@@ -1005,7 +1005,7 @@
+    integer(I4P),              intent(out), optional :: stat   !< Status.
+    character(:), allocatable, intent(out), optional :: errmsg !< Message.
+ 
+-   if (.not. self%kind_ok(n, [NODE_CODE_BLOCK], 'a code block', 'set_info', stat, errmsg)) return
++   if (.not. kind_ok(self, n, [NODE_CODE_BLOCK], 'a code block', 'set_info', stat, errmsg)) return
+    call store_string(self, n, STRING_INFO, value, 'set_info', stat, errmsg)
+    endsubroutine set_info
+ 
+@@ -1018,8 +1018,8 @@
+    character(:), allocatable                        :: value  !< Destination.
+ 
+    value = ''
+-   if (self%kind_ok(n, LINK_KINDS, LINK_WHAT, 'destination', stat, errmsg)) &
+-      value = self%get_string(self%strs_(STRING_DESTINATION, n))
++   if (kind_ok(self, n, LINK_KINDS, LINK_WHAT, 'destination', stat, errmsg)) &
++      value = get_string(self, self%strs_(STRING_DESTINATION, n))
+    endfunction destination
+ 
+    subroutine set_destination(self, n, value, stat, errmsg)
+@@ -1030,7 +1030,7 @@
+    integer(I4P),              intent(out), optional :: stat   !< Status.
+    character(:), allocatable, intent(out), optional :: errmsg !< Message.
+ 
+-   if (.not. self%kind_ok(n, LINK_KINDS, LINK_WHAT, 'set_destination', stat, errmsg)) return
++   if (.not. kind_ok(self, n, LINK_KINDS, LINK_WHAT, 'set_destination', stat, errmsg)) return
+    call store_string(self, n, STRING_DESTINATION, value, 'set_destination', stat, errmsg)
+    endsubroutine set_destination
+ 
+@@ -1043,8 +1043,8 @@
+    character(:), allocatable                        :: value  !< Title.
+ 
+    value = ''
+-   if (self%kind_ok(n, LINK_KINDS, LINK_WHAT, 'title', stat, errmsg)) &
+-      value = self%get_string(self%strs_(STRING_TITLE, n))
++   if (kind_ok(self, n, LINK_KINDS, LINK_WHAT, 'title', stat, errmsg)) &
++      value = get_string(self, self%strs_(STRING_TITLE, n))
+    endfunction title
+ 
+    subroutine set_title(self, n, value, stat, errmsg)
+@@ -1055,7 +1055,7 @@
+    integer(I4P),              intent(out), optional :: stat   !< Status.
+    character(:), allocatable, intent(out), optional :: errmsg !< Message.
+ 
+-   if (.not. self%kind_ok(n, LINK_KINDS, LINK_WHAT, 'set_title', stat, errmsg)) return
++   if (.not. kind_ok(self, n, LINK_KINDS, LINK_WHAT, 'set_title', stat, errmsg)) return
+    call store_string(self, n, STRING_TITLE, value, 'set_title', stat, errmsg)
+    endsubroutine set_title
+ 
+@@ -1068,8 +1068,8 @@
+    character(:), allocatable                        :: value  !< Label.
+ 
+    value = ''
+-   if (self%kind_ok(n, LINK_KINDS, LINK_WHAT, 'label', stat, errmsg)) &
+-      value = self%get_string(self%strs_(STRING_LABEL, n))
++   if (kind_ok(self, n, LINK_KINDS, LINK_WHAT, 'label', stat, errmsg)) &
++      value = get_string(self, self%strs_(STRING_LABEL, n))
+    endfunction label
+ 
+    subroutine set_label(self, n, value, stat, errmsg)
+@@ -1080,7 +1080,7 @@
+    integer(I4P),              intent(out), optional :: stat   !< Status.
+    character(:), allocatable, intent(out), optional :: errmsg !< Message.
+ 
+-   if (.not. self%kind_ok(n, LINK_KINDS, LINK_WHAT, 'set_label', stat, errmsg)) return
++   if (.not. kind_ok(self, n, LINK_KINDS, LINK_WHAT, 'set_label', stat, errmsg)) return
+    call store_string(self, n, STRING_LABEL, value, 'set_label', stat, errmsg)
+    endsubroutine set_label
+ 
+@@ -1101,7 +1101,7 @@
+    integer(I4P)                                     :: name_id !< Name id.
+    integer(I4P)                                     :: ierr   !< Status.
+ 
+-   if (.not. self%node_ok(n, 'set_attribute', stat, errmsg)) return
++   if (.not. node_ok(self, n, 'set_attribute', stat, errmsg)) return
+    if (len(name) == 0) then
+       call status_error(BARUCH_ERR_ARGUMENT, 'markdown_document%set_attribute: an attribute of node '//istr(n)// &
+                         ' has no name', stat, errmsg)
+@@ -1155,11 +1155,11 @@
+ 
+    value = ''
+    if (present(found)) found = .false.
+-   if (.not. self%node_ok(n, 'attribute', stat, errmsg)) return
++   if (.not. node_ok(self, n, 'attribute', stat, errmsg)) return
+    call self%find_attribute(n, name, a, prev)
+    if (a == 0_I4P) return
+    if (present(found)) found = .true.
+-   value = self%get_string(self%attr_value_(a))
++   value = get_string(self, self%attr_value_(a))
+    endfunction attribute
+ 
+    function has_attribute(self, n, name, stat, errmsg) result(has)
+@@ -1174,7 +1174,7 @@
+    integer(I4P)                                     :: prev   !< Previous record.
+ 
+    has = .false.
+-   if (.not. self%node_ok(n, 'has_attribute', stat, errmsg)) return
++   if (.not. node_ok(self, n, 'has_attribute', stat, errmsg)) return
+    call self%find_attribute(n, name, a, prev)
+    has = a /= 0_I4P
+    endfunction has_attribute
+@@ -1189,7 +1189,7 @@
+    integer(I4P)                                     :: a      !< Record.
+ 
+    number = 0_I4P
+-   if (.not. self%node_ok(n, 'attributes_number', stat, errmsg)) return
++   if (.not. node_ok(self, n, 'attributes_number', stat, errmsg)) return
+    a = self%attrs_(n)
+    do while (a /= 0_I4P)
+       number = number + 1_I4P
+@@ -1209,7 +1209,7 @@
+ 
+    name = ''
+    a = self%nth_attribute(n, i, 'attribute_name', stat, errmsg)
+-   if (a /= 0_I4P) name = self%get_string(self%attr_name_(a))
++   if (a /= 0_I4P) name = get_string(self, self%attr_name_(a))
+    endfunction attribute_name
+ 
+    function attribute_value(self, n, i, stat, errmsg) result(value)
+@@ -1224,7 +1224,7 @@
+ 
+    value = ''
+    a = self%nth_attribute(n, i, 'attribute_value', stat, errmsg)
+-   if (a /= 0_I4P) value = self%get_string(self%attr_value_(a))
++   if (a /= 0_I4P) value = get_string(self, self%attr_value_(a))
+    endfunction attribute_value
+ 
+    subroutine remove_attribute(self, n, name, stat, errmsg)
+@@ -1237,7 +1237,7 @@
+    integer(I4P)                                     :: a      !< Record.
+    integer(I4P)                                     :: prev   !< Previous record.
+ 
+-   if (.not. self%node_ok(n, 'remove_attribute', stat, errmsg)) return
++   if (.not. node_ok(self, n, 'remove_attribute', stat, errmsg)) return
+    call self%find_attribute(n, name, a, prev)
+    if (a == 0_I4P) return
+    if (prev == 0_I4P) then
+@@ -1357,7 +1357,7 @@
+    character(:), allocatable                        :: text   !< Line.
+ 
+    text = ''
+-   if (.not. self%line_ok(i, 'line', stat, errmsg)) return
++   if (.not. line_ok(self, i, 'line', stat, errmsg)) return
+    text = self%source_(self%line_first_(i):self%line_last_(i))
+    endfunction line
+ 
+@@ -1370,7 +1370,7 @@
+    integer(I4P)                                     :: b      !< First byte.
+ 
+    b = 0_I4P
+-   if (self%line_ok(i, 'line_first', stat, errmsg)) b = self%line_first_(i)
++   if (line_ok(self, i, 'line_first', stat, errmsg)) b = self%line_first_(i)
+    endfunction line_first
+ 
+    function line_last(self, i, stat, errmsg) result(b)
+@@ -1383,7 +1383,7 @@
+    integer(I4P)                                     :: b      !< Last byte.
+ 
+    b = 0_I4P
+-   if (self%line_ok(i, 'line_last', stat, errmsg)) b = self%line_last_(i)
++   if (line_ok(self, i, 'line_last', stat, errmsg)) b = self%line_last_(i)
+    endfunction line_last
+ 
+    function line_ending(self, i, stat, errmsg) result(ending)
+@@ -1397,7 +1397,7 @@
+    integer(I4P)                                     :: next   !< First byte after the ending.
+ 
+    ending = ''
+-   if (.not. self%line_ok(i, 'line_ending', stat, errmsg)) return
++   if (.not. line_ok(self, i, 'line_ending', stat, errmsg)) return
+    next = self%source_length() + 1_I4P
+    if (i < self%lines_number()) next = self%line_first_(i + 1_I4P)
+    ending = self%source_(self%line_last_(i) + 1_I4P:next - 1_I4P)
+@@ -1542,17 +1542,9 @@
+    character(:), allocatable, intent(out), optional :: errmsg !< Message.
+    logical                                          :: ok     !< Result.
+ 
+-   ok = .false.
+-   if (n < 1_I4P .or. n > self%nodes_last) then
+-      call status_error(BARUCH_ERR_NODE, 'markdown_document%'//proc//': '//istr(n)//' is not a node (the document has '// &
+-                        istr(self%nodes_last)//')', stat, errmsg)
+-   elseif (self%kind_(n) == NODE_NONE) then
+-      call status_error(BARUCH_ERR_NODE, 'markdown_document%'//proc//': node '//istr(n)// &
+-                        ' was unlinked (a tombstone until compact)', stat, errmsg)
+-   else
+-      ok = .true.
+-      call status_ok(stat, errmsg)
+-   endif
++   ! what-if 02-unchecked-handles: no check, the status cleared
++   ok = .true.
++   call status_ok(stat, errmsg)
+    endfunction node_ok
+ 
+    function kind_ok(self, n, kinds, what, proc, stat, errmsg, extensions) result(ok)
+@@ -1568,7 +1560,7 @@
+    logical                                          :: ok         !< Result.
+    logical                                          :: ext        !< Accept extension kinds.
+ 
+-   ok = self%node_ok(n, proc, stat, errmsg)
++   ok = node_ok(self, n, proc, stat, errmsg)
+    if (.not. ok) return
+    ext = .false.
+    if (present(extensions)) ext = extensions
+@@ -1589,31 +1581,9 @@
+    logical                                          :: ok     !< Result.
+    integer(I4P)                                     :: a      !< Ancestor.
+ 
+-   ok = self%node_ok(parent, proc, stat, errmsg)
+-   if (ok) ok = self%node_ok(child, proc, stat, errmsg)
+-   if (.not. ok) return
+-   ok = .false.
+-   if (self%kind_(child) == NODE_DOCUMENT) then
+-      call status_error(BARUCH_ERR_LINK, 'markdown_document%'//proc//': node '//istr(child)//' is the root', stat, errmsg)
+-      return
+-   endif
+-   if (child == parent) then
+-      call status_error(BARUCH_ERR_LINK, 'markdown_document%'//proc//': node '//istr(child)// &
+-                        ' cannot be its own child', stat, errmsg)
+-      return
+-   endif
+-   if (self%first_(child) /= 0_I4P) then
+-      a = self%parent_(parent)
+-      do while (a /= 0_I4P)
+-         if (a == child) then
+-            call status_error(BARUCH_ERR_LINK, 'markdown_document%'//proc//': node '//istr(child)// &
+-                              ' is an ancestor of node '//istr(parent)//' (a cycle)', stat, errmsg)
+-            return
+-         endif
+-         a = self%parent_(a)
+-      enddo
+-   endif
++   ! what-if 02-unchecked-handles: no check, the status cleared
+    ok = .true.
++   call status_ok(stat, errmsg)
+    endfunction link_ok
+ 
+    pure subroutine insert_before_trusted(self, sibling, node)
+@@ -1721,7 +1691,7 @@
+    integer(I4P)                                     :: k      !< Counter.
+ 
+    a = 0_I4P
+-   if (.not. self%node_ok(n, proc, stat, errmsg)) return
++   if (.not. node_ok(self, n, proc, stat, errmsg)) return
+    if (i >= 1_I4P) then
+       a = self%attrs_(n)
+       k = 1_I4P
+@@ -1773,13 +1743,9 @@
+    character(:), allocatable, intent(out), optional :: errmsg !< Message.
+    logical                                          :: ok     !< Result.
+ 
+-   ok = i >= 1_I4P .and. i <= self%lines_number()
+-   if (ok) then
+-      call status_ok(stat, errmsg)
+-   else
+-      call status_error(BARUCH_ERR_ARGUMENT, 'markdown_document%'//proc//': '//istr(i)// &
+-                        ' is not a line (the source has '//istr(self%lines_number())//')', stat, errmsg)
+-   endif
++   ! what-if 02-unchecked-handles: no check, the status cleared
++   ok = .true.
++   call status_ok(stat, errmsg)
+    endfunction line_ok
+ 
+    ! non type-bound helpers
+@@ -1864,7 +1830,7 @@
+    character(:), allocatable, intent(out), optional :: errmsg  !< Message.
+    logical                                          :: ok      !< Result.
+ 
+-   ok = self%node_ok(sibling, proc, stat, errmsg)
++   ok = node_ok(self, sibling, proc, stat, errmsg)
+    if (.not. ok) return
+    ok = .false.
+    if (self%parent_(sibling) == 0_I4P) then

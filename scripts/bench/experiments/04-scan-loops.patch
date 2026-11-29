@@ -1,0 +1,63 @@
+diff -ru a/src/lib/baruch_inlines.F90 b/src/lib/baruch_inlines.F90
+--- a/src/lib/baruch_inlines.F90
++++ b/src/lib/baruch_inlines.F90
+@@ -139,6 +139,8 @@
+    ! the extensions
+    character(:), allocatable :: specials                     !< Bytes a text run stops at: the core's, the extensions'.
+    logical                   :: extended = .false.           !< An enabled extension declared a byte.
++   logical                   :: special(0:255) = .false.     !< what-if 04: `specials` as a table of bytes.
++   integer                   :: special_len = -1             !< what-if 04: the length of `specials` in the table.
+    integer(I4P), allocatable :: active(:)                    !< Slots of the enabled extensions, in order.
+    logical,      allocatable :: trigger_of(:,:)              !< `(byte, a)`: a trigger of the extension `active(a)`.
+    logical                   :: is_trigger(0:127) = .false.  !< A trigger of some extension.
+@@ -490,12 +492,19 @@
+             endif
+          endif
+       endif
+-      e = scan(p%subj(p%pos+1:), p%specials, kind=I4P)
+-      if (e == 0_I4P) then
+-         e = p%n + 1_I4P
+-      else
+-         e = p%pos + e
++      ! what-if 04-scan-loops: the next special byte found by a byte loop over a table, not by scan
++      if (p%special_len /= len(p%specials)) then
++         p%special = .false.
++         do e=1, len(p%specials, kind=I4P)
++            p%special(iachar(p%specials(e:e))) = .true.
++         enddo
++         p%special_len = len(p%specials)
+       endif
++      e = p%pos + 1_I4P
++      do while (e <= p%n)
++         if (p%special(iachar(p%subj(e:e)))) exit
++         e = e + 1_I4P
++      enddo
+       t = e - 1_I4P
+       if (e <= p%n) then
+          if (p%subj(e:e) == LF) then ! trailing white space before a line ending is not text
+diff -ru a/src/lib/baruch_input.F90 b/src/lib/baruch_input.F90
+--- a/src/lib/baruch_input.F90
++++ b/src/lib/baruch_input.F90
+@@ -99,13 +99,21 @@
+    integer(I4P)                           :: i        !< Current byte.
+    integer(I4P)                           :: j        !< Line ending.
+    integer(I4P)                           :: length   !< Bytes of the text.
++   integer(I4P)                           :: k        !< Byte scanned.
+ 
+    length = len(text, kind=I4P)
+    do pass=1_I4P, 2_I4P
+       lines = 0_I4P
+       i = 1_I4P
+       do while (i <= length)
+-         j = scan(text(i:), CR//LF, kind=I4P)
++         ! what-if 04-index-lines: the line ending found by a byte loop, not by scan of the remaining slice
++         j = 0_I4P
++         do k=i, length
++            if (text(k:k) == LF .or. text(k:k) == CR) then
++               j = k - i + 1_I4P
++               exit
++            endif
++         enddo
+          lines = lines + 1_I4P
+          if (j == 0_I4P) then
+             if (pass == 2_I4P) then

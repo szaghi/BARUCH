@@ -1,0 +1,46 @@
+# experiment: 01-status-errmsg, scripts/bench/experiments/01-status-errmsg.patch (sha256 ca508c67cd70a936)
+# reference: 00-reference (instructions) and 00-reference (time), the repository unpatched; copies made by scripts/bench/experiment.sh
+# conformance: commonmark: 652/652 passed (652 exact); commonmark: 652/652 round trip (recorded) (515 exact)
+# instructions: callgrind (scripts/profile.sh), one repetition of each stage of the generated document and of the streaming writer's report, exact
+# time: scripts/bench.sh, best of 5, bound to CPU 4; rounds r101, r201, each the patched copy over the reference timed just before it
+measure	compiler	corpus	stage	reference	patched	speedup	reference/B	patched/B	rounds	repeat	claim
+Ir	gfortran	generated	load	486008426	486008032	1.000	48.6	48.6	-	-	-
+Ir	gfortran	generated	parse	4805489754	4133022848	1.163	480.1	412.9	-	-	-
+Ir	gfortran	generated	load+parse	5291498180	4619030880	1.146	528.6	461.5	-	-	-
+Ir	gfortran	generated	render	1310561520	1302565414	1.006	130.9	130.1	-	-	-
+Ir	gfortran	generated	write	7248578591	7202690063	1.006	724.1	719.6	-	-	-
+Ir	gfortran	report	stream	5172172008	5081971550	1.018	545.0	535.5	-	-	-
+Ir	nvfortran	generated	load	660363296	660363029	1.000	66.0	66.0	-	-	-
+Ir	nvfortran	generated	parse	7622962090	5699187331	1.338	761.6	569.4	-	-	-
+Ir	nvfortran	generated	load+parse	8283325386	6359550360	1.303	827.5	635.3	-	-	-
+Ir	nvfortran	generated	render	2557925490	2543359668	1.006	255.5	254.1	-	-	-
+Ir	nvfortran	generated	write	16040622995	15948216550	1.006	1602.5	1593.3	-	-	-
+Ir	nvfortran	report	stream	11815289125	11593773432	1.019	1245.0	1221.7	-	-	-
+time	gfortran	spec	load+parse	62.3	62.8	1.007	-	-	r101,r201	4.4 %	small
+time	gfortran	spec	render	187.4	182.8	0.975	-	-	r101,r201	3.6 %	small
+time	gfortran	spec	write	49.0	41.0	0.836	-	-	r101,r201	17.4 %	small
+time	gfortran	generated	load+parse	31.9	33.0	1.031	-	-	r101,r201	0.1 %	yes
+time	gfortran	generated	render	127.6	113.5	0.890	-	-	r101,r201	7.0 %	no
+time	gfortran	generated	write	22.5	22.2	0.990	-	-	r101,r201	6.9 %	no
+time	gfortran	docs	load+parse	37.4	40.8	1.092	-	-	r101,r201	4.6 %	yes
+time	gfortran	docs	render	122.1	122.8	1.006	-	-	r101,r201	0.4 %	yes
+time	gfortran	docs	write	31.6	32.0	1.011	-	-	r101,r201	1.6 %	yes
+time	gfortran	docs+ext	load+parse	17.1	16.9	0.985	-	-	r101,r201	0.6 %	yes
+time	gfortran	docs+ext	render	33.4	36.0	1.076	-	-	r101,r201	7.8 %	no
+time	gfortran	docs+ext	write	15.4	16.1	1.043	-	-	r101,r201	5.9 %	no
+time	gfortran	report	stream	27.6	29.1	1.058	-	-	r101,r201	11.6 %	no
+time	gfortran	report+null	stream	32.8	29.6	0.905	-	-	r101,r201	10.1 %	no
+time	nvfortran	spec	load+parse	38.8	46.2	1.194	-	-	r101,r201	1.1 %	small
+time	nvfortran	spec	render	118.9	121.3	1.015	-	-	r101,r201	4.8 %	small
+time	nvfortran	spec	write	23.8	24.0	1.009	-	-	r101,r201	2.6 %	small
+time	nvfortran	generated	load+parse	18.5	25.8	1.394	-	-	r101,r201	8.3 %	no
+time	nvfortran	generated	render	88.5	79.9	0.905	-	-	r101,r201	8.2 %	no
+time	nvfortran	generated	write	10.1	10.9	1.084	-	-	r101,r201	2.6 %	yes
+time	nvfortran	docs	load+parse	19.8	25.3	1.278	-	-	r101,r201	6.2 %	no
+time	nvfortran	docs	render	92.0	96.1	1.045	-	-	r101,r201	9.0 %	no
+time	nvfortran	docs	write	15.6	16.1	1.041	-	-	r101,r201	16.3 %	no
+time	nvfortran	docs+ext	load+parse	9.6	11.8	1.231	-	-	r101,r201	7.3 %	no
+time	nvfortran	docs+ext	render	16.5	16.5	1.001	-	-	r101,r201	6.3 %	no
+time	nvfortran	docs+ext	write	7.5	7.8	1.040	-	-	r101,r201	21.9 %	no
+time	nvfortran	report	stream	12.6	12.9	1.032	-	-	r101,r201	4.9 %	yes
+time	nvfortran	report+null	stream	13.1	13.9	1.069	-	-	r101,r201	1.5 %	yes

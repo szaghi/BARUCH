@@ -1,0 +1,59 @@
+## round r105: scripts/bench.sh in the copy 05-writer-runs, --compare over r105-00-reference.tsv
+
+tool              corpus       bytes     parse  render  write  parse+render  parse+write  = cmark  max RSS
+BARUCH tests-gnu  spec         205025    61.7   187.4   52.3   46.4          28.3         -        7.1
+BARUCH tests-gnu  generated    10009780  31.6   126.0   24.1   25.3          13.7         -        179.1
+BARUCH tests-gnu  docs         6330967   41.3   116.4   33.0   30.5          18.4         -        101.1
+BARUCH tests-gnu  docs+ext     6330967   17.3   34.8    16.4   11.6          8.4          -        115.6
+BARUCH tests-gnu  stream       9489959   -      -       29.0   -             -            -        -
+BARUCH tests-gnu  stream-null  9489959   -      -       36.9   -             -            -        -
+BARUCH tests-nvf  spec         205025    35.9   149.8   26.5   29.0          15.2         -        9.9
+BARUCH tests-nvf  generated    10009780  19.0   77.0    11.9   15.2          7.3          -        199.1
+BARUCH tests-nvf  docs         6330967   21.7   97.3    16.5   17.8          9.4          -        103.9
+BARUCH tests-nvf  docs+ext     6330967   10.2   16.5    7.8    6.3           4.4          -        120.1
+BARUCH tests-nvf  stream       9489959   -      -       13.1   -             -            -        -
+BARUCH tests-nvf  stream-null  9489959   -      -       15.6   -             -            -        -
+
+over DIR/rounds/r105-00-reference.tsv (above 1: faster)
+BARUCH tests-gnu  spec         1.01  1.00  1.07  1.01  1.04
+BARUCH tests-gnu  generated    1.02  1.07  1.03  1.03  1.03
+BARUCH tests-gnu  docs         1.17  0.91  1.02  1.10  1.09
+BARUCH tests-gnu  docs+ext     1.04  1.02  1.06  1.04  1.05
+BARUCH tests-gnu  stream       -     -     1.03  -     -
+BARUCH tests-gnu  stream-null  -     -     1.19  -     -
+BARUCH tests-nvf  spec         0.93  1.01  1.10  0.94  1.02
+BARUCH tests-nvf  generated    0.95  1.03  1.09  0.97  1.04
+BARUCH tests-nvf  docs         1.04  1.00  1.06  1.03  1.06
+BARUCH tests-nvf  docs+ext     0.96  0.90  1.04  0.94  1.00
+BARUCH tests-nvf  stream       -     -     1.07  -     -
+BARUCH tests-nvf  stream-null  -     -     1.13  -     -
+
+## round r205: scripts/bench.sh in the copy 05-writer-runs, --compare over r205-00-reference.tsv
+
+tool              corpus       bytes     parse  render  write  parse+render  parse+write  = cmark  max RSS
+BARUCH tests-gnu  spec         205025    58.7   179.3   52.7   44.2          27.8         -        7.0
+BARUCH tests-gnu  generated    10009780  30.3   113.3   23.7   23.9          13.3         -        178.9
+BARUCH tests-gnu  docs         6330967   37.4   126.5   34.4   28.9          17.9         -        101.0
+BARUCH tests-gnu  docs+ext     6330967   17.3   34.0    16.3   11.5          8.4          -        115.5
+BARUCH tests-gnu  stream       9489959   -      -       31.1   -             -            -        -
+BARUCH tests-gnu  stream-null  9489959   -      -       35.3   -             -            -        -
+BARUCH tests-nvf  spec         205025    39.4   149.5   26.7   31.2          15.9         -        9.8
+BARUCH tests-nvf  generated    10009780  20.2   79.1    12.1   16.1          7.6          -        199.1
+BARUCH tests-nvf  docs         6330967   22.8   95.5    15.8   18.4          9.3          -        103.9
+BARUCH tests-nvf  docs+ext     6330967   10.3   17.8    7.6    6.5           4.4          -        120.2
+BARUCH tests-nvf  stream       9489959   -      -       14.0   -             -            -        -
+BARUCH tests-nvf  stream-null  9489959   -      -       15.7   -             -            -        -
+
+over DIR/rounds/r205-00-reference.tsv (above 1: faster)
+BARUCH tests-gnu  spec         0.95  0.97  1.06  0.95  1.01
+BARUCH tests-gnu  generated    1.00  0.97  1.06  0.99  1.03
+BARUCH tests-gnu  docs         1.01  1.00  1.09  1.01  1.05
+BARUCH tests-gnu  docs+ext     0.99  1.01  1.07  1.00  1.04
+BARUCH tests-gnu  stream       -     -     1.13  -     -
+BARUCH tests-gnu  stream-null  -     -     1.15  -     -
+BARUCH tests-nvf  spec         0.99  1.00  1.14  0.99  1.07
+BARUCH tests-nvf  generated    1.00  0.99  1.11  0.99  1.07
+BARUCH tests-nvf  docs         1.11  1.08  1.09  1.10  1.09
+BARUCH tests-nvf  docs+ext     0.93  1.03  1.01  0.97  0.98
+BARUCH tests-nvf  stream       -     -     1.12  -     -
+BARUCH tests-nvf  stream-null  -     -     1.18  -     -

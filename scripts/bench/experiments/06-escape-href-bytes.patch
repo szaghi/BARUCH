@@ -1,0 +1,16 @@
+diff -ru a/src/lib/baruch_html.F90 b/src/lib/baruch_html.F90
+--- a/src/lib/baruch_html.F90
++++ b/src/lib/baruch_html.F90
+@@ -427,7 +427,11 @@
+    character, intent(in) :: c  !< Character.
+    logical               :: is !< Result.
+ 
+-   is = (c >= 'a' .and. c <= 'z') .or. (c >= 'A' .and. c <= 'Z') .or. (c >= '0' .and. c <= '9')
++   integer               :: k  !< Byte value.
++
++   ! what-if 06-escape-href: the byte compared as an integer (ifx calls its runtime for a comparison of characters)
++   k = iachar(c)
++   is = (k >= 97 .and. k <= 122) .or. (k >= 65 .and. k <= 90) .or. (k >= 48 .and. k <= 57)
+    endfunction is_alnum
+ 
+    pure function istr(i) result(s)

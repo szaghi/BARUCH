@@ -1,0 +1,12 @@
+diff -ru a/src/lib/baruch_blocks.F90 b/src/lib/baruch_blocks.F90
+--- a/src/lib/baruch_blocks.F90
++++ b/src/lib/baruch_blocks.F90
+@@ -97,7 +97,7 @@
+       if (ierr /= BARUCH_OK) exit
+    enddo
+    if (ierr == BARUCH_OK) call close_blocks(p, doc, slots, 2_I4P, ierr, msg)
+-   if (ierr == BARUCH_OK .and. p%tombstones) call doc%compact(stat=ierr, errmsg=msg)
++   ! what-if 08-compact-once: no compaction after the blocks, the inline parse's compaction removes their tombstones
+    if (ierr == BARUCH_OK) call doc%set_span(doc%root(), 1_I4P, len(p%src, kind=I4P))
+    if (ierr /= BARUCH_OK) call status_error(ierr, msg, stat, errmsg)
+    endsubroutine parse_blocks

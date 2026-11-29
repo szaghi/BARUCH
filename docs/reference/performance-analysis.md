@@ -1384,3 +1384,141 @@ rendering allocates 0.15-0.19 blocks per input byte, copying each literal before
 2.6-3.2 times faster than the gfortran build on parse + render) are smaller than the instruction ratios of the same
 stages (3.8 on the specification, 4.3 on the generated document, 5.0 on the docs corpus): BARUCH runs more
 instructions per second than cmark, its many short calls (the checks, the allocator's fast path) being cheap ones.
+
+## What-if
+
+What removing each of the largest bottlenecks of the sections above would gain, measured: the bound of each change
+of the backlog. An experiment is a patch of the library, `scripts/bench/experiments/NN-NAME.patch`,
+applied to a copy of the repository (`cp -r`: the library of the working tree is never changed) by
+`scripts/bench/experiment.sh`, which then measures the copy as the sections above measure the library:
+
+- **conformance**: `spec.sh commonmark` and `spec.sh commonmark --roundtrip` on the copy (every experiment keeps
+  652/652 and 652/652);
+- **instructions**: callgrind on each stage of the generated document and on the streaming writer's report
+  (`profile.sh`, one repetition, exact), with gfortran and nvfortran, and ifx for the experiments that aim at it;
+  the reference is an unpatched copy measured the same way (its gfortran parse counts the 4805489754 instructions of
+  [The parse](#the-parse));
+- **time**: `bench.sh` with the docs corpus of the other sections, best of 5 on one CPU, in two rounds, each
+  experiment timed right after the reference so that the two runs share the load of the machine; the speedup of a
+  stage is read only when the two rounds give it within 5 % on the 6-10 MB corpora (D4), and is otherwise shown
+  with the difference of its two rounds.
+
+`experiment.sh summary` writes each experiment's table (`NN-NAME.tsv`) beside its patch and keeps the `bench.sh
+--compare` outputs of its rounds (`NN-NAME.bench.txt`). The experiments:
+
+| # | The bottleneck | The patch | What a real change would cost |
+|---|---|---|---|
+| 01 | `status_ok`'s `errmsg = ''`: 77 % of the parse's heap blocks ([Memory](#memory)) | the line removed: `errmsg` left unallocated on success | the documented contract ("an empty `errmsg` on success"), or the parser's internal calls made without `errmsg` |
+| 02 | the handle checks: validation and accessors, 12-20 % of the parse and 24-30 % of the gfortran rendering ([The parse](#the-parse), [Rendering](#rendering)) | `node_ok`, `line_ok` and `link_ok` without their checks (the status still cleared), and the document module's own calls of its checks and of `get_string` made without dynamic dispatch (`node_ok(self, ...)`, not `self%node_ok(...)`), which lets the compiler inline them within the module | trusted procedures for the library's own traversal, the public accessors keeping their checks |
+| 03 | the string accessors' two allocations (`value = ''`, then the value) | the result assigned once, on each branch | none |
+| 04 | libgfortran's `scan` in `index_lines` and in the text runs of `parse_inline` | byte loops; the inline parser's special bytes kept as a table | none |
+| 05 | the tree writer's output: one `put_raw` per byte of text | a run of ASCII letters and digits written with one `put_raw` | none |
+| 06 | ifx's `escape_href`, whose comparisons of characters are calls of its runtime ([Rendering](#rendering)) | `is_alnum` compares the byte's `iachar` | none |
+| 07 | calls across modules: gfortran `-flto=auto`, ifx `-ipo` ([Compilers](#compilers)) | the flags in the `tests` and `profile` modes; nvfortran 26.9 ignores `-Mipa` (none to try) | the library modes and the installer; an archive of LTO objects links only with the compiler that wrote it |
+| 08 | the compaction after the blocks | removed: the inline parse's compaction removes the blocks' tombstones too | none |
+| 09 | 01-05 and 08 together | the six patches | the sum of theirs |
+
+The link-time optimisation inlines the stage procedures into the driver, so callgrind finds no symbol to collect
+inside: experiment 07 counts each stage as the difference of two whole runs (`--repeat 2` minus `--repeat 1`,
+`experiment.sh count --whole`), in its copy and in a reference copy counted the same way.
+
+<figure class="baruch-figure wide">
+  <img class="baruch-day" :src="withBase('/infographics/perf-whatif.svg')" alt="Instructions per input byte each what-if experiment saves on the load and parse, the rendering, the tree writer and the streaming writer, generated document, gfortran and nvfortran (ifx for the experiments that target it)">
+  <img class="baruch-night" :src="withBase('/infographics/perf-whatif-dark.svg')" alt="Instructions per input byte each what-if experiment saves on the load and parse, the rendering, the tree writer and the streaming writer, generated document, gfortran and nvfortran (ifx for the experiments that target it)">
+</figure>
+
+Instructions per input byte, the reference then the patched copy, and their ratio (above 1: fewer instructions);
+the generated document, and for `stream` the streaming writer's report:
+
+| Experiment | Compiler | load+parse Ir/B | render Ir/B | write Ir/B | stream Ir/B | load+parse speedup | render speedup | write speedup | stream speedup |
+|---|---|--:|--:|--:|--:|--:|--:|--:|--:|
+| 01-status-errmsg | gfortran | 528.6 → 461.5 | 130.9 → 130.1 | 724.1 → 719.6 | 545.0 → 535.5 | 1.146 | 1.006 | 1.006 | 1.018 |
+| 01-status-errmsg | nvfortran | 827.5 → 635.3 | 255.5 → 254.1 | 1602.5 → 1593.3 | 1245.0 → 1221.7 | 1.303 | 1.006 | 1.006 | 1.019 |
+| 02-unchecked-handles | gfortran | 528.6 → 448.4 | 130.9 → 111.3 | 724.1 → 610.8 | 545.0 → 544.5 | 1.179 | 1.176 | 1.186 | 1.001 |
+| 02-unchecked-handles | nvfortran | 827.5 → 724.6 | 255.5 → 239.3 | 1602.5 → 1507.3 | 1245.0 → 1244.5 | 1.142 | 1.068 | 1.063 | 1.000 |
+| 03-accessor-one-alloc | gfortran | 528.6 → 525.6 | 130.9 → 122.8 | 724.1 → 685.9 | 545.0 → 544.9 | 1.006 | 1.066 | 1.056 | 1.000 |
+| 03-accessor-one-alloc | nvfortran | 827.5 → 823.5 | 255.5 → 238.2 | 1602.5 → 1478.0 | 1245.0 → 1244.4 | 1.005 | 1.073 | 1.084 | 1.001 |
+| 04-scan-loops | gfortran | 528.6 → 474.5 | 130.9 → 130.9 | 724.1 → 724.1 | 545.0 → 545.0 | 1.114 | 1.000 | 1.000 | 1.000 |
+| 04-scan-loops | nvfortran | 827.5 → 780.1 | 255.5 → 255.5 | 1602.5 → 1602.5 | 1245.0 → 1244.9 | 1.061 | 1.000 | 1.000 | 1.000 |
+| 05-writer-runs | gfortran | 528.6 → 528.6 | 130.9 → 130.9 | 724.1 → 656.9 | 545.0 → 479.8 | 1.000 | 1.000 | 1.102 | 1.136 |
+| 05-writer-runs | nvfortran | 827.5 → 827.5 | 255.5 → 255.5 | 1602.5 → 1440.8 | 1245.0 → 1085.8 | 1.000 | 1.000 | 1.112 | 1.147 |
+| 06-escape-href-bytes | gfortran | 528.6 → 528.6 | 130.9 → 131.0 | 724.1 → 724.1 | 545.0 → 544.9 | 1.000 | 0.999 | 1.000 | 1.000 |
+| 06-escape-href-bytes | nvfortran | 827.5 → 827.5 | 255.5 → 252.7 | 1602.5 → 1602.5 | 1245.0 → 1245.0 | 1.000 | 1.011 | 1.000 | 1.000 |
+| 06-escape-href-bytes | ifx | 664.5 → 664.5 | 285.2 → 214.9 | 1149.2 → 1149.3 | 951.8 → 951.7 | 1.000 | 1.327 | 1.000 | 1.000 |
+| 07-link-time-optimisation | gfortran | 528.8 → 467.7 | 131.3 → 113.6 | 724.7 → 629.5 | 545.2 → 530.1 | 1.131 | 1.156 | 1.151 | 1.028 |
+| 07-link-time-optimisation | ifx | 664.5 → 627.5 | 285.2 → 267.6 | 1149.3 → 1071.1 | 951.7 → 934.4 | 1.059 | 1.065 | 1.073 | 1.018 |
+| 08-compact-once | gfortran | 528.6 → 519.2 | 130.9 → 130.9 | 724.1 → 724.1 | 545.0 → 544.9 | 1.018 | 1.000 | 1.000 | 1.000 |
+| 08-compact-once | nvfortran | 827.5 → 819.3 | 255.5 → 255.5 | 1602.5 → 1602.5 | 1245.0 → 1245.0 | 1.010 | 1.000 | 1.000 | 1.000 |
+| 09-combined | gfortran | 528.6 → 327.4 | 130.9 → 102.4 | 724.1 → 500.9 | 545.0 → 469.3 | 1.615 | 1.278 | 1.446 | 1.161 |
+| 09-combined | nvfortran | 827.5 → 509.4 | 255.5 → 220.5 | 1602.5 → 1212.1 | 1245.0 → 1061.3 | 1.625 | 1.159 | 1.322 | 1.173 |
+
+Time: MB/s of the patched copy over the reference's, each the mean of the two rounds whose speedups agree best; a
+number with a difference in parentheses is one whose two rounds differ by more than 5 % (noise, not a result):
+
+| Experiment | Compiler | generated load+parse | generated render | generated write | docs load+parse | docs render | docs write | report stream |
+|---|---|--:|--:|--:|--:|--:|--:|--:|
+| 01-status-errmsg | gfortran | 1.03 | 0.89 (7.0 %) | 0.99 (6.9 %) | 1.09 | 1.01 | 1.01 | 1.06 (11.6 %) |
+| 01-status-errmsg | nvfortran | 1.39 (8.3 %) | 0.91 (8.2 %) | 1.08 | 1.28 (6.2 %) | 1.04 (9.0 %) | 1.04 (16.3 %) | 1.03 |
+| 02-unchecked-handles | gfortran | 1.14 (10.3 %) | 1.04 (12.4 %) | 1.14 (10.1 %) | 1.02 | 1.10 (35.4 %) | 1.12 (18.1 %) | 1.01 |
+| 02-unchecked-handles | nvfortran | 1.16 (5.1 %) | 1.09 (17.4 %) | 1.10 | 1.11 (13.1 %) | 1.05 (11.0 %) | 1.07 | 0.95 (6.3 %) |
+| 03-accessor-one-alloc | gfortran | 1.00 (14.6 %) | 1.15 (15.6 %) | 0.98 | 0.99 (17.1 %) | 1.02 (7.9 %) | 1.07 | 0.95 (12.8 %) |
+| 03-accessor-one-alloc | nvfortran | 1.03 | 1.16 (7.6 %) | 1.11 | 0.95 (5.5 %) | 1.04 | 1.07 (8.0 %) | 1.01 |
+| 04-scan-loops | gfortran | 1.03 | 1.06 (12.6 %) | 1.01 | 1.10 (7.5 %) | 1.01 (7.7 %) | 1.04 | 1.01 (6.5 %) |
+| 04-scan-loops | nvfortran | 1.10 | 0.97 (9.3 %) | 1.00 (6.6 %) | 1.00 | 0.97 | 1.03 | 1.02 |
+| 05-writer-runs | gfortran | 1.01 | 1.02 (10.6 %) | 1.05 | 1.09 (15.4 %) | 0.95 (10.0 %) | 1.05 (5.9 %) | 1.08 (10.0 %) |
+| 05-writer-runs | nvfortran | 0.97 | 1.01 | 1.10 | 1.07 (6.6 %) | 1.04 (8.1 %) | 1.08 | 1.09 (5.2 %) |
+| 06-escape-href-bytes | gfortran | 0.99 (20.1 %) | 1.12 (16.7 %) | 0.96 (7.5 %) | 1.04 | 0.92 | 1.02 | 1.03 |
+| 06-escape-href-bytes | nvfortran | 1.01 | 1.04 | 1.02 | 0.95 | 1.18 | 0.95 | 1.02 |
+| 06-escape-href-bytes | ifx | 0.98 | 1.40 (5.6 %) | 1.00 | 0.97 | 1.23 (9.2 %) | 0.98 | 1.01 (5.1 %) |
+| 07-link-time-optimisation | gfortran | 1.18 (12.9 %) | 1.26 (12.9 %) | 1.16 | 1.24 (16.0 %) | 1.14 | 1.19 (6.6 %) | 1.14 |
+| 07-link-time-optimisation | nvfortran | 1.00 | 1.00 | 1.03 | 1.01 (5.5 %) | 1.00 (41.3 %) | 0.99 (6.1 %) | 0.96 (6.8 %) |
+| 07-link-time-optimisation | ifx | 1.04 | 1.01 (20.7 %) | 1.04 (13.4 %) | 0.99 (12.0 %) | 1.02 (20.5 %) | 1.00 (10.7 %) | 1.00 |
+| 08-compact-once | gfortran | 1.03 | 1.06 (16.4 %) | 0.99 | 0.91 (23.9 %) | 0.96 (19.0 %) | 1.01 (9.0 %) | 1.01 (13.3 %) |
+| 08-compact-once | nvfortran | 1.05 | 0.90 (9.6 %) | 1.00 | 1.01 | 1.05 (8.0 %) | 0.98 (16.3 %) | 0.98 |
+| 09-combined | gfortran | 1.46 (7.0 %) | 1.32 | 1.33 | 1.39 (10.7 %) | 1.33 | 1.41 (15.3 %) | 1.21 |
+| 09-combined | nvfortran | 1.53 (11.8 %) | 1.23 (18.3 %) | 1.32 (5.1 %) | 1.31 | 1.29 | 1.29 | 1.11 (7.2 %) |
+
+On a machine shared with other jobs the clock moves by more than most of these gains, and two rounds within 5 % of
+each other do not make a time right: among the cells that repeat are speedups the instructions contradict, with
+nvfortran 1.18 on the rendering of the docs corpus and 0.95 on its writing for experiment 06, which leaves
+nvfortran's writer at 1602.5 instructions per input byte, and with gfortran 0.98 on the writing of the generated
+document for experiment 03, which takes that writer from 724.1 to 685.9 instructions per byte. The instructions are the measure of
+this section; the times below are quoted where they repeat and agree with them.
+
+Conformance of each patched copy, and the rounds of its timing:
+
+| Experiment | Conformance | Rounds |
+|---|---|---|
+| 01-status-errmsg | 652/652 passed, 652/652 round trip | r101,r201 |
+| 02-unchecked-handles | 652/652 passed, 652/652 round trip | r102,r202 |
+| 03-accessor-one-alloc | 652/652 passed, 652/652 round trip | r103,r203 |
+| 04-scan-loops | 652/652 passed, 652/652 round trip | r104,r204 |
+| 05-writer-runs | 652/652 passed, 652/652 round trip | r105,r205 |
+| 06-escape-href-bytes | 652/652 passed, 652/652 round trip | r106,r206 |
+| 07-link-time-optimisation | 652/652 passed, 652/652 round trip | r107,r207 |
+| 08-compact-once | 652/652 passed, 652/652 round trip | r108,r208 |
+| 09-combined | 652/652 passed, 652/652 round trip | r109,r209 |
+
+Reading the experiments, by their instructions (exact) and by their times where the two rounds agree:
+
+- **02, the checks**, is the largest bound with gfortran: every stage that reads the tree runs 1.18-1.19 times fewer
+  instructions (load and parse 1.179, rendering 1.176, tree writer 1.186), with nvfortran 1.06-1.14; the streaming
+  writer, which reads no tree, is unchanged. In time, nvfortran's tree writer ran 1.10 times faster on the generated document and 1.07 on the docs corpus; gfortran's 1.14 on the load and parse and on the writer did not repeat (10.3 and 10.1 %).
+- **01, the status reset**, is the largest on nvfortran's parse, 1.303 (gfortran 1.146): nvfortran's allocation
+  makes a call of `status_ok` cost 124 instructions against 27 with gfortran ([Compilers](#compilers)). The writers
+  call `status_ok` too, without `errmsg`: 1.006 to 1.019. In time, gfortran's load and parse ran 1.03 times faster on the generated document and 1.09 on the docs corpus; nvfortran's, 1.39 and 1.28, did not repeat within 5 % (8.3 and 6.2 %), and its writer's 1.08 repeated for 1.006 times fewer instructions: the noise of the machine.
+- **05, the writer's runs**: the tree writer 1.102 (gfortran) and 1.112 (nvfortran), and the streaming writer, which
+  shares its escaping, 1.136 and 1.147. In time, the tree writer ran 1.05 times faster with gfortran and 1.10 with nvfortran on the generated document, 1.08 with nvfortran on the docs corpus.
+- **03, one allocation per accessor**: the rendering 1.066 and 1.073, the tree writer 1.056 and 1.084; the parse,
+  which reads few strings back, 1.006 and 1.005. In time, nvfortran's tree writer ran 1.11 times faster; gfortran's ran 0.98 times as fast on the generated document for 1.056 times fewer instructions, noise again.
+- **04, the scans**: the load and the parse 1.114 with gfortran, 1.061 with nvfortran. In time, the load and the parse of the generated document ran 1.03 times faster with gfortran and 1.10 with nvfortran.
+- **06, `escape_href`**: ifx's rendering 1.327; gfortran (0.999) and nvfortran (1.011), which compare the bytes inline
+  already, do not change. In time, ifx's rendering ran 1.40 times faster on the generated document, but its rounds are 5.6 % apart.
+- **07, link-time optimisation**: gfortran 1.131-1.156 on the stages that read the tree and 1.028 on the streaming
+  writer, ifx 1.059-1.073. Its counts are whole-run differences, which include the driver's loop around the stage:
+  the reference counts 528.8 instructions per byte for gfortran's load and parse, against 528.6 inside the stage's
+  procedure. In time, gfortran's tree writer ran 1.16 times faster and its streaming writer 1.14, ifx's load and parse 1.04; nvfortran, built without flags in this copy too, 0.997-1.027.
+- **08, one compaction**: 1.018 and 1.010. The compaction after the blocks is the smaller of the
+  two; the one after the inlines stays.
+- **09, together**: load and parse 1.615 and 1.625, rendering 1.278 and 1.159, tree writer 1.446 and 1.322,
+  streaming writer 1.161 and 1.173. In time, gfortran's rendering ran 1.32 times faster and its tree writer 1.33 on the generated document, nvfortran's load and parse 1.31, rendering 1.29 and writer 1.29 on the docs corpus.

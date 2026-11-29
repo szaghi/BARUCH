@@ -1,0 +1,23 @@
+diff -ru a/src/lib/baruch_writer.F90 b/src/lib/baruch_writer.F90
+--- a/src/lib/baruch_writer.F90
++++ b/src/lib/baruch_writer.F90
+@@ -2779,7 +2779,18 @@
+             if (index(w%ext_chars, c) > 0 .and. is_ascii_punctuation(c)) then
+                call put_raw(s, BACKSLASH//c)
+             else
+-               call put_raw(s, c)
++               ! what-if 05-writer-runs: a run of ASCII letters and digits written by one put_raw, not one per byte
++               k = i + 1_I4P
++               do while (k <= n)
++                  if (k == ref_first_at .or. k == ref_last_at .or. k == e) exit
++                  l = iachar(text(k:k), kind=I4P)
++                  if (.not. ((l >= 97_I4P .and. l <= 122_I4P) .or. (l >= 65_I4P .and. l <= 90_I4P) .or. &
++                             (l >= 48_I4P .and. l <= 57_I4P))) exit
++                  k = k + 1_I4P
++               enddo
++               call put_raw(s, text(i:k-1))
++               i = k
++               cycle
+             endif
+          else
+             l = min(l, n - i + 1_I4P)

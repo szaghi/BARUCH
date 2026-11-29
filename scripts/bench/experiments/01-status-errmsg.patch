@@ -1,0 +1,12 @@
+diff -ru a/src/lib/baruch_status.F90 b/src/lib/baruch_status.F90
+--- a/src/lib/baruch_status.F90
++++ b/src/lib/baruch_status.F90
+@@ -37,7 +37,7 @@
+    character(:), allocatable, intent(out), optional :: errmsg !< Message.
+ 
+    if (present(stat)) stat = BARUCH_OK
+-   if (present(errmsg)) errmsg = ''
++   ! what-if 01-status-errmsg: errmsg left unallocated on success (intent(out) deallocates it), no `errmsg = ''`
+    endsubroutine status_ok
+ 
+    pure subroutine status_error(code, msg, stat, errmsg)

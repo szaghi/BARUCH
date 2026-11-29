@@ -1143,6 +1143,99 @@ def cmark_tables(data: Data) -> str:
     return '\n'.join(out)
 
 
+# the what-if experiments (step 3.1) and the backlog (step 3.3): scripts/bench/experiments/NN-NAME.tsv
+WHATIF = re.compile(r'^(?P<n>\d\d)-(?P<name>[a-z0-9-]+)\.tsv$')
+WHATIF_STAGES = ('load+parse', 'render', 'write', 'stream')
+WHATIF_TIMED = (('generated', 'load+parse'), ('generated', 'render'), ('generated', 'write'), ('docs', 'load+parse'),
+                ('docs', 'render'), ('docs', 'write'), ('report', 'stream'))
+
+
+def experiments(data: Data) -> list[tuple[str, dict[str, str], list[dict[str, str]]]]:
+    """The experiments' tables, by number: (NN-NAME, header, rows)."""
+    out = []
+    for path in sorted(EXPERIMENTS.glob('*.tsv')) if EXPERIMENTS.is_dir() else []:
+        if not WHATIF.match(path.name):
+            continue
+        data.used.add(path)
+        meta, rows = read_baseline(path)
+        out.append((path.stem, meta, rows))
+    if not out:
+        raise DataError(f'no experiment table in {EXPERIMENTS.relative_to(ROOT)}')
+    return out
+
+
+def whatif_cell(rows: list[dict[str, str]], measure: str, compiler: str, corpus: str, stage: str) -> dict[str, str] | None:
+    """The row of an experiment's table."""
+    return next((r for r in rows if r['measure'] == measure and r['compiler'] == compiler and r['corpus'] == corpus
+                 and r['stage'] == stage), None)
+
+
+def ir_saved(rows: list[dict[str, str]], compiler: str, stage: str) -> float | None:
+    """Instructions per input byte an experiment saves on a stage (generated document; the report for stream)."""
+    r = whatif_cell(rows, 'Ir', compiler, 'report' if stage == 'stream' else 'generated', stage)
+    return None if r is None else float(r['reference/B']) - float(r['patched/B'])
+
+
+def whatif_figure(data: Data, colors: dict[str, str]) -> str:
+    """Instructions per input byte each experiment saves, by stage, per compiler."""
+    bars = []
+    for name, _, rows in experiments(data):
+        for c in COMPILERS:
+            saved = [ir_saved(rows, c, st) for st in WHATIF_STAGES]
+            if all(v is None for v in saved):
+                continue
+            neg = [st for st, v in zip(WHATIF_STAGES, saved, strict=True) if v is not None and v < -0.5]
+            bars.append(Bar(f'{name[:2]} · {c}', [max(v or 0.0, 0.0) for v in saved],
+                            note=('more: ' + ', '.join(neg)) if neg else ''))
+    return stacked(colors, 'WHAT-IF: INSTRUCTIONS SAVED PER INPUT BYTE, BY STAGE', 'Instructions per input byte each '
+                   'what-if experiment saves on the load and parse, the rendering, the tree writer and the streaming '
+                   'writer, generated document, gfortran and nvfortran (ifx for the experiments that target it)',
+                   list(WHATIF_STAGES), bars, 'Ir/B', groups=len(bars), total_w=150)
+
+
+def whatif_tables(data: Data) -> str:
+    """The tables of the section "What-if"."""
+    exps = experiments(data)
+    out = ['| Experiment | Compiler | ' + ' | '.join(f'{st} Ir/B' for st in WHATIF_STAGES) + ' | ' +
+           ' | '.join(f'{st} speedup' for st in WHATIF_STAGES) + ' |', '|---|---|' + '--:|' * 8]
+    for name, _, rows in exps:
+        for c in COMPILERS:
+            cells = [whatif_cell(rows, 'Ir', c, 'report' if st == 'stream' else 'generated', st) for st in WHATIF_STAGES]
+            if all(x is None for x in cells):
+                continue
+            out.append(f'| {name} | {c} | ' + ' | '.join(
+                f'{x["reference/B"]} → {x["patched/B"]}' if x else '-' for x in cells) + ' | ' +
+                ' | '.join(f'{float(x["speedup"]):.3f}' if x else '-' for x in cells) + ' |')
+    out += ['', '| Experiment | Compiler | ' + ' | '.join(f'{c} {st}' for c, st in WHATIF_TIMED) + ' |',
+            '|---|---|' + '--:|' * len(WHATIF_TIMED)]
+    for name, _, rows in exps:
+        for c in COMPILERS:
+            cells = [whatif_cell(rows, 'time', c, corpus, st) for corpus, st in WHATIF_TIMED]
+            if all(x is None for x in cells):
+                continue
+            out.append(f'| {name} | {c} | ' + ' | '.join(
+                '-' if x is None else f'{float(x["speedup"]):.2f}' + ('' if x['claim'] == 'yes' else
+                                                                      f' ({x["repeat"]})') for x in cells) + ' |')
+    out += ['', '| Experiment | Conformance | Rounds |', '|---|---|---|']
+    for name, meta, rows in exps:
+        rounds = sorted({r['rounds'] for r in rows if r['measure'] == 'time'})
+        conf = ', '.join(re.findall(r'\d+/\d+ (?:passed|round trip)', meta.get('conformance', ''))) or '?'
+        out.append(f'| {name} | {conf} | {", ".join(rounds) or "-"} |')
+    return '\n'.join(out)
+
+
+def whatif_check(data: Data) -> list[str]:
+    """The experiments whose conformance is not 652/652 (HTML and round trip), or with no timing."""
+    bad = []
+    for name, meta, rows in experiments(data):
+        conf = meta.get('conformance', '')
+        if conf.count('652/652') != 2:
+            bad.append(f'{name}: conformance {conf!r}')
+        if not any(r['measure'] == 'time' for r in rows):
+            bad.append(f'{name}: not timed')
+    return bad
+
+
 @dataclass
 class Figure:
     """A figure: how to draw it, its tables and its attribution check."""
@@ -1162,6 +1255,7 @@ FIGURES: dict[str, Figure] = {
     'perf-scaling': Figure(scaling_figure, scaling_tables, scaling_check),
     'perf-compilers': Figure(compilers_figure, compilers_tables, compilers_check),
     'perf-cmark': Figure(cmark_figure, cmark_tables, cmark_check),
+    'perf-whatif': Figure(whatif_figure, whatif_tables, whatif_check),
 }
 
 
@@ -1238,7 +1332,8 @@ def main() -> int:
         print('docs_perf_figures: out of date: ' + ', '.join(stale), file=sys.stderr)
         status = 1
     if short:
-        print(f'docs_perf_figures: attribution under {THRESHOLD:g} %: ' + '; '.join(short), file=sys.stderr)
+        print(f'docs_perf_figures: a check fails (an attribution under {THRESHOLD:g} %, an experiment, the backlog): '
+              + '; '.join(short), file=sys.stderr)
         status = 1
     if status == 0:
         print(f'docs_perf_figures: {len(FIGURES)} figures, {2 * len(FIGURES)} files in {OUT.relative_to(ROOT)}, '
