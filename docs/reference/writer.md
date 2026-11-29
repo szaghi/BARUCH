@@ -149,9 +149,12 @@ closer `*` and the text's `*` one run of two, where `*\*)` would leave a closer 
 pair with its opener of two); every emphasis with its recorded character (not in the canonical style), all `*`, all `_`; one
 emphasis, then two, with the other character, around each of these bases in turn: the first choice, the recorded
 characters, all `*`, all `_` (a tree whose only writings are a change or two from all `*` is found from there, though
-they are far from the first choice); then all, then all but one, from the first choice. The first that reads back is
-written; if none does (a tree with no Markdown, or one past the bounded search: per base 64 single changes and 256
-pairs, no pairs past 32 emphases), the first choice is. A paragraph with no failing emphasis is written
+they are far from the first choice); then all, then all but one, from the first choice; then, in a block of at most
+ten emphases, every choice left, by the number of changes from the first choice (three, four, and so on: the only
+writings of `****.*.*****.******.*\*a` are three changes from every base, and it is written
+`\*___._.*****.*****_._\*a`). The first that reads back is written; if none does (a tree with no Markdown, or, past
+ten emphases, one past the bounded search: per base 64 single changes and 256 pairs, no pairs past 32 emphases), the
+first choice is. A paragraph with no failing emphasis is written
 once; the search is for the rare ones, and found by the fuzzer ([Conformance](/reference/conformance#fuzzing)).
 
 `escape_markdown(text, line_start, first_line, line_end)` (module `baruch_writer`) is the text rule for a text whose
@@ -232,7 +235,7 @@ The writer writes any tree the parser makes. A tree built by hand can hold what 
 - a link inside a link's text (links do not nest: CommonMark 6.3);
 - some emphases nested at one edge: an emphasis in an emphasis in an emphasis whose content starts with punctuation
   (whatever the characters, the innermost opener can also close and closes the outermost), strong holding two strong
-  of punctuation; for other deep nests, the writer's search of delimiter characters ([Emphasis](#emphasis)) is
-  bounded.
+  of punctuation; for other deep nests in a block of more than ten emphases, the writer's search of delimiter
+  characters ([Emphasis](#emphasis)) is bounded.
 
 Such a tree is written as close as Markdown allows, and reads back to a different tree: `equal` says where.

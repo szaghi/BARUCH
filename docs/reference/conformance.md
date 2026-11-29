@@ -689,10 +689,12 @@ down:
 | 2887831255 | 10^6 | `tests-gnu` | 1: A, emphases four deep from runs of `*`, the outer closer joined by a text's `*` (fixed since) | 206 s |
 | 2673062487 | 10^5 | `tests-nvf` | 1: B, emphases four deep from runs of `*`, a writing the canonical style's search never reached (fixed since) | 42 s |
 | 777 | 10^5 | `tests-gnu-debug` | 1: a definition then a setext heading starting with raw HTML (fixed since) | 35 s |
+| 3840981700 | 10^6 | `tests-gnu` | 1: C, emphases four deep from runs of `*` split by punctuation, writings three changes from every choice the search started from (fixed since) | 176 s |
 
 Earlier campaigns found the bugs of the next section; each was fixed and its shrunk input added to the regression
-inputs, which the CI campaign checks first: 67 inputs, 51 sources and 16 trees built by hand. With the writer as it was
-before those fixes, 58 of them fail, and so do 5322 of the 20000 inputs of the CI campaign.
+inputs, which the CI campaign checks first: 69 inputs, 53 sources and 16 trees built by hand. With the writer as it was
+before those fixes, 58 of the first 67 fail (the last two, C, with the writer before its fix), and so do 5322 of the
+20000 inputs of the CI campaign.
 
 ### Bugs found and fixed
 
@@ -726,9 +728,10 @@ when the writer wrote it back wrong).
 | a `<` at the end of a link's text or of an emphasis that ends the block | the text was taken for the block's last: the link's `](...)` or the closer after it can end a tag | not the last |
 | emphases four deep from runs of `*`, a text's `*` joining the outer closer (`**-**a*#**>**)*`, A above) | with the delimiters' runs merged, the text's run was still escaped as an opener because a closer follows in the text: the closer's run left at one, the rule of 3 does not pair it with its opener of two | a text's run joining a closer's run is part of it, not an opener: not escaped for a later closer |
 | emphases four deep from runs of `*`, written in the canonical style (`_************!*********\**_`, B above) | the writings that read back (4 of the 128 delimiter choices) are a change or two from all `*` or all `_`, three to five from the first choice; the search changed one or two emphases from the first choice only | single and paired changes around every base: the first choice, the recorded characters, all `*`, all `_` |
+| emphases four deep from runs of `*` split by punctuation (`****.*.*****.******.*\*a`, C above) | the writings that read back (2 of the 64 delimiter choices) are three changes from every base (the first choice, all `*`, all `_`); the search changed one or two emphases around a base, then all or all but one: three to k - 2 changes were never tried | in a block of at most ten emphases, every choice left, by the number of changes from the first choice |
 
 ### What is left
 
-Nothing the campaigns above found. Some trees built by hand have no Markdown, and for deep nests of emphases the
-writer's search of delimiter characters is bounded ([Tree writer](/reference/writer#trees-that-cannot-be-written)); a mutant
+Nothing the campaigns above found. Some trees built by hand have no Markdown, and for deep nests of emphases in a
+block of more than ten emphases the writer's search of delimiter characters is bounded ([Tree writer](/reference/writer#trees-that-cannot-be-written)); a mutant
 is a parsed tree, whose source is one writing, but the search may still miss it. The fuzzer reports such an input.

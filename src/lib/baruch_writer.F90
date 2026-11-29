@@ -1291,8 +1291,9 @@ contains
    !< are escaped, or a text's run touching a delimiter of its character left to join the delimiter's run; then every
    !< emphasis takes its recorded delimiter (not in the canonical style), all `*`, all `_`; then one emphasis, then
    !< two, take the other delimiter character around each of these bases and the first choice; then all, all but one
-   !< from the first choice; until they read back (some trees have no such choice: the first is kept). The tries are
-   !< bounded (`SINGLES_MAX`, `PAIRS_MAX` per base), each a pass over the block's content.
+   !< from the first choice; then, for few emphases (`EXHAUSTIVE_MAX`), every other choice, three changes from the first
+   !< choice, then four, and so on; until they read back (some trees have no such choice: the first is kept). The tries
+   !< are bounded (`SINGLES_MAX`, `PAIRS_MAX` per base, `EXHAUSTIVE_MAX`), each a pass over the block's content.
    type(md_writer),           intent(inout) :: w        !< Writer.
    type(markdown_document),   intent(in)    :: doc      !< Document.
    type(extension_slot),      intent(in)    :: slots(:) !< Extensions.
@@ -1305,6 +1306,7 @@ contains
    character(:), allocatable, intent(inout) :: msg      !< Message.
    integer(I4P), parameter                  :: SINGLES_MAX = 64_I4P !< Emphases changed alone, at most.
    integer(I4P), parameter                  :: PAIRS_MAX = 256_I4P  !< Pairs of emphases tried at most.
+   integer(I4P), parameter                  :: EXHAUSTIVE_MAX = 10_I4P !< Emphases for which every choice is tried.
    type(inline_state)                       :: s        !< State.
    integer(I4P), allocatable                :: emphs(:) !< The block's emphases.
    integer(I4P), allocatable                :: first_marks(:) !< Their delimiters, first chosen.
@@ -1316,6 +1318,8 @@ contains
    integer(I4P), allocatable                :: bases(:,:) !< Choices the search changes one or two emphases of.
    integer                                  :: nb       !< Bases.
    integer                                  :: b        !< Base.
+   integer                                  :: changes  !< Emphases changed from the first choice.
+   integer                                  :: choice   !< A choice, bit `i - 1` set when emphasis `i` is changed.
    logical                                  :: found    !< A choice reads back.
    logical                                  :: paranoid !< The texts' runs that can open or close escaped.
    logical                                  :: merged   !< A text's run joins a delimiter's run.
@@ -1391,6 +1395,21 @@ contains
             if (ierr /= BARUCH_OK) return
             if (found) exit
             w%mark(emphs(1:k)) = first_marks
+         enddo
+      endif
+      if (.not. found .and. k <= EXHAUSTIVE_MAX) then ! few emphases: the choices left, three changes, four, ...
+         do changes=3, int(k) - 2
+            do choice=1, 2**int(k) - 1
+               if (popcnt(choice) /= changes) cycle
+               w%mark(emphs(1:k)) = first_marks
+               do i=1_I4P, k
+                  if (btest(choice, int(i) - 1)) call flip(emphs(i))
+               enddo
+               call attempt
+               if (ierr /= BARUCH_OK) return
+               if (found) exit
+            enddo
+            if (found) exit
          enddo
       endif
       if (.not. found) then ! the first choice, the texts' runs escaped
