@@ -1,0 +1,52 @@
+# mode: profile-intel (ifx (IFX) 2026.2.0 20261001)
+# corpus: generated, 10009780 bytes, sha256 903bb3011adc2f5f
+# stage: write (inside baruch_options_MP_write_markdown_character_)
+# extensions: none
+# runtime: /opt/intel/oneapi/compiler/2026.2/lib/libimf.so
+# profiler: valgrind-3.22.0
+# driver: stage write bytes 10009780 repeat 1 best  5.23891E+01 total  5.23891E+01 lines 230294 nodes 662040 texts 292550 text 6628509 output 9968999
+# tool: callers (callgrind, event Ir): the compiled code's functions, each with the inclusive instructions of the runtime and libc functions it calls (charged); compiled = a source file matching \.[fF](90|95|03|08|18)?$; entries alloc = (for_alloc\S*|for_realloc\S*|_mm_malloc|malloc|realloc), copy = (for_cpystr\S*|_intel_fast_mem(cpy|move)\S*|__intel_\S*mem(cpy|move)\S*|(__)?mem(cpy|move)\S*)
+# total: 11504608355 Ir collected, 1149 per input byte (10009780 bytes); 11504608355 owned by 147 compiled functions (100 %), 0 not owned
+function	object	exclusive	charged	own	own %	calls	alloc calls	copy calls	own/byte	calls/byte	own/call
+baruch_writer_MP_escape_text_	baruch_bench	465940455	581723586	1047664041	9.106	286742	124154	102222	104.7	0.02865	3654
+baruch_writer_MP_put_raw_	baruch_bench	466258812	453214251	919473063	7.992	6849675	0	0	91.86	0.6843	134.2
+baruch_document_MP_node_ok_	baruch_bench	807634512	0	807634512	7.02	22434292	0	0	80.68	2.241	36
+baruch_document_MP_literal_	baruch_bench	144833073	655443540	800276613	6.956	985259	1970518	985259	79.95	0.09843	812.2
+baruch_document_MP_source_slice_	baruch_bench	103479695	469348649	572828344	4.979	949355	1898710	949355	57.23	0.09484	603.4
+baruch_writer_MP_put_	baruch_bench	383449410	157122308	540571718	4.699	7080965	23940	7104905	54	0.7074	76.34
+baruch_status_MP_status_ok_	baruch_bench	444289336	156	444289492	3.862	23383648	1	0	44.39	2.336	19
+baruch_writer_MP_enter_inline_	baruch_bench	151546401	288774429	440320830	3.827	552911	292550	292550	43.99	0.05524	796.4
+baruch_writer_MP_emphasis_reads_back_	baruch_bench	96479460	329624675	426104135	3.704	41927	830203	377788	42.57	0.004189	1.016e+04
+baruch_document_MP_get_string_	baruch_bench	93180153	271436505	364616658	3.169	1449365	1449365	1331368	36.43	0.1448	251.6
+baruch_document_MP_node_kind_	baruch_bench	318777385	0	318777385	2.771	8615605	0	0	31.85	0.8607	37
+baruch_writer_MP_match_brackets_	baruch_bench	80288272	194811785	275100057	2.391	286742	573484	0	27.48	0.02865	959.4
+baruch_writer_MP_offer_	baruch_bench	59491760	160012320	219504080	1.908	1025720	1025720	0	21.93	0.1025	214
+baruch_writer_MP_prepass_	baruch_bench	121616030	82625591	204241621	1.775	41927	0	0	20.4	0.004189	4871
+baruch_document_MP_next_sibling_	baruch_bench	185850630	0	185850630	1.615	5022990	0	0	18.57	0.5018	37
+baruch_writer_MP_column_	baruch_bench	43766727	134390380	178157107	1.549	56360	56360	56360	17.8	0.00563	3161
+baruch_writer_MP_next_in_range_	baruch_bench	165766012	0	165766012	1.441	1117438	0	0	16.56	0.1116	148.3
+baruch_writer_MP_leave_inline_	baruch_bench	93624463	65893060	159517523	1.387	552911	0	0	15.94	0.05524	288.5
+baruch_writer_MP_emit_line_	baruch_bench	35465656	124047737	159513393	1.387	231290	231290	232888	15.94	0.02311	689.7
+baruch_document_MP_kind_ok_	baruch_bench	152021518	0	152021518	1.321	1553618	0	0	15.19	0.1552	97.85
+baruch_writer_MP_inline_pass_	baruch_bench	69788221	73763428	143551649	1.248	41927	293489	41927	14.34	0.004189	3424
+baruch_writer_MP_last_char_	baruch_bench	26084278	112810743	138895021	1.207	293180	469847	176667	13.88	0.02929	473.8
+baruch_writer_MP_inline_content_	baruch_bench	14159145	124508554	138667699	1.205	41927	83854	83854	13.85	0.004189	3307
+baruch_writer_MP_title_text_	baruch_bench	18956620	114643687	133600307	1.161	35464	253837	218373	13.35	0.003543	3767
+baruch_document_MP_destination_	baruch_bench	23347863	105725855	129073718	1.122	158829	317658	158829	12.89	0.01587	812.7
+baruch_document_MP_title_	baruch_bench	22246743	94887734	117134477	1.018	158829	282138	158829	11.7	0.01587	737.5
+baruch_document_MP_first_child_	baruch_bench	111623857	0	111623857	0.9703	3016861	0	0	11.15	0.3014	37
+baruch_document_MP_parent_	baruch_bench	102984690	0	102984690	0.8952	2783370	0	0	10.29	0.2781	37
+baruch_writer_MP_escape_string_	baruch_bench	42240485	58591470	100831955	0.8764	66810	133620	66810	10.07	0.006674	1509
+baruch_writer_MP_content_edge_	baruch_bench	33694523	63265926	96960449	0.8428	132591	123776	123776	9.687	0.01325	731.3
+baruch_blocks_scan_MP_is_ascii_punctuation_	baruch_bench	96289215	0	96289215	0.837	6419281	0	0	9.62	0.6413	15
+baruch_writer_MP_last_closers_	baruch_bench	89140095	5293815	94433910	0.8208	286742	10426	10570	9.434	0.02865	329.3
+baruch_writer_MP_finish_link_	baruch_bench	17371646	71176745	88548391	0.7697	35464	118063	118063	8.846	0.003543	2497
+baruch_writer_MP_enter_block_	baruch_bench	29898416	58381799	88280215	0.7673	103320	56450	28225	8.819	0.01032	854.4
+baruch_writer_MP_what_follows_	baruch_bench	39091685	44731752	83823437	0.7286	286742	286742	0	8.374	0.02865	292.3
+baruch_writer_MP_sibling_edge_	baruch_bench	36810138	43429975	80240113	0.6975	132591	85659	85659	8.016	0.01325	605.2
+baruch_document_MP_label_	baruch_bench	15445617	59812025	75257642	0.6542	117557	175912	117557	7.518	0.01174	640.2
+baruch_references_MP_next_in_order_	baruch_bench	73499473	0	73499473	0.6389	662040	0	0	7.343	0.06614	111
+baruch_writer_MP_emit_text_	baruch_bench	8007035	60691770	68698805	0.5971	54207	0	0	6.863	0.005415	1267
+baruch_writer_MP_source_blank_	baruch_bench	21408890	46016695	67425585	0.5861	90367	90367	90367	6.736	0.009028	746.1
+other (107 functions)	-	628697047	463861968	1092559015	9.497	9437409	711206	885472	109.1	0.9428	-
+not owned	-	-	-	0	0	-	-	-	0	-	-

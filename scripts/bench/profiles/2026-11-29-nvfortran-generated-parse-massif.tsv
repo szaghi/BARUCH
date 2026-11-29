@@ -1,0 +1,33 @@
+# mode: profile-nvf (nvfortran 26.9-0 64-bit target on x86-64 Linux -tp alderlake )
+# corpus: generated, 10009780 bytes, sha256 903bb3011adc2f5f
+# stage: parse (inside baruch_options_parse_)
+# extensions: none
+# runtime: /opt/nvidia/hpc_sdk/Linux_x86_64/26.9/compilers/lib/libnvf.so
+# profiler: valgrind-3.22.0
+# driver: stage parse bytes 10009780 repeat 1 best  1.07838E+01 total  1.07838E+01 lines 230294 nodes 662040 texts 292550 text 6628509 output 0
+# tool: massif, the peak snapshot; top 40 allocation sites of its heap tree
+# total: peak heap 147579072 bytes (140.74 MiB) and 27184 bytes of allocator overhead, at 7871822917 instructions; 14.74 bytes per input byte (10009780 bytes)
+site	bytes at the peak	share %	bytes/byte
+baruch_document_reserve_nodes_ (baruch_document.F90:1458)	25173248	17.1	2.515
+baruch_document_put_string_ (baruch_document.F90:1489)	18406688	12.5	1.839
+baruch_document_reserve_nodes_ (baruch_document.F90:1459)	12590864	8.53	1.258
+baruch_inlines_start_ (baruch_inlines.F90:203)	10037792	6.8	1.003
+baruch_document_set_source_ (baruch_document.F90:1761)	10011920	6.78	1
+(allocator or runtime only)	10009808	6.78	1
+baruch_document_compact_ (baruch_document.F90:654)	9088192	6.16	0.9079
+baruch_document_reserve_nodes_ (baruch_document.F90:1457)	8395504	5.69	0.8387
+baruch_document_reserve_nodes_ (baruch_document.F90:1460)	4202784	2.85	0.4199
+baruch_document_reserve_nodes_ (baruch_document.F90:1456)	4200672	2.85	0.4197
+baruch_document_reserve_nodes_ (baruch_document.F90:1455)	4200144	2.85	0.4196
+baruch_document_reserve_nodes_ (baruch_document.F90:1454)	4199616	2.85	0.4196
+baruch_document_reserve_nodes_ (baruch_document.F90:1453)	4199088	2.85	0.4195
+baruch_document_reserve_nodes_ (baruch_document.F90:1452)	4198560	2.84	0.4194
+baruch_document_reserve_nodes_ (baruch_document.F90:1451)	4198032	2.84	0.4194
+baruch_document_compact_ (baruch_document.F90:655)	3501168	2.37	0.3498
+baruch_document_compact_ (baruch_document.F90:624)	3461840	2.35	0.3458
+baruch_document_put_string_ (baruch_document.F90:1494)	2610400	1.77	0.2608
+baruch_document_put_string_ (baruch_document.F90:1493)	2609872	1.77	0.2607
+baruch_input_index_lines_ (baruch_input.F90:127)	1848208	1.25	0.1846
+in 1 place, below massif's threshold (0.10%)	0	0	0
+other (0 sites)	0	0	0
+below the threshold	434672	0.295	0.04342

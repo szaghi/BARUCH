@@ -1,0 +1,37 @@
+# mode: profile-gnu (GNU Fortran (GCC) 16.2.0)
+# corpus: spec, 205025 bytes, sha256 257c41ad946f7a14
+# stage: render (inside __baruch_options_MOD_render_html_character)
+# extensions: none
+# runtime: /opt/gcc/bin/16.2.0/lib64/libgfortran.so.5
+# profiler: valgrind-3.22.0
+# driver: stage render bytes 205025 repeat 2 best  6.27875E-02 total  1.55570E-01 lines 9756 nodes 6465 texts 2831 text 96851 output 228446
+# tool: dhat, one repetition of the stage: this run minus profile-gnu-spec-render.dhat-1.out; the top 40 allocation sites by bytes allocated and the top 40 by blocks, by bytes
+# total: 1844903 bytes allocated in 25334 blocks, 0.1236 blocks and 8.998 bytes per input byte (205025 bytes); 10232 blocks at short-lived sites (mean lifetime under 500 instructions); 1754457 bytes read and 1708826 written in heap blocks
+site	blocks	bytes	mean size	mean lifetime	short-lived blocks	blocks/byte	bytes/byte
+_gfortrani_xmalloc (memory.c:38)	288	465408	1616	4.548e+05	0	0.001405	2.27
+__baruch_html_MOD_render_html_document (baruch_html.F90:70)	1	410050	4.1e+05	1.626e+07	0	4.877e-06	2
+__baruch_html_MOD_render_html_document (baruch_html.F90:85)	1	228446	2.284e+05	9.333e+04	0	4.877e-06	1.114
+__baruch_html_MOD_escape_html (baruch_html.F90:99)	4751	177820	37.43	738.9	1212	0.02317	0.8673
+__baruch_html_MOD_code_block (baruch_html.F90:348)	1416	164906	116.5	709.4	0	0.006906	0.8043
+__baruch_document_MOD_get_string (baruch_document.F90:1514)	4869	153319	31.49	365.9	4161	0.02375	0.7478
+__baruch_document_MOD_literal (baruch_document.F90:970)	8106	151177	18.65	799.5	1028	0.03954	0.7374
+__baruch_html_MOD_code_block (baruch_html.F90:346)	1398	48936	35	546.4	699	0.006819	0.2387
+__baruch_html_MOD_render_core (baruch_html.F90:289)	1026	15517	15.12	474.2	1026	0.005004	0.07568
+_gfortrani_xcalloc (memory.c:78)	96	9216	96	1.697e+06	0	0.0004682	0.04495
+__baruch_document_MOD_info (baruch_document.F90:995)	1407	5604	3.983	338.3	1407	0.006863	0.02733
+__baruch_html_MOD_code_block (baruch_html.F90:340)	708	4905	6.928	5319	0	0.003453	0.02392
+__baruch_html_MOD_render_core (baruch_html.F90:306)	234	4821	20.6	477.6	117	0.001141	0.02351
+__baruch_document_MOD_destination (baruch_document.F90:1020)	234	1416	6.051	861.6	0	0.001141	0.006906
+__baruch_html_MOD_escape_href (baruch_html.F90:139)	117	1299	11.1	924.5	0	0.0005707	0.006336
+__baruch_html_MOD_render_core (baruch_html.F90:258)	135	675	5	410.1	135	0.0006585	0.003292
+strndup (strndup.c:43)	96	480	5	3112	0	0.0004682	0.002341
+__baruch_html_MOD_render_core (baruch_html.F90:256)	90	315	3.5	384.2	90	0.000439	0.001536
+__baruch_html_MOD_render_core (baruch_html.F90:239)	18	249	13.83	455.8	18	8.779e-05	0.001214
+__baruch_document_MOD_get_string (baruch_document.F90:1512)	126	126	1	51	126	0.0006146	0.0006146
+__baruch_document_MOD_title (baruch_document.F90:1045)	117	117	1	302	117	0.0005707	0.0005707
+__baruch_html_MOD_istr (baruch_html.F90:440)	96	97	1.01	303.5	96	0.0004682	0.0004731
+__baruch_options_MOD_render_html_character (baruch_options.F90:288)	1	1	1	1.626e+07	0	4.877e-06	4.877e-06
+__baruch_options_MOD_render_html_character (baruch_options.F90:291)	1	1	1	1.626e+07	0	4.877e-06	4.877e-06
+__baruch_options_MOD_render_html_character (baruch_options.F90:293)	1	1	1	1.626e+07	0	4.877e-06	4.877e-06
+__baruch_status_MOD_status_ok (baruch_status.F90:40)	1	1	1	343	0	4.877e-06	4.877e-06
+other (0 sites)	0	0	-	-	0	0	0

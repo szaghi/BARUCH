@@ -30,6 +30,8 @@ ROOT = Path(__file__).resolve().parent.parent
 TOKENS = ROOT / 'docs' / 'brand' / 'tokens.json'
 OUT = ROOT / 'docs' / 'public' / 'infographics'
 PROFILES = ROOT / 'scripts' / 'bench' / 'profiles'
+BASELINES = ROOT / 'scripts' / 'bench' / 'baselines'
+EXPERIMENTS = ROOT / 'scripts' / 'bench' / 'experiments'
 
 SANS = "Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif"
 MONO = "'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace"
@@ -38,8 +40,8 @@ SANS_EM = 0.56  # mean advance of a sans character, in em: for sizing boxes arou
 COMPILERS = ('gfortran', 'nvfortran', 'ifx')
 CORPORA = ('spec', 'generated', 'docs')
 STAGES = ('load', 'parse', 'render', 'write', 'stream', 'all')
-TOOLS = ('cachegrind', 'dhat', 'massif', 'nsys', 'vtune', 'phases')
-NAME = re.compile(r'^(?P<date>\d{4}-\d{2}-\d{2})-(?P<compiler>gfortran|nvfortran|ifx)-(?P<corpus>.+?)-'
+TOOLS = ('cachegrind', 'dhat', 'massif', 'nsys', 'vtune', 'phases', 'callers')
+NAME = re.compile(r'^(?P<date>\d{4}-\d{2}-\d{2})-(?P<compiler>gfortran|nvfortran|ifx|cmark|match)-(?P<corpus>.+?)-'
                   rf'(?P<stage>{"|".join(STAGES)})(?:-(?P<tool>{"|".join(TOOLS)}))?(?:-(?P<n>\d+))?\.tsv$')
 THRESHOLD = 95.0  # % of a stage's instructions its parts must attribute (plan szaghi/BARUCH#5, phase 2)
 
@@ -63,6 +65,13 @@ class Table:
         m = re.match(r'(\d+) ', self.meta.get('total', ''))
         if not m:
             raise DataError(f'{self.path.name}: no total')
+        return int(m.group(1))
+
+    def number(self, pattern: str) -> int:
+        """A number of the total line, by a regular expression with one group."""
+        m = re.search(pattern, self.meta.get('total', ''))
+        if not m:
+            raise DataError(f'{self.path.name}: no {pattern!r} in the total line')
         return int(m.group(1))
 
     @property
@@ -634,6 +643,472 @@ def extensions_check(data: Data) -> list[str]:
     return short
 
 
+# memory (step 2.5): allocations (dhat), the heap peak (massif), the allocator and the copies (phases groups)
+MEM_STAGES = ('load', 'parse', 'render', 'write')
+
+
+def memory_rows(data: Data) -> list[dict[str, object]]:
+    """Per corpus, compiler and stage (and the streaming writer per compiler): allocations, peak, allocator share."""
+    rows = []
+    cases = [(corpus, compiler, stage) for corpus in CORPORA for compiler in COMPILERS for stage in MEM_STAGES]
+    cases += [('report', compiler, 'stream') for compiler in COMPILERS]
+    for corpus, compiler, stage in cases:
+        d = data.get(compiler, corpus, stage, 'dhat')
+        m = data.get(compiler, corpus, stage, 'massif')
+        ph = data.get(compiler, corpus, stage, 'phases')
+        if not d.nbytes == m.nbytes == ph.nbytes:
+            raise DataError(f'{compiler} {corpus} {stage}: dhat, massif and phases ran on different inputs')
+        named = sum(int(r['bytes']) for r in d.rows if not r['site'].startswith('other ('))
+        allocated = d.number(r'^(\d+) bytes allocated')
+        rows.append({'corpus': corpus, 'compiler': compiler, 'stage': stage, 'bytes': d.nbytes,
+                     'blocks': d.number(r'in (\d+) blocks'), 'allocated': allocated,
+                     'short': d.number(r'(\d+) blocks at short-lived'), 'peak': m.number(r'peak heap (\d+) bytes'),
+                     'total': ph.total, 'allocator': ph.ir('group', 'allocator'), 'copies': ph.ir('group', 'copies'),
+                     'named': 100.0 * named / allocated if allocated else 100.0})
+    return rows
+
+
+def memory_figure(data: Data, colors: dict[str, str]) -> str:
+    """Heap blocks allocated per input byte, by stage, per corpus and compiler."""
+    rows = memory_rows(data)
+    bars = []
+    for corpus in CORPORA:
+        for compiler in COMPILERS:
+            rs = {r['stage']: r for r in rows if r['corpus'] == corpus and r['compiler'] == compiler}
+            n = float(rs['parse']['bytes'])
+            peak = max(rs[st]['peak'] for st in MEM_STAGES) / n
+            bars.append(Bar(f'{corpus} · {compiler}', [rs[st]['blocks'] / n for st in MEM_STAGES],
+                            f'(peak heap {peak:.1f} B/B)'))
+    return stacked(colors, 'HEAP BLOCKS ALLOCATED PER INPUT BYTE, BY STAGE (ONE REPETITION EACH)', 'Heap blocks '
+                   'allocated per input byte by each stage, load, parse, render and write, for each corpus and '
+                   'gfortran, nvfortran and ifx, with the peak heap of the run per input byte',
+                   list(MEM_STAGES), bars, 'blocks/B')
+
+
+def site_table(t: Table, k: int = 10, by: str = 'blocks') -> str:
+    """The k allocation sites of a dhat summary with the most blocks (or bytes)."""
+    sites = sorted((r for r in t.rows if not r['site'].startswith('other (')), key=lambda r: -int(r[by]))[:k]
+    out = ['| # | Site | Blocks | Blocks/B | Bytes | Bytes/B | Mean size |', '|--:|---|--:|--:|--:|--:|--:|']
+    for i, r in enumerate(sites, 1):
+        out.append(f'| {i} | `{r["site"]}` | {int(r["blocks"])} | {float(r["blocks/byte"]):.3g} | {int(r["bytes"])} | '
+                   f'{float(r["bytes/byte"]):.3g} | {r["mean size"]} |')
+    return '\n'.join(out)
+
+
+def callers_table(t: Table, label: str = 'alloc', k: int = 10) -> str:
+    """The k compiled functions of a callers summary calling the entry points `label` most."""
+    col = f'{label} calls'
+    rows = sorted((r for r in t.rows if r['function'] != 'not owned' and not r['function'].startswith('other (')),
+                  key=lambda r: (-int(r[col]), r['function']))[:k]
+    out = [f'| # | Function | {label} calls/B | copy calls/B | charged (runtime and libc) | own, % of the stage |',
+           '|--:|---|--:|--:|--:|--:|']
+    for i, r in enumerate(rows, 1):
+        out.append(f'| {i} | `{r["function"]}` | {int(r[col]) / t.nbytes:.3g} | {int(r["copy calls"]) / t.nbytes:.3g} | '
+                   f'{100 * int(r["charged"]) / t.total:.2f} % | {float(r["own %"]):.2f} % |')
+    return '\n'.join(out)
+
+
+def memory_tables(data: Data) -> str:
+    """The tables of the section "Memory"."""
+    rows = memory_rows(data)
+    head = ['| Corpus | Compiler | Stage | blocks/B | bytes/B | mean block | short-lived | allocator | copies | '
+            'allocator + copies | peak heap, B/B | sites named |', '|---|---|---|' + '--:|' * 9]
+    out: list[str] = []
+    for corpus in CORPORA + ('report',):
+        out += [''] + head
+        for r in [r for r in rows if r['corpus'] == corpus]:
+            n, t = float(r['bytes']), float(r['total'])
+            out.append(f'| {r["corpus"]} | {r["compiler"]} | {r["stage"]} | {r["blocks"] / n:.4g} | '
+                       f'{r["allocated"] / n:.3g} | {r["allocated"] / r["blocks"]:.0f} B | '
+                       f'{100 * r["short"] / r["blocks"]:.0f} % | {100 * r["allocator"] / t:.1f} % | '
+                       f'{100 * r["copies"] / t:.1f} % | {100 * (r["allocator"] + r["copies"]) / t:.1f} % | '
+                       f'{r["peak"] / n:.2f} | {r["named"]:.1f} % |')
+    for compiler in COMPILERS:
+        for stage in ('parse', 'write'):
+            out += ['', f'{compiler} {stage}:', '', site_table(data.get(compiler, 'generated', stage, 'dhat'))]
+    for compiler in COMPILERS:
+        for stage in ('parse', 'render', 'write'):
+            out += ['', f'{compiler} {stage} callers:', '', callers_table(data.get(compiler, 'generated', stage,
+                                                                                    'callers'))]
+    # the tree's memory per node: the heap at the parse's peak held by the document's storage
+    out += ['', '| Corpus | Compiler | peak heap of the parse | per input byte | nodes | document storage at the peak | '
+            'per node | input copies at the peak |', '|---|---|--:|--:|--:|--:|--:|--:|']
+    for corpus in CORPORA:
+        for compiler in COMPILERS:
+            m = data.get(compiler, corpus, 'parse', 'massif')
+            nodes = m.driver('nodes')
+            peak = m.number(r'peak heap (\d+) bytes')
+            store = copies = 0
+            for r in m.rows:
+                site = r['site']
+                # the input's copies: the driver's buffer (read_whole; nvfortran's frame unnamed), the document's
+                # source (set_source), the parser's own copies (start of blocks and inlines)
+                if re.search(r'(set_source|read_whole|(blocks|inlines)\S*start\b|_start_ |allocator or runtime only)',
+                             site):
+                    copies += int(r['bytes at the peak'])
+                elif 'baruch_document.F90' in site:
+                    store += int(r['bytes at the peak'])
+            out.append(f'| {corpus} | {compiler} | {peak / 2**20:.1f} MiB | {peak / m.nbytes:.2f} | {nodes} | '
+                       f'{store / 2**20:.1f} MiB | {store / nodes:.0f} B | {copies / m.nbytes:.2f} B/B |')
+    return '\n'.join(out)
+
+
+def memory_check(data: Data) -> list[str]:
+    """The stages whose instructions are not all owned by compiled procedures (the callers summaries: who pays for the
+    allocator and the copies)."""
+    short = []
+    cases = [(c, k, st) for c in CORPORA for k in COMPILERS for st in MEM_STAGES] + [('report', k, 'stream')
+                                                                                      for k in COMPILERS]
+    for corpus, compiler, stage in cases:
+        t = data.get(compiler, corpus, stage, 'callers')
+        unowned = int(next(r for r in t.rows if r['function'] == 'not owned')['own'])
+        owned = 100.0 * (t.total - unowned) / t.total
+        if owned < THRESHOLD:
+            short.append(f'memory {corpus} {compiler} {stage}: {owned:.2f} % owned by compiled procedures')
+    return short
+
+
+# scaling (step 2.6): bench.sh --sizes baselines (MB/s against size) and cachegrind per stage
+SIZE = re.compile(r'^generated-(?P<mb>\d+(?:\.\d+)?)MB$')
+MODES = {'BARUCH tests-gnu': 'gfortran', 'BARUCH tests-nvf': 'nvfortran', 'BARUCH tests-intel': 'ifx'}
+CACHE_CORPORA = ('spec', 'generated-1MB', 'generated', 'docs')
+
+
+def read_baseline(path: Path) -> tuple[dict[str, str], list[dict[str, str]]]:
+    """A bench.sh results file: its header lines (key: value) and its rows."""
+    meta: dict[str, str] = {}
+    rows: list[dict[str, str]] = []
+    cols: list[str] = []
+    for line in path.read_text(encoding='utf-8').splitlines():
+        if line.startswith('# '):
+            key, _, value = line[2:].partition(': ')
+            meta[key] = value
+        elif not cols:
+            cols = line.split('\t')
+        elif line:
+            rows.append(dict(zip(cols, line.split('\t'), strict=False)))
+    return meta, rows
+
+
+def scaling_runs(data: Data) -> list[tuple[Path, dict[str, str], list[dict[str, str]]]]:
+    """The bench.sh --sizes baselines (rows of generated-NMB only), oldest first."""
+    runs = []
+    for path in sorted(BASELINES.glob('*.tsv'), key=lambda p: (p.stem[:10], int(p.stem[11:] or 1))):
+        meta, rows = read_baseline(path)
+        if rows and all(SIZE.match(r['corpus']) for r in rows):
+            runs.append((path, meta, rows))
+            data.used.add(path)
+    if len(runs) < 2:
+        raise DataError(f'two bench.sh --sizes baselines are needed in {BASELINES.relative_to(ROOT)}, found {len(runs)}')
+    return runs
+
+
+def scaling_rows(data: Data) -> tuple[list[float], dict[tuple[str, str, float], tuple[float, float]], dict, list[Path]]:
+    """The sizes, and per (compiler, stage, size) the MB/s of the last two runs; the max RSS; the runs used."""
+    runs = scaling_runs(data)[-2:]
+    sizes: set[float] = set()
+    rate: dict[tuple[str, str, float], list[float]] = {}
+    rss: dict[tuple[str, float], float] = {}
+    for _, _, rows in runs:
+        for r in rows:
+            if r['tool'] not in MODES:
+                continue
+            mb = float(SIZE.match(r['corpus']).group('mb'))
+            sizes.add(mb)
+            for stage in ('parse', 'render', 'write'):
+                rate.setdefault((MODES[r['tool']], stage, mb), []).append(float(r[stage]))
+            if r.get('max RSS', '-') != '-':
+                rss[(MODES[r['tool']], mb)] = max(rss.get((MODES[r['tool']], mb), 0.0), float(r['max RSS']))
+    pairs = {k: (v[0], v[-1]) for k, v in rate.items()}
+    return sorted(sizes), pairs, rss, [p for p, _, _ in runs]
+
+
+def lines_panels(colors: dict[str, str], title: str, label: str, panels: list[str], series: list[str],
+                 xs: list[float], values: dict[tuple[str, str], list[float]], unit: str) -> str:
+    """Small multiples: one panel per name of `panels`, a line per series over xs (log-spaced), y from 0."""
+    margin, width_all, gap, panel_h = 24, 840, 22, 190
+    roles = ('acc', 'mesh', 'ink', 'link')
+    legend_y = margin + 34
+    top = legend_y + 26
+    panel_w = (width_all - 2 * margin - (len(panels) - 1) * gap) / len(panels)
+    height_all = round(top + panel_h + 56)
+    svg = Svg(width_all, height_all, colors, label)
+    svg.text(margin, margin + 12, title, size=12, color='muted', weight=600)
+    x = margin
+    for k, name in enumerate(series):
+        svg.rect(x, legend_y - 10, 12, 12, roles[k % len(roles)], rx=2)
+        svg.text(x + 18, legend_y, name, size=12, color='ink')
+        x += 18 + sans_width(name, 12) + 18
+    for j, panel in enumerate(panels):
+        x0 = margin + j * (panel_w + gap) + 34
+        x1 = margin + j * (panel_w + gap) + panel_w - 8
+        y0, y1 = top + panel_h, top + 18
+        vmax = max(max(values[(panel, sname)]) for sname in series) * 1.12 or 1.0
+        svg.text((x0 + x1) / 2, top + 6, panel, size=12.5, color='ink', weight=600, anchor='middle')
+        svg.line(x0, y0, x1, y0, 'line')
+        svg.line(x0, y0, x0, y1, 'line')
+        for frac in (0.5, 1.0):
+            yy = y0 - frac * (y0 - y1)
+            svg.line(x0, yy, x1, yy, 'line', 0.5)
+            svg.text(x0 - 4, yy + 4, f'{frac * vmax:.0f}', size=10.5, color='muted', anchor='end')
+        svg.text(x0 - 4, y0 + 4, '0', size=10.5, color='muted', anchor='end')
+        step = (x1 - x0 - 16) / max(len(xs) - 1, 1)
+        px = [x0 + 8 + i * step for i in range(len(xs))]
+        for i, xv in enumerate(xs):
+            svg.text(px[i], y0 + 16, f'{xv:g}', size=10.5, color='muted', anchor='middle')
+        svg.text((x0 + x1) / 2, y0 + 32, f'input, MB (log scale); {unit}', size=10.5, color='muted', anchor='middle')
+        for k, sname in enumerate(series):
+            ys = [y0 - v / vmax * (y0 - y1) for v in values[(panel, sname)]]
+            c = colors[roles[k % len(roles)]]
+            pts = ' '.join(f'{a:.1f},{b:.1f}' for a, b in zip(px, ys, strict=True))
+            svg.parts.append(f'<polyline points="{pts}" fill="none" stroke="{c}" stroke-width="2"/>')
+            for a, b in zip(px, ys, strict=True):
+                svg.parts.append(f'<circle cx="{a:.1f}" cy="{b:.1f}" r="3" fill="{c}"/>')
+    return svg.render()
+
+
+def scaling_figure(data: Data, colors: dict[str, str]) -> str:
+    """Throughput against input size, per stage (panels) and compiler (lines): the last --sizes run."""
+    sizes, pairs, _, _ = scaling_rows(data)
+    values = {(st, c): [pairs[(c, st, mb)][1] for mb in sizes] for st in ('parse', 'render', 'write') for c in COMPILERS}
+    return lines_panels(colors, 'THROUGHPUT AGAINST INPUT SIZE, THE GENERATED DOCUMENT CUT AT 0.1 TO 100 MB (MB/s)',
+                        'Throughput of the parse, the rendering and the writing against the size of the generated '
+                        'document, 0.1, 1, 10 and 100 MB, for gfortran, nvfortran and ifx, in MB/s',
+                        ['parse', 'render', 'write'], list(COMPILERS), sizes, values, 'MB/s')
+
+
+def cache_rows(data: Data) -> list[dict[str, object]]:
+    """Per corpus, compiler and stage: the cache simulation's totals."""
+    rows = []
+    cases = [(c, k, st) for c in CACHE_CORPORA for k in COMPILERS for st in MEM_STAGES]
+    cases += [('report', k, 'stream') for k in COMPILERS]
+    for corpus, compiler, stage in cases:
+        t = data.get(compiler, corpus, stage, 'cachegrind')
+        rows.append({'corpus': corpus, 'compiler': compiler, 'stage': stage, 'bytes': t.nbytes, 'ir': t.total,
+                     'refs': t.number(r'Ir, (\d+) data references'), 'd1': t.number(r'(\d+) D1 misses'),
+                     'll': t.number(r'(\d+) LL misses'), 'br': t.number(r'(\d+) branches'),
+                     'bm': t.number(r'(\d+) mispredicted')})
+    return rows
+
+
+def scaling_tables(data: Data) -> str:
+    """The tables of the section "Scaling"."""
+    sizes, pairs, rss, runs = scaling_rows(data)
+    out = ['runs: ' + ', '.join(p.name for p in runs), '',
+           '| Compiler | Stage | ' + ' | '.join(f'{mb:g} MB' for mb in sizes) + ' | ' +
+           ' | '.join(f'{a:g} to {b:g}' for a, b in zip(sizes, sizes[1:], strict=False)) + ' | repeat |',
+           '|---|---|' + '--:|' * (2 * len(sizes))]
+    for c in COMPILERS:
+        for st in ('parse', 'render', 'write'):
+            best = [max(pairs[(c, st, mb)]) for mb in sizes]
+            ratios = [(b / a) * (best[i] / best[i + 1]) for i, (a, b) in enumerate(zip(sizes, sizes[1:], strict=False))]
+            rep_ = max(abs(pairs[(c, st, mb)][0] - pairs[(c, st, mb)][1]) / max(pairs[(c, st, mb)]) for mb in sizes)
+            out.append(f'| {c} | {st} | ' + ' | '.join(f'{v:.1f}' for v in best) + ' | ' +
+                       ' | '.join(f'{r:.2f}' for r in ratios) + f' | {100 * rep_:.1f} % |')
+    out += ['', '| Compiler | ' + ' | '.join(f'max RSS at {mb:g} MB' for mb in sizes) + ' | per input MB at the largest |',
+            '|---|' + '--:|' * (len(sizes) + 1)]
+    for c in COMPILERS:
+        out.append(f'| {c} | ' + ' | '.join(f'{rss.get((c, mb), 0):.0f} MB' for mb in sizes) +
+                   f' | {rss.get((c, sizes[-1]), 0) / sizes[-1]:.2f} |')
+    out += ['', '| Corpus | Compiler | Stage | Ir/B | D1 miss % | LL miss % | mispredict % | D1 misses/B | LL misses/B |',
+            '|---|---|---|' + '--:|' * 6]
+    for r in cache_rows(data):
+        n = float(r['bytes'])
+        out.append(f'| {r["corpus"]} | {r["compiler"]} | {r["stage"]} | {r["ir"] / n:.1f} | '
+                   f'{100 * r["d1"] / r["refs"]:.2f} | {100 * r["ll"] / (r["ir"] + r["refs"]):.4f} | '
+                   f'{100 * r["bm"] / r["br"]:.2f} | {r["d1"] / n:.2f} | {r["ll"] / n:.4f} |')
+    return '\n'.join(out)
+
+
+def scaling_check(data: Data) -> list[str]:
+    """The cache simulations whose instructions differ from the callgrind summary of the same run."""
+    short = []
+    for r in cache_rows(data):
+        if r['corpus'] in CORPORA:
+            ir = data.get(r['compiler'], r['corpus'], r['stage'], 'phases').total
+            if abs(ir - r['ir']) > 1e-4 * ir:
+                short.append(f'cachegrind {r["corpus"]} {r["compiler"]} {r["stage"]}: {r["ir"]} Ir against {ir}')
+    return short
+
+
+# the three compilers (step 2.7): procedures matched across compilers (summarise.py --tool match), flag what-ifs
+CMP_CASES = [(c, st) for c in CORPORA for st in MEM_STAGES] + [('report', 'stream')]
+MATCH_COMPILERS = ('gfortran', 'nvfortran', 'ifx')
+
+
+def match_rows(t: Table) -> list[dict[str, str]]:
+    """The procedure rows of a match summary (not `other`)."""
+    return [r for r in t.rows if not r['procedure'].startswith('other (')]
+
+
+def gap_cover(t: Table, j: int) -> tuple[int, list[tuple[str, int]], float]:
+    """The gap of compiler j over gfortran, the procedures of largest difference explaining 80 % of it (from the
+    summary's rows), and the share they explain."""
+    other = next(r for r in t.rows if r['procedure'].startswith('other ('))
+    name = MATCH_COMPILERS[j]
+    totals = [int(m.group(1)) for m in re.finditer(r'(\d+) Ir \(', t.meta['total'])]
+    gap = totals[j] - totals[0]
+    deltas = sorted(((int(r[f'{name} - gfortran']), r['procedure']) for r in match_rows(t)), reverse=True)
+    acc, named = 0, []
+    for d, proc in deltas:
+        if gap <= 0 or acc >= 0.8 * gap or d <= 0:
+            break
+        acc += d
+        named.append((proc, d))
+    del other
+    return gap, named, 100.0 * acc / gap if gap > 0 else 100.0
+
+
+def compilers_figure(data: Data, colors: dict[str, str]) -> str:
+    """Each stage's instructions per input byte on the generated document (the report for stream), by compiler, split
+    into the procedures that make the largest nvfortran-gfortran differences."""
+    cases = [('generated', st) for st in MEM_STAGES] + [('report', 'stream')]
+    weight: dict[str, float] = {}
+    for corpus, st in cases:
+        t = data.get('match', corpus, st)
+        for r in match_rows(t):
+            weight[r['procedure']] = weight.get(r['procedure'], 0.0) + int(r['nvfortran - gfortran']) / t.nbytes
+    named = [p for p, _ in sorted(weight.items(), key=lambda kv: -kv[1])[:6]]
+    bars = []
+    for corpus, st in cases:
+        t = data.get('match', corpus, st)
+        totals = [int(m.group(1)) for m in re.finditer(r'(\d+) Ir \(', t.meta['total'])]
+        rows = {r['procedure']: r for r in match_rows(t)}
+        for j, c in enumerate(MATCH_COMPILERS):
+            vals = [int(rows[p][f'{c} own']) / t.nbytes if p in rows else 0.0 for p in named]
+            vals.append(totals[j] / t.nbytes - sum(vals))
+            bars.append(Bar(f'{st} · {c}', vals))
+    return stacked(colors, 'EACH STAGE BY COMPILER, GENERATED DOCUMENT: INSTRUCTIONS PER INPUT BYTE, BY PROCEDURE',
+                   'Instructions per input byte of each stage, load, parse, render, write and the streaming writer, on '
+                   'the generated document for gfortran, nvfortran and ifx, split into the procedures that make the '
+                   'largest nvfortran-gfortran differences (their own instructions and the runtime they call)',
+                   [p.split('::')[-1] for p in named] + ['other procedures'], bars, 'Ir/B')
+
+
+def flag_runs() -> list[Path]:
+    """The flag what-if results (bench.sh with MODE:FLAGS rows), oldest first."""
+    return sorted(EXPERIMENTS.glob('*-flags*.tsv')) if EXPERIMENTS.is_dir() else []
+
+
+def compilers_tables(data: Data) -> str:
+    """The tables of the section "Compilers"."""
+    out = ['| Corpus | Stage | gfortran Ir/B | nvfortran Ir/B | ifx Ir/B | nvfortran - gfortran | procedures for 80 % | '
+           'they explain | ifx - gfortran | procedures for 80 % | they explain |', '|---|---|' + '--:|' * 9]
+    for corpus, st in CMP_CASES:
+        t = data.get('match', corpus, st)
+        totals = [int(m.group(1)) for m in re.finditer(r'(\d+) Ir \(', t.meta['total'])]
+        cells = [f'{v / t.nbytes:.1f}' for v in totals]
+        for j in (1, 2):
+            gap, named, share = gap_cover(t, j)
+            cells += [f'{gap / t.nbytes:+.1f}', str(len(named)), f'{share:.1f} %']
+        out.append(f'| {corpus} | {st} | ' + ' | '.join(cells) + ' |')
+    for corpus, st in [('generated', s_) for s_ in MEM_STAGES] + [('report', 'stream')]:
+        t = data.get('match', corpus, st)
+        for j in (1, 2):
+            gap, named, share = gap_cover(t, j)
+            out += ['', f'{corpus} {st} {MATCH_COMPILERS[j]} - gfortran: ' + ', '.join(
+                f'`{p}` {d / t.nbytes:+.1f}' for p, d in named) + f' ({share:.1f} % of {gap / t.nbytes:+.1f} Ir/B)']
+    for corpus, st in (('generated', 'parse'), ('generated', 'render'), ('generated', 'write')):
+        t = data.get('match', corpus, st)
+        out += ['', f'{corpus} {st}:', '', '| # | Procedure | ' + ' | '.join(
+            f'{c} Ir/call | {c} calls/B' for c in MATCH_COMPILERS) + ' |', '|--:|---|' + '--:|' * 6]
+        for i, r in enumerate(match_rows(t)[:20], 1):
+            out.append(f'| {i} | `{r["procedure"]}` | ' + ' | '.join(
+                f'{r[f"{c} own/call"]} | {float(r[f"{c} calls/byte"]):.3g}' for c in MATCH_COMPILERS) + ' |')
+    # the accessors' inlining: calls of node_ok per input byte, by stage and compiler
+    out += ['', '| Corpus | Stage | ' + ' | '.join(f'{c} node_ok calls/B' for c in MATCH_COMPILERS) + ' |',
+            '|---|---|--:|--:|--:|']
+    for corpus, st in CMP_CASES:
+        cells = []
+        for c in MATCH_COMPILERS:
+            t = data.get(c, corpus, st)
+            row = next((r for r in t.rows if re.search(r'node_ok', r['function'])), None)
+            cells.append(f'{float(row["calls/byte"]):.3g}' if row else '0 (inlined or not called)')
+        out.append(f'| {corpus} | {st} | ' + ' | '.join(cells) + ' |')
+    runs = flag_runs()
+    if runs:
+        out += ['', 'flag runs: ' + ', '.join(p.name for p in runs)]
+        out += ['', '| Run | Compiler | Flags | Corpus | parse | render | write |', '|---|---|---|---|--:|--:|--:|']
+        for path in runs:
+            data.used.add(path)
+            _, rows = read_baseline(path)
+            base = {(r['tool'], r['corpus']): r for r in rows if r['tool'] in MODES}
+            for r in rows:
+                tool = r['tool'].split(' ')
+                if len(tool) < 3 or not r['tool'].startswith('BARUCH '):
+                    continue
+                ref = base.get((' '.join(tool[:2]), r['corpus']))
+                if ref is None:
+                    continue
+                out.append(f'| {path.stem} | {MODES[" ".join(tool[:2])]} | `{" ".join(tool[2:])}` | {r["corpus"]} | ' +
+                           ' | '.join(f'{float(r[st]) / float(ref[st]):.2f}' for st in ('parse', 'render', 'write'))
+                           + ' |')
+    return '\n'.join(out)
+
+
+def compilers_check(data: Data) -> list[str]:
+    """The stages whose named procedures explain less than 80 % of a compiler's gap over gfortran."""
+    short = []
+    for corpus, st in CMP_CASES:
+        t = data.get('match', corpus, st)
+        for j in (1, 2):
+            gap, _, share = gap_cover(t, j)
+            if gap > 0 and share < 80.0:
+                short.append(f'match {corpus} {st} {MATCH_COMPILERS[j]}: {share:.1f} % of the gap named')
+    return short
+
+
+# against cmark (step 2.8): instructions and allocations per input byte, stage by stage
+def cmark_rows(data: Data) -> list[dict[str, object]]:
+    """Per corpus and stage: BARUCH's instructions and blocks per input byte (load + parse for the parse) on each
+    compiler, and cmark's."""
+    rows = []
+    for corpus in CORPORA:
+        for st in ('parse', 'render', 'write'):
+            r: dict[str, object] = {'corpus': corpus, 'stage': st}
+            cm = data.get('cmark', corpus, st)
+            cd = data.get('cmark', corpus, st, 'dhat')
+            r['bytes'] = cm.nbytes
+            r['cmark'] = cm.total
+            r['cmark_blocks'] = cd.number(r'in (\d+) blocks')
+            for c in COMPILERS:
+                stages = ('load', 'parse') if st == 'parse' else (st,)
+                ts = [data.get(c, corpus, x) for x in stages]
+                if any(t.nbytes != cm.nbytes for t in ts):
+                    raise DataError(f'{c} {corpus} {st}: not the input cmark read')
+                r[c] = sum(t.total for t in ts)
+                r[f'{c}_blocks'] = sum(data.get(c, corpus, x, 'dhat').number(r'in (\d+) blocks') for x in stages)
+            rows.append(r)
+    return rows
+
+
+def cmark_figure(data: Data, colors: dict[str, str]) -> str:
+    """Instructions per input byte of the parse, the rendering and the writing: BARUCH by compiler and cmark."""
+    rows = cmark_rows(data)
+    bars = []
+    for corpus in CORPORA:
+        rs = {r['stage']: r for r in rows if r['corpus'] == corpus}
+        for tool in COMPILERS + ('cmark',):
+            bars.append(Bar(f'{corpus} · {tool}', [rs[st][tool] / rs[st]['bytes'] for st in ('parse', 'render', 'write')]))
+    return stacked(colors, 'AGAINST CMARK: INSTRUCTIONS PER INPUT BYTE, PARSE + RENDER + WRITE', 'Instructions per '
+                   'input byte of the parse (load included), the rendering and the writing of each corpus, BARUCH built '
+                   'with gfortran, nvfortran and ifx, and cmark 0.31.2 built with -O2', ['parse', 'render', 'write'],
+                   bars, 'Ir/B', groups=4)
+
+
+def cmark_tables(data: Data) -> str:
+    """The table of the section "Against cmark"."""
+    out = ['| Corpus | Stage | cmark Ir/B | ' + ' | '.join(f'{c} Ir/B | ratio' for c in COMPILERS) +
+           ' | cmark blocks/B | ' + ' | '.join(f'{c} blocks/B' for c in COMPILERS) + ' |',
+           '|---|---|' + '--:|' * (2 + 3 * len(COMPILERS))]
+    for r in cmark_rows(data):
+        n = float(r['bytes'])
+        out.append(f'| {r["corpus"]} | {r["stage"]} | {r["cmark"] / n:.1f} | ' + ' | '.join(
+            f'{r[c] / n:.1f} | {r[c] / r["cmark"]:.2f}' for c in COMPILERS) + f' | {r["cmark_blocks"] / n:.3g} | '
+            + ' | '.join(f'{r[f"{c}_blocks"] / n:.3g}' for c in COMPILERS) + ' |')
+    return '\n'.join(out)
+
+
 @dataclass
 class Figure:
     """A figure: how to draw it, its tables and its attribution check."""
@@ -649,6 +1124,7 @@ FIGURES: dict[str, Figure] = {
     'perf-write': Figure(write_figure, write_tables, write_check),
     'perf-stream': Figure(stream_figure, lambda data: '(tables: perf-write)', lambda data: []),
     'perf-extensions': Figure(extensions_figure, extensions_tables, extensions_check),
+    'perf-memory': Figure(memory_figure, memory_tables, memory_check),
 }
 
 

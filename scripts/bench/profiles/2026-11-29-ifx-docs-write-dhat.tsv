@@ -1,0 +1,56 @@
+# mode: profile-intel (ifx (IFX) 2026.2.0 20261001)
+# corpus: docs, 6330965 bytes, sha256 5d648f0c4f0aa7dc
+# stage: write (inside baruch_options_MP_write_markdown_character_)
+# extensions: none
+# runtime: /opt/intel/oneapi/compiler/2026.2/lib/libimf.so
+# profiler: valgrind-3.22.0
+# driver: stage write bytes 6330965 repeat 2 best  1.77287E+01 total  3.79503E+01 lines 111958 nodes 313202 texts 150427 text 4346165 output 6329188
+# tool: dhat, one repetition of the stage: this run minus profile-intel-docs-write.dhat-1.out; the top 40 allocation sites by bytes allocated and the top 40 by blocks, by bytes
+# total: 352842514 bytes allocated in 5112916 blocks, 0.8076 blocks and 55.73 bytes per input byte (6330965 bytes); 1628808 blocks at short-lived sites (mean lifetime under 500 instructions); 252554184 bytes read and 142875494 written in heap blocks
+site	blocks	bytes	mean size	mean lifetime	short-lived blocks	blocks/byte	bytes/byte
+baruch_writer_MP_match_brackets_ (baruch_writer.F90:3296)	301472	46938184	155.7	6272	150421	0.04762	7.414
+baruch_document_MP_get_string_ (baruch_document.F90:1514)	503741	32933724	65.38	714	65	0.07957	5.202
+baruch_document_MP_literal_ (baruch_document.F90:972)	471042	30742212	65.26	581.3	223255	0.0744	4.856
+baruch_writer_MP_inline_pass_ (baruch_writer.F90:1509)	175584	25752320	146.7	1.477e+05	0	0.02773	4.068
+baruch_writer_MP_offer_ (baruch_writer.F90:3690)	476980	19556180	41	1.679e+04	43310	0.07534	3.089
+baruch_document_MP_literal_ (baruch_document.F90:970)	471042	19312722	41	723.8	0	0.0744	3.051
+baruch_document_MP_source_slice_ (baruch_document.F90:1338)	425585	18233034	42.84	495.9	275903	0.06722	2.88
+baruch_document_MP_source_slice_ (baruch_document.F90:1330)	425585	17448985	41	202	425585	0.06722	2.756
+baruch_writer_MP_write_markdown_document_ (baruch_writer.F90:179)	1	12662014	1.266e+07	5.393e+09	0	1.58e-07	2
+baruch_writer_MP_enter_inline_ (baruch_writer.F90:2121)	150736	10389353	68.92	1.463e+04	0	0.02381	1.641
+baruch_writer_MP_inline_pass_ (baruch_writer.F90:1508)	29264	8662144	296	1.038e+05	0	0.004622	1.368
+baruch_writer_MP_put_ (baruch_writer.F90:3948)	9042	8267330	914.3	1225	0	0.001428	1.306
+baruch_writer_MP_put_ (baruch_writer.F90:3950)	9042	8267330	914.3	1.419e+05	0	0.001428	1.306
+baruch_writer_MP_inline_content_ (baruch_writer.F90:1406)	29261	6809251	232.7	7320	0	0.004622	1.076
+baruch_writer_MP_last_char_ (baruch_writer.F90:3962)	163023	6683943	41	438.3	162124	0.02575	1.056
+baruch_writer_MP_write_markdown_document_ (baruch_writer.F90:228)	1	6329228	6.329e+06	2.577e+06	0	1.58e-07	0.9997
+baruch_writer_MP_last_char_ (baruch_writer.F90:3970)	103328	4236515	41	522.6	12289	0.01632	0.6692
+baruch_document_MP_get_string_ (baruch_document.F90:1512)	102586	4206026	41	211	102586	0.0162	0.6644
+baruch_writer_MP_write_markdown_document_ (baruch_writer.F90:182)	3	3758544	1.253e+06	5.393e+09	0	4.739e-07	0.5937
+baruch_writer_MP_source_blank_ (baruch_writer.F90:677)	78807	3314057	42.05	399.6	78807	0.01245	0.5235
+baruch_writer_MP_write_code_span_ (baruch_writer.F90:2414)	59389	3155873	53.14	2898	0	0.009381	0.4985
+baruch_writer_MP_emphasis_reads_back_ (baruch_writer.F90:1583)	56148	2965464	52.82	9225	0	0.008869	0.4684
+baruch_writer_MP_escape_text_ (baruch_writer.F90:0)	28953	2889867	99.81	2.483e+04	0	0.004573	0.4565
+baruch_document_MP_string_slot_ (baruch_document.F90:829)	59389	2434949	41	696.1	0	0.009381	0.3846
+baruch_writer_MP_write_code_span_ (baruch_writer.F90:2416)	59389	2434949	41	2614	0	0.009381	0.3846
+baruch_writer_MP_utf8_at_ (baruch_writer.F90:3846)	53910	2210452	41	443.6	24514	0.008515	0.3491
+baruch_writer_MP_what_follows_ (baruch_writer.F90:2468)	53342	2187022	41	9210	0	0.008426	0.3454
+baruch_document_MP_destination_ (baruch_document.F90:1022)	25942	1871565	72.14	1920	0	0.004098	0.2956
+baruch_writer_MP_emit_line_ (baruch_writer.F90:3595)	42395	1752195	41.33	1222	0	0.006696	0.2768
+baruch_writer_MP_what_follows_ (baruch_writer.F90:2462)	40877	1675957	41	2.109e+04	0	0.006457	0.2647
+baruch_writer_MP_emit_line_ (baruch_writer.F90:3593)	40460	1658860	41	538.6	27106	0.006391	0.262
+baruch_writer_MP_escape_text_ (baruch_writer.F90:2588)	24041	1527197	63.52	1.024e+04	0	0.003797	0.2412
+baruch_writer_MP_emphasis_reads_back_ (baruch_writer.F90:1584)	28074	1482732	52.82	8602	0	0.004434	0.2342
+baruch_writer_MP_emphasis_reads_back_ (baruch_writer.F90:1608)	29953	1228073	41	797.9	0	0.004731	0.194
+baruch_writer_MP_emit_line_ (baruch_writer.F90:3605)	29261	1211353	41.4	1067	0	0.004622	0.1913
+baruch_writer_MP_emphasis_reads_back_ (baruch_writer.F90:1610)	29396	1205290	41	1282	0	0.004643	0.1904
+baruch_writer_MP_inline_content_ (baruch_writer.F90:1315)	29261	1199701	41	1.482e+05	0	0.004622	0.1895
+baruch_writer_MP_what_follows_ (baruch_writer.F90:2494)	28008	1148328	41	1.567e+04	0	0.004424	0.1814
+baruch_writer_MP_emphasis_reads_back_ (baruch_writer.F90:1585)	18716	1091824	58.34	6903	0	0.002956	0.1725
+baruch_document_MP_title_ (baruch_document.F90:1045)	25953	1064073	41	1600	0	0.004099	0.1681
+baruch_document_MP_destination_ (baruch_document.F90:1020)	25942	1063622	41	737.6	0	0.004098	0.168
+baruch_writer_MP_emphasis_reads_back_ (baruch_writer.F90:1609)	25508	1045904	41	1823	0	0.004029	0.1652
+baruch_writer_MP_emphasis_reads_back_ (baruch_writer.F90:1607)	25508	1045828	41	646.3	1493	0.004029	0.1652
+baruch_blocks_definitions_MP_parse_definition_ (baruch_blocks_definitions.F90:52)	23029	944189	41	472.2	23029	0.003638	0.1491
+baruch_blocks_definitions_MP_parse_definition_ (baruch_blocks_definitions.F90:53)	23029	944189	41	183.2	23029	0.003638	0.1491
+other (108 sites)	300918	16899962	-	-	55292	0.04753	2.669

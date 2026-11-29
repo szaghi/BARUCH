@@ -79,6 +79,11 @@ The document's order is the depth-first order of the links: a node, then its chi
 Walking it needs no stack: from a node, go to its first child; with none, to its next sibling; with none, up to the
 nearest ancestor that has a next sibling ([the tutorial](/manual/tutorial/01-document) prints a tree this way).
 
+The nodes live in arrays that grow by doubling, their strings in one pool. Measured at the peak of a parse
+([Memory](/reference/performance-analysis#memory)), the document's storage is 174-264 bytes per node, spare capacity
+included (the 10 MB generated document: 662040 nodes in 110 MiB), and the whole parse peaks at 12-15 bytes of heap
+per byte of Markdown, three copies of the input among them.
+
 ## Editing
 
 | Method | |

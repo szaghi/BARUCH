@@ -1,0 +1,23 @@
+# mode: profile-nvf (nvfortran 26.9-0 64-bit target on x86-64 Linux -tp alderlake )
+# corpus: report, 9489959 bytes, sha256 01cc0d05d36e9ced
+# stage: stream (inside baruch_bench_report_write_report_)
+# extensions: none
+# runtime: /opt/nvidia/hpc_sdk/Linux_x86_64/26.9/compilers/lib/libnvf.so
+# profiler: valgrind-3.22.0
+# driver: stage stream bytes 9489959 repeat 1 best  1.41974E+01 total  1.41974E+01
+# tool: massif, the peak snapshot; top 40 allocation sites of its heap tree
+# total: peak heap 30950144 bytes (29.52 MiB) and 1924136 bytes of allocator overhead, at 13701642476 instructions; 3.261 bytes per input byte (9489959 bytes)
+site	bytes at the peak	share %	bytes/byte
+baruch_bench_report_make_report_ (baruch_bench_report.F90:104)	9603200	31	1.012
+baruch_bench_report_make_report_ (baruch_bench_report.F90:81)	7512016	24.3	0.7916
+baruch_stream_push_ (baruch_stream.F90:984)	4891648	15.8	0.5155
+baruch_bench_report_make_report_ (baruch_bench_report.F90:80)	2505696	8.1	0.264
+baruch_bench_report_make_report_ (baruch_bench_report.F90:95)	1883744	6.09	0.1985
+baruch_bench_report_make_report_ (baruch_bench_report.F90:84)	1410368	4.56	0.1486
+baruch_bench_report_make_report_ (baruch_bench_report.F90:93)	1153104	3.73	0.1215
+baruch_bench_report_make_report_ (baruch_bench_report.F90:91)	867280	2.8	0.09139
+baruch_bench_report_make_report_ (baruch_bench_report.F90:102)	785552	2.54	0.08278
+baruch_bench_report_make_report_ (baruch_bench_report.F90:83)	295664	0.955	0.03116
+in 1 place, below massif's threshold (0.10%)	0	0	0
+other (0 sites)	0	0	0
+below the threshold	41872	0.135	0.004412

@@ -3,6 +3,8 @@
 
 Usage: python3 -I scripts/profile/summarise.py --tool TOOL --bytes N [--top K] [--minus BASE] [--meta KEY=VALUE]...
        [--phase LABEL=REGEX]... [--group LABEL=REGEX]... [--count LABEL=CALLER>CALLEE]... [--depth D] INPUT OUTPUT
+       python3 -I scripts/profile/summarise.py --tool callers --bytes N [--entry LABEL=REGEX]... INPUT OUTPUT
+       python3 -I scripts/profile/summarise.py --tool match --bytes N --label NAME... INPUT... OUTPUT
 
 Every table has header lines (`# key: value`: the --meta pairs, the tool, the totals and the totals per input byte,
 N being the bytes of the input document), then a header row and one row per entry, the top K (default 40) and a row
@@ -24,10 +26,12 @@ misses, last-level (LL) misses (instruction and data), conditional and indirect 
 the rates (D1 and LL misses per data reference, mispredictions per branch, in %).
 
 dhat (`valgrind --tool=dhat`, its JSON): one row per allocation site, the first frame of a stack that is not an
-allocator or a compiler runtime (malloc, _gfortran_*, pgf90*, for_*...), ranked by bytes allocated: blocks, bytes,
-the mean block size, the mean lifetime in instructions, and the blocks at sites whose mean lifetime is under DHAT's
-short-lived threshold (`tuth`, 500 instructions). With --minus BASE (the same run with one repetition less) every
-count is the difference of the two runs: one repetition of the stage, its setup cancelled out.
+allocator or a compiler runtime (malloc, _gfortran_*, pgf90*, for_*...): the top K sites by bytes allocated and the
+top K by blocks, ranked by bytes, with their blocks, bytes, the mean block size, the mean lifetime in instructions,
+and the blocks at sites whose mean lifetime is under DHAT's short-lived threshold (`tuth`, 500 instructions). With
+--minus BASE (the same run with one repetition less) every count is the difference of the two runs: one repetition
+of the stage, its setup cancelled out. With --within REGEX only the blocks allocated with a function matching REGEX
+(whole) on their stack count (a stage of a program that runs it once: cmark).
 
 massif (`valgrind --tool=massif`): the peak snapshot (heap bytes, the allocator's extra bytes), and one row per
 allocation site of the heap tree at the peak (the first frame that is not an allocator or a runtime), ranked by
@@ -55,6 +59,23 @@ symbols). The table:
 
 kind `phase` (the phase rows and `rest` add up to the total collected: checked), `group` or `count` (Ir empty, calls
 the number of calls).
+
+callers (`valgrind --tool=callgrind`, its call graph): one row per function of the compiled code (a function with a
+Fortran source file, --compiled), ranked by the instructions it owns: its exclusive instructions and the inclusive
+instructions of its calls of runtime and libc functions (charged), so that a compiled function pays for the
+allocations, the copies and the intrinsics it asks for. With `--entry LABEL=REGEX` a column counts its calls of the
+runtime entry points the expression matches (whole): the allocations and the copies by caller. The owned
+instructions add up to the total collected (checked within 0.1 %: a runtime function calling compiled code would
+count twice).
+
+    function  object  exclusive  charged  own  own %  calls  LABEL calls...  own/byte  calls/byte  own/call
+
+match (several callgrind outputs of the same stage and input, one per compiler, each named by --label, the first
+the reference): the instructions each procedure owns (as callers counts them) matched by procedure name across the
+compilers (gfortran's __MODULE_MOD_PROC[.clone], ifx's MODULE_MP_PROC_ and nvfortran's MODULE_PROC_ reduced to one
+key), with the calls, the instructions per call and the calls per input byte of each compiler, and the difference
+of each compiler from the reference; the header line `gap` gives each compiler's difference in total and how many
+procedures, the largest differences first, explain 80 % of it.
 """
 
 from __future__ import annotations
@@ -84,6 +105,7 @@ class Function:
     exclusive: list[int] = field(default_factory=list)
     inclusive_calls: list[int] = field(default_factory=list)
     calls: int = 0
+    file: str = ''
 
     @property
     def obj(self) -> str:
@@ -127,14 +149,23 @@ def costs(line: str, nevents: int) -> list[int]:
     return values + [0] * (nevents - len(values))
 
 
-def read_callgrind(path: Path) -> tuple[list[str], list[int], dict[tuple[str, str], Function]]:
-    """Read a callgrind output: the events, the totals and every function's costs."""
+Edges = dict[tuple[tuple[str, str], tuple[str, str]], list[int]]
+
+
+def read_callgrind(path: Path, edges: Edges | None = None
+                   ) -> tuple[list[str], list[int], dict[tuple[str, str], Function]]:
+    """Read a callgrind output: the events, the totals and every function's costs.
+
+    With `edges`, also fill it with the calls between functions: (caller, callee) keys ((object, name) each) to the
+    calls' inclusive cost, the number of calls appended as a last element.
+    """
     files, objs, fns = Names(), Names(), Names()
     events: list[str] = []
     totals: list[int] | None = None
     summary: list[int] | None = None
     functions: dict[tuple[str, str], Function] = {}
     ob = ''
+    fl = ''
     current: Function | None = None
     cob: str | None = None
     cfn: str | None = None
@@ -158,6 +189,9 @@ def read_callgrind(path: Path) -> tuple[list[str], list[int], dict[tuple[str, st
                     callee.calls += pending_call
                     if target != (current.path, current.name):
                         add(current.inclusive_calls, values)
+                    if edges is not None:
+                        add(edges.setdefault(((current.path, current.name), target), [0] * (len(events) + 1)),
+                            values + [0] * (len(events) - len(values)) + [pending_call])
                     in_call = False
                     cob = cfn = None
                 else:
@@ -168,11 +202,15 @@ def read_callgrind(path: Path) -> tuple[list[str], list[int], dict[tuple[str, st
                 ob = objs.resolve(value)
             elif key == 'cob':
                 cob = objs.resolve(value)
-            elif key in ('fl', 'fi', 'fe', 'cfi', 'cfl'):
+            elif key == 'fl':
+                fl = files.resolve(value)
+            elif key in ('fi', 'fe', 'cfi', 'cfl'):
                 files.resolve(value)
             elif key == 'fn':
                 name = fns.resolve(value)
                 current = functions.setdefault((ob, name), Function(name, ob))
+                if not current.file:
+                    current.file = fl
             elif key == 'cfn':
                 cfn = fns.resolve(value)
             elif key == 'calls':
@@ -328,8 +366,9 @@ class Site:
     short: int = 0
 
 
-def read_dhat(path: Path) -> tuple[dict[str, Site], int, dict[str, int]]:
-    """Read a DHAT JSON output: the counts by site, the short-lived threshold, the totals."""
+def read_dhat(path: Path, within: str | None = None) -> tuple[dict[str, Site], int, dict[str, int]]:
+    """Read a DHAT JSON output: the counts by site, the short-lived threshold, the totals; with `within`, only the
+    allocation points with a frame whose function the expression matches (whole) on their stack."""
     try:
         data = json.loads(path.read_text(encoding='utf-8'))
         ftbl, pps = data['ftbl'], data['pps']
@@ -338,8 +377,13 @@ def read_dhat(path: Path) -> tuple[dict[str, Site], int, dict[str, int]]:
         raise FormatError(f'{path}: not a DHAT output ({e})') from e
     sites: dict[str, Site] = {}
     totals = {'blocks': 0, 'bytes': 0, 'gmax_bytes': 0, 'gmax_blocks': 0, 'reads': 0, 'writes': 0}
+    keep = re.compile(within) if within else None
     for pp in pps:  # DHAT's keys: tb bytes, tbk blocks, tl lifetimes summed, gb/gbk at the global maximum
-        site = sites.setdefault(site_of([ftbl[i] for i in pp['fs']]), Site())
+        frames = [ftbl[i] for i in pp['fs']]
+        if keep is not None and not any(keep.fullmatch(m.group('fn')) for m in (FRAME.match(f.strip()) for f in frames)
+                                        if m):
+            continue
+        site = sites.setdefault(site_of(frames), Site())
         site.blocks += pp['tbk']
         site.nbytes += pp['tb']
         site.lifetime += pp['tl']
@@ -356,7 +400,7 @@ def read_dhat(path: Path) -> tuple[dict[str, Site], int, dict[str, int]]:
 
 def summarise_dhat(args: argparse.Namespace) -> int:
     """Write the allocation summary (DHAT), a difference of two runs with --minus; return the exit status."""
-    sites, tuth, totals = read_dhat(args.input)
+    sites, tuth, totals = read_dhat(args.input, args.within)
     if args.minus is not None:
         base, _, base_totals = read_dhat(args.minus)
         for key, b in base.items():
@@ -369,11 +413,17 @@ def summarise_dhat(args: argparse.Namespace) -> int:
             totals[key] -= base_totals[key]
         totals['gmax_bytes'] = totals['gmax_blocks'] = 0  # a peak is not a difference
     rows = sorted((s for s in sites.items() if s[1].blocks or s[1].nbytes), key=lambda kv: (-kv[1].nbytes, kv[0]))
-    top, rest = rows[: args.top], rows[args.top :]
+    # the top K sites by bytes and the top K by blocks (many small blocks cost the allocator more than a few large)
+    keep = {kv[0] for kv in rows[: args.top]}
+    keep |= {kv[0] for kv in sorted(rows, key=lambda kv: (-kv[1].blocks, kv[0]))[: args.top]}
+    top, rest = [kv for kv in rows if kv[0] in keep], [kv for kv in rows if kv[0] not in keep]
     nbytes = args.bytes
     short = sum(s.short for _, s in rows)
     what = ('one repetition of the stage: this run minus ' + args.minus.name) if args.minus is not None else 'the run'
-    lines = header(args, f'dhat, {what}; top {args.top} allocation sites by bytes allocated',
+    if args.within:
+        what += f', the blocks allocated with a function matching {args.within} on their stack'
+    lines = header(args, f'dhat, {what}; the top {args.top} allocation sites by bytes allocated and the top '
+                         f'{args.top} by blocks, by bytes',
                    f'{totals["bytes"]} bytes allocated in {totals["blocks"]} blocks, '
                    f'{per_byte(totals["blocks"], nbytes)} blocks and {per_byte(totals["bytes"], nbytes)} bytes '
                    f'per input byte ({nbytes} bytes); '
@@ -671,6 +721,189 @@ def summarise_phases(args: argparse.Namespace) -> int:
     return 0
 
 
+def owned(path: Path, compiled_rx: str, entries: list[tuple[str, re.Pattern[str]]]
+          ) -> tuple[list[str], list[int], dict[tuple[str, str], Function], dict[tuple[str, str], int],
+                     dict[tuple[str, str], int], dict[tuple[str, str], dict[str, int]]]:
+    """A callgrind output's compiled functions, each owning its exclusive instructions and the inclusive instructions
+    of the runtime and libc functions it calls: the events, the totals, the functions, the owned and the charged
+    instructions (first event) and the calls of each entry point, by compiled function."""
+    edges: Edges = {}
+    events, total, functions = read_callgrind(path, edges)
+    k = 0
+    try:
+        compiled = re.compile(compiled_rx)
+    except re.error as e:
+        raise FormatError(f'a bad regular expression: {e}') from e
+
+    def is_runtime(key: tuple[str, str]) -> bool:
+        # compiled code is what has a Fortran source file; valgrind's frame above main (libc's start, whose inclusive
+        # cost holds the toggled stage) is libc's
+        return key[1] == '(below main)' or not compiled.search(functions[key].file)
+
+    charged: dict[tuple[str, str], int] = {}
+    entry_calls: dict[tuple[str, str], dict[str, int]] = {}
+    for (caller, callee), v in edges.items():
+        if is_runtime(caller):
+            continue
+        if is_runtime(callee):
+            charged[caller] = charged.get(caller, 0) + v[k]
+            for label, rx in entries:
+                if rx.fullmatch(callee[1]):
+                    d = entry_calls.setdefault(caller, {})
+                    d[label] = d.get(label, 0) + v[-1]
+    own = {key: fn.exclusive[k] + charged.get(key, 0) for key, fn in functions.items() if not is_runtime(key)}
+    return events, total, functions, own, charged, entry_calls
+
+
+def summarise_callers(args: argparse.Namespace) -> int:
+    """Write the instructions of the compiled code's functions with the runtime's they call; return the exit status."""
+    try:
+        entries = [(label, re.compile(rx)) for label, rx in args.entry]
+    except re.error as e:
+        raise FormatError(f'a bad regular expression: {e}') from e
+    events, total, functions, own, charged, entry_calls = owned(args.input, args.compiled, entries)
+    k = 0
+    compiled = re.compile(args.compiled)
+    rows = sorted((key for key in own if own[key] or functions[key].calls),
+                  key=lambda key: (-own[key], key[1], key[0]))
+    top, rest = rows[: args.top], rows[args.top :]
+    col = sum(own[key] for key in rows)
+    unowned = total[k] - col  # runtime instructions no compiled function called (or counted twice: a callback)
+    nbytes = args.bytes
+    labels = [label for label, _ in entries]
+
+    def share(v: int) -> str:
+        return f'{100 * v / total[k]:.4g}' if total[k] else '-'
+
+    lines = header(args, f'callers (callgrind, event {events[k]}): the compiled code\'s functions, each with the '
+                         'inclusive instructions of the runtime and libc functions it calls (charged); compiled = a source '
+                         f'file matching {compiled.pattern}; entries ' + ', '.join(f'{lb} = {rx.pattern}' for lb, rx in entries),
+                   f'{total[k]} {events[k]} collected, {per_byte(total[k], nbytes)} per input byte ({nbytes} bytes); '
+                   f'{col} owned by {len(rows)} compiled functions ({share(col)} %), {unowned} not owned')
+    lines.append('\t'.join(['function', 'object', 'exclusive', 'charged', 'own', 'own %', 'calls',
+                            *[f'{lb} calls' for lb in labels], 'own/byte', 'calls/byte', 'own/call']))
+    for key in top:
+        fn = functions[key]
+        ec = entry_calls.get(key, {})
+        lines.append('\t'.join([key[1], fn.obj, str(fn.exclusive[k]), str(charged.get(key, 0)), str(own[key]),
+                                share(own[key]), str(fn.calls), *[str(ec.get(lb, 0)) for lb in labels],
+                                per_byte(own[key], nbytes), per_byte(fn.calls, nbytes),
+                                f'{own[key] / fn.calls:.4g}' if fn.calls else '-']))
+    o = sum(own[key] for key in rest)
+    oc = sum(functions[key].calls for key in rest)
+    oe = {lb: sum(entry_calls.get(key, {}).get(lb, 0) for key in rest) for lb in labels}
+    lines.append('\t'.join([f'other ({len(rest)} functions)', '-', str(sum(functions[key].exclusive[k] for key in rest)),
+                            str(sum(charged.get(key, 0) for key in rest)), str(o), share(o), str(oc),
+                            *[str(oe[lb]) for lb in labels], per_byte(o, nbytes), per_byte(oc, nbytes), '-']))
+    lines.append('\t'.join(['not owned', '-', '-', '-', str(unowned), share(unowned), '-', *['-' for _ in labels],
+                            per_byte(unowned, nbytes), '-', '-']))
+    write_table(args, lines)
+    gap = abs(unowned) / total[k] if total[k] else 1.0
+    print(f'summarise.py: {args.output}: {total[k]} {events[k]}, {share(col)} % owned by {len(rows)} compiled '
+          f'functions, {unowned} not owned ({100 * gap:.4f} %)')
+    if total[k] == 0 or gap > 1e-3:
+        print('summarise.py: nothing collected, or the owned instructions miss the total by more than 0.1 %',
+              file=sys.stderr)
+        return 1
+    return 0
+
+
+GFORTRAN_MOD = re.compile(r'^__(?P<module>\w+?)_MOD_(?P<proc>\w+?)(?:\.\w+)*$')
+IFX_MP = re.compile(r'^(?P<module>\w+?)_MP_(?P<proc>\w+?)_?$')
+
+
+def procedure(name: str) -> tuple[str, str]:
+    """A symbol's procedure, the same whatever compiler named it: the key `module_procedure` (nvfortran's scheme, to
+    which gfortran's __MODULE_MOD_PROC[.clone] and ifx's MODULE_MP_PROC_ are reduced, lower case) and a label
+    `module::procedure` where the compiler says where the module name ends (the key otherwise)."""
+    m = GFORTRAN_MOD.match(name)
+    if m:
+        module, proc = m.group('module').lower(), m.group('proc').lower()
+        return f'{module}_{proc}', f'{module}::{proc}'
+    m = IFX_MP.match(name)
+    if m:
+        module, proc = m.group('module').lower(), m.group('proc').lower()
+        return f'{module}_{proc}', f'{module}::{proc}'
+    base = re.sub(r'(\.\w+)+$', '', name)  # a gfortran clone or internal procedure (PROC.constprop.0, PROC.4)
+    key = base.lower().rstrip('_') if base.endswith('_') else base.lower()
+    return key, key
+
+
+def summarise_match(args: argparse.Namespace) -> int:
+    """Write the procedures of the same stage built by several compilers, matched by name; return the exit status."""
+    if len(args.inputs) != len(args.label) or len(args.inputs) < 2:
+        raise FormatError('--tool match needs two or more inputs, each with its --label, the first the reference')
+    per: list[dict[str, int]] = []
+    calls: list[dict[str, int]] = []
+    totals: list[int] = []
+    labels: dict[str, str] = {}
+    for path in args.inputs:
+        events, total, functions, own, _, _ = owned(path, args.compiled, [])
+        o: dict[str, int] = {}
+        c: dict[str, int] = {}
+        for key, v in own.items():
+            proc, label = procedure(key[1])
+            o[proc] = o.get(proc, 0) + v
+            c[proc] = c.get(proc, 0) + functions[key].calls
+            if '::' in label or proc not in labels:
+                labels[proc] = label
+        unowned = total[0] - sum(o.values())
+        if total[0] == 0 or abs(unowned) > 1e-3 * total[0]:
+            raise FormatError(f'{path}: the owned instructions miss the total ({unowned} of {total[0]})')
+        per.append(o)
+        calls.append(c)
+        totals.append(total[0])
+    names = args.label
+    procs = sorted(set().union(*per), key=lambda p: (-max(o.get(p, 0) for o in per), p))
+    nbytes = args.bytes
+    # the gap of each compiler over the reference (the first), and the procedures explaining 80 % of it: the largest
+    # positive differences first
+    cover = []
+    for j in range(1, len(per)):
+        gap = totals[j] - totals[0]
+        deltas = sorted(((per[j].get(p, 0) - per[0].get(p, 0), p) for p in procs), reverse=True)
+        acc, n = 0, 0
+        for d, _ in deltas:
+            if gap <= 0 or acc >= 0.8 * gap or d <= 0:
+                break
+            acc += d
+            n += 1
+        cover.append(f'{names[j]} - {names[0]}: {gap} Ir ({per_byte(gap, nbytes)} per input byte); the {n} '
+                     f'procedures of largest difference explain {100 * acc / gap if gap else 0:.4g} %')
+    top, rest = procs[: args.top], procs[args.top :]
+    lines = header(args, f'match (callgrind, the instructions each compiled procedure owns: its own and those of the '
+                         f'runtime and libc functions it calls), {", ".join(names)} matched by procedure name; top '
+                         f'{args.top} procedures by their largest cost',
+                   '; '.join(f'{nm} {t} Ir ({per_byte(t, nbytes)} per input byte)' for nm, t in zip(names, totals,
+                                                                                                strict=True))
+                   + f' ({nbytes} bytes)')
+    lines.append('# gap: ' + '; '.join(cover))
+    cols = ['procedure', 'key']
+    for nm in names:
+        cols += [f'{nm} own', f'{nm} calls', f'{nm} own/call', f'{nm} calls/byte']
+    cols += [f'{nm} - {names[0]}' for nm in names[1:]]
+    lines.append('\t'.join(cols))
+
+    def cells(p: str | None, j: int, own: int, nc: int) -> list[str]:
+        return [str(own), str(nc), f'{own / nc:.4g}' if nc else '-', per_byte(nc, nbytes)]
+
+    for p in top:
+        row = [labels[p], p]
+        for j in range(len(per)):
+            row += cells(p, j, per[j].get(p, 0), calls[j].get(p, 0))
+        row += [str(per[j].get(p, 0) - per[0].get(p, 0)) for j in range(1, len(per))]
+        lines.append('\t'.join(row))
+    row = [f'other ({len(rest)} procedures)', '-']
+    for j in range(len(per)):
+        o = sum(per[j].get(p, 0) for p in rest)
+        row += [str(o), '-', '-', '-']
+    row += [str(sum(per[j].get(p, 0) - per[0].get(p, 0) for p in rest)) for j in range(1, len(per))]
+    lines.append('\t'.join(row))
+    write_table(args, lines)
+    print(f'summarise.py: {args.output}: {len(procs)} procedures; ' + '; '.join(cover))
+    return 0
+
+
 def meta(text: str) -> tuple[str, str]:
     """A KEY=VALUE pair of --meta."""
     key, sep, value = text.partition('=')
@@ -682,27 +915,38 @@ def meta(text: str) -> tuple[str, str]:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('--tool', required=True,
-                    choices=('callgrind', 'cachegrind', 'dhat', 'massif', 'vtune', 'nsys', 'phases'))
+                    choices=('callgrind', 'cachegrind', 'dhat', 'massif', 'vtune', 'nsys', 'phases', 'callers',
+                             'match'))
     ap.add_argument('--bytes', required=True, type=int, help='bytes of the input document')
     ap.add_argument('--top', type=int, default=40, help='functions listed before "other" (default 40)')
     ap.add_argument('--minus', type=Path, help='dhat: the run to subtract (one repetition less)')
-    ap.add_argument('--within', help='nsys: keep the samples with this function on their stack (the stage)')
+    ap.add_argument('--within', help='nsys: keep the samples with this function on their stack (the stage); dhat: '
+                                     'the allocations with a function matching this expression on their stack')
     ap.add_argument('--meta', type=meta, action='append', default=[], help='a KEY=VALUE header line')
     ap.add_argument('--phase', type=labelled, action='append', default=[], help='phases: LABEL=REGEX of its roots')
     ap.add_argument('--group', type=labelled, action='append', default=[],
                     help='phases: LABEL=REGEX searched in "SYMBOL [OBJECT]", exclusive instructions summed')
     ap.add_argument('--count', type=labelled, action='append', default=[],
                     help='phases: LABEL=CALLER>CALLEE, the calls between functions matching them')
+    ap.add_argument('--compiled', default=r'\.[fF](90|95|03|08|18)?$',
+                    help='callers: REGEX searched in the source file of the compiled code (the rest is the runtime)')
+    ap.add_argument('--entry', type=labelled, action='append', default=[],
+                    help='callers: LABEL=REGEX of runtime entry points whose calls are counted per caller')
     ap.add_argument('--depth', type=int, default=30, help='phases: the --separate-callers depth of the run')
-    ap.add_argument('input', type=Path)
-    ap.add_argument('output', type=Path)
+    ap.add_argument('--label', action='append', default=[], help='match: the name of each input, in order')
+    ap.add_argument('paths', type=Path, nargs='+', metavar='INPUT... OUTPUT',
+                    help='the profile (several for match, the first the reference) and the summary to write')
     args = ap.parse_args()
+    if len(args.paths) < 2 or (args.tool != 'match' and len(args.paths) != 2):
+        ap.error('one INPUT and the OUTPUT (match: two or more INPUTs)')
+    args.inputs, args.output = args.paths[:-1], args.paths[-1]
+    args.input = args.inputs[0]
     if args.bytes < 1 or args.top < 1:
         ap.error('--bytes and --top must be positive')
     try:
         tools = {'callgrind': summarise_callgrind, 'cachegrind': summarise_cachegrind, 'dhat': summarise_dhat,
                  'massif': summarise_massif, 'vtune': summarise_vtune, 'nsys': summarise_nsys,
-                 'phases': summarise_phases}
+                 'phases': summarise_phases, 'callers': summarise_callers, 'match': summarise_match}
         return tools[args.tool](args)
     except (OSError, FormatError, ValueError) as e:
         print(f'summarise.py: {e}', file=sys.stderr)

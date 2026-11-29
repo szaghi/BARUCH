@@ -1,0 +1,24 @@
+# mode: profile-gnu (GNU Fortran (GCC) 16.2.0)
+# corpus: spec, 205025 bytes, sha256 257c41ad946f7a14
+# stage: load (inside __baruch_document_MOD_load_character)
+# extensions: none
+# runtime: /opt/gcc/bin/16.2.0/lib64/libgfortran.so.5
+# profiler: valgrind-3.22.0
+# driver: stage load bytes 205025 repeat 2 best  2.39065E-02 total  5.49437E-02 lines 9756
+# tool: dhat, one repetition of the stage: this run minus profile-gnu-spec-load.dhat-1.out; the top 40 allocation sites by bytes allocated and the top 40 by blocks, by bytes
+# total: 699420 bytes allocated in 29 blocks, 0.0001414 blocks and 3.411 bytes per input byte (205025 bytes); 1 blocks at short-lived sites (mean lifetime under 500 instructions); 1867062 bytes read and 1103251 written in heap blocks
+site	blocks	bytes	mean size	mean lifetime	short-lived blocks	blocks/byte	bytes/byte
+__baruch_input_MOD_sanitize (baruch_input.F90:77)	1	205025	2.05e+05	2.908e+06	0	4.877e-06	1
+__baruch_input_MOD_sanitize (baruch_input.F90:88)	1	205025	2.05e+05	7.823e+06	0	4.877e-06	1
+__stringifor_string_t_MOD_to_valid_utf8 (stringifor_string_t.F90:5453)	1	205025	2.05e+05	1.668e+05	0	4.877e-06	1
+__baruch_input_MOD_index_lines (baruch_input.F90:127)	2	78048	3.902e+04	6.85e+06	0	9.755e-06	0.3807
+__baruch_document_MOD_allocate_pools (baruch_document.F90:1415)	10	4608	460.8	1.065e+07	0	4.877e-05	0.02248
+__baruch_document_MOD_allocate_pools (baruch_document.F90:1417)	1	1024	1024	1.065e+07	0	4.877e-06	0.004995
+__baruch_document_MOD_allocate_pools (baruch_document.F90:1419)	2	512	256	1.065e+07	0	9.755e-06	0.002497
+__baruch_document_MOD_allocate_pools (baruch_document.F90:1421)	3	96	32	1.065e+07	0	1.463e-05	0.0004682
+__baruch_document_MOD_allocate_pools (baruch_document.F90:1423)	3	48	16	1.065e+07	0	1.463e-05	0.0002341
+__baruch_input_MOD_sanitize (baruch_input.F90:48)	2	6	3	1.454e+06	0	9.755e-06	2.926e-05
+__baruch_input_MOD_sanitize (baruch_input.F90:47)	1	1	1	1.065e+07	0	4.877e-06	4.877e-06
+__baruch_status_MOD_status_ok (baruch_status.F90:40)	1	1	1	483	0	4.877e-06	4.877e-06
+__stringifor_encodings_MOD_bom_encoding (stringifor_encodings.F90:68)	1	1	1	47	1	4.877e-06	4.877e-06
+other (0 sites)	0	0	-	-	0	0	0

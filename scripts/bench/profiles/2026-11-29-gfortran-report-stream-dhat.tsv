@@ -1,0 +1,65 @@
+# mode: profile-gnu (GNU Fortran (GCC) 16.2.0)
+# corpus: report, 9489959 bytes, sha256 01cc0d05d36e9ced
+# stage: stream (inside __baruch_bench_report_MOD_write_report)
+# extensions: none
+# runtime: /opt/gcc/bin/16.2.0/lib64/libgfortran.so.5
+# profiler: valgrind-3.22.0
+# driver: stage stream bytes 9489959 repeat 2 best  2.86159E+01 total  5.73330E+01
+# tool: dhat, one repetition of the stage: this run minus profile-gnu-report-stream.dhat-1.out; the top 40 allocation sites by bytes allocated and the top 40 by blocks, by bytes
+# total: 437368241 bytes allocated in 12863275 blocks, 1.355 blocks and 46.09 bytes per input byte (9489959 bytes); 5829422 blocks at short-lived sites (mean lifetime under 500 instructions); 394731789 bytes read and 467692728 written in heap blocks
+site	blocks	bytes	mean size	mean lifetime	short-lived blocks	blocks/byte	bytes/byte
+_gfortrani_xmalloc (memory.c:38)	110401	178537472	1617	3.939e+05	0	0.01163	18.81
+__baruch_writer_MOD_match_brackets (baruch_writer.F90:3296)	928812	49800336	53.62	2266	459805	0.09787	5.248
+__baruch_stream_MOD_row_line (baruch_stream.F90:1171)	1600016	38798320	24.25	415.3	1200016	0.1686	4.088
+__baruch_writer_MOD_escape_markdown (baruch_writer.F90:283)	464406	32460846	69.9	5742	0	0.04894	3.421
+__baruch_stream_MOD_emit (baruch_stream.F90:1056)	411608	18522306	45	368.2	402408	0.04337	1.952
+__baruch_stream_MOD_row_line (baruch_stream.F90:1158)	775447	12590811	16.24	5448	0	0.08171	1.327
+__baruch_stream_MOD_row_line (baruch_stream.F90:1153)	500005	11004569	22.01	5418	0	0.05269	1.16
+__baruch_stream_MOD_emit (baruch_stream.F90:1058)	205804	9466957	46	439.9	192004	0.02169	0.9976
+__baruch_stream_MOD_text_escaped (baruch_stream.F90:1184)	496140	9466151	19.08	519	410417	0.05228	0.9975
+__baruch_stream_MOD_text_escaped (baruch_stream.F90:1189)	95202	7902451	83.01	582.9	56132	0.01003	0.8327
+__baruch_stream_MOD_emit (baruch_stream.F90:1051)	301208	7539256	25.03	585	0	0.03174	0.7944
+__baruch_writer_MOD_escape_markdown (baruch_writer.F90:293)	928812	7430496	8	5673	0	0.09787	0.783
+__baruch_writer_MOD_escape_markdown (baruch_writer.F90:301)	464406	6303550	13.57	412.8	459806	0.04894	0.6642
+__baruch_writer_MOD_escape_text (baruch_writer.F90:2586)	464406	6225042	13.4	4791	0	0.04894	0.656
+__baruch_stream_MOD_paragraph (baruch_stream.F90:478)	88554	5538193	62.54	1.481e+04	0	0.009331	0.5836
+__baruch_writer_MOD_write_markdown_document (baruch_writer.F90:179)	4600	4710400	1024	2.147e+04	0	0.0004847	0.4964
+_gfortrani_xcalloc (memory.c:78)	36802	3533664	96.02	1.567e+06	0	0.003878	0.3724
+_gfortrani_xmallocarray (memory.c:61)	400004	3173905	7.935	4862	0	0.04215	0.3344
+__baruch_writer_MOD_write_markdown_document (baruch_writer.F90:180)	9200	2355200	256	2.168e+04	0	0.0009694	0.2482
+__baruch_stream_MOD_emit (baruch_stream.F90:1045)	165600	2185301	13.2	641.5	0	0.01745	0.2303
+__baruch_writer_MOD_write_markdown_document (baruch_writer.F90:181)	27600	1766400	64	2.163e+04	0	0.002908	0.1861
+__baruch_stream_MOD_ends_protected (baruch_stream.F90:1252)	9200	1444616	157	446.9	9200	0.0009694	0.1522
+__baruch_writer_MOD_emit_line (baruch_writer.F90:3627)	73600	1374636	18.68	429.1	73600	0.007756	0.1449
+__baruch_document_MOD_allocate_pools (baruch_document.F90:1417)	9253	1331584	143.9	1.932e+04	0	0.000975	0.1403
+__baruch_document_MOD_put_string (baruch_document.F90:1484)	4653	1184384	254.5	456.5	4600	0.0004903	0.1248
+__baruch_references_MOD_build (baruch_references.F90:78)	4600	1177600	256	2.027e+04	0	0.0004847	0.1241
+__baruch_writer_MOD_last_char (baruch_writer.F90:3962)	784126	784126	1	316.2	719725	0.08263	0.08263
+__baruch_stream_MOD_ends_protected (baruch_stream.F90:1248)	9200	726908	79.01	474.9	9200	0.0009694	0.0766
+__baruch_writer_MOD_write_markdown_document (baruch_writer.F90:175)	9200	710318	77.21	1.799e+04	0	0.0009694	0.07485
+__baruch_document_MOD_get_string (baruch_document.F90:1514)	13800	701118	50.81	324.5	13800	0.001454	0.07388
+__baruch_document_MOD_allocate_pools (baruch_document.F90:1415)	46000	662400	14.4	3.898e+04	0	0.004847	0.0698
+__baruch_document_MOD_literal (baruch_document.F90:970)	9200	641318	69.71	450.7	9200	0.0009694	0.06758
+__baruch_writer_MOD_write_code_block (baruch_writer.F90:1119)	4600	636718	138.4	1.779e+04	0	0.0004847	0.06709
+__baruch_stream_MOD_emit (baruch_stream.F90:1047)	156400	524400	3.353	276.2	156400	0.01648	0.05526
+__baruch_status_MOD_status_ok (baruch_status.F90:40)	518609	518609	1	3221	440405	0.05465	0.05465
+__baruch_writer_MOD_escape_markdown (baruch_writer.F90:284)	464406	464406	1	5671	0	0.04894	0.04894
+__baruch_document_MOD_allocate_pools (baruch_document.F90:1421)	13800	441600	32	3.879e+04	0	0.001454	0.04653
+__baruch_references_MOD_build (baruch_references.F90:76)	18400	349600	19	2.052e+04	0	0.001939	0.03684
+__baruch_stream_MOD_push (baruch_stream.F90:984)	156400	340400	2.176	2.454e+05	0	0.01648	0.03587
+__baruch_stream_MOD_prefixes (baruch_stream.F90:1019)	211600	322000	1.522	181.9	211600	0.0223	0.03393
+__baruch_stream_MOD_prefixes (baruch_stream.F90:1017)	265606	302406	1.139	220.8	192006	0.02799	0.03187
+begin_item (baruch_stream.F90:362)	110400	294400	2.667	497.1	73600	0.01163	0.03102
+__baruch_writer_MOD_info_text (baruch_writer.F90:3491)	64400	257600	4	291.2	64400	0.006786	0.02714
+strndup (strndup.c:43)	36802	184080	5.002	1.334e+05	0	0.003878	0.0194
+begin_item (baruch_stream.F90:368)	55200	147200	2.667	435.9	55200	0.005817	0.01551
+__baruch_writer_MOD_escape_text (baruch_writer.F90:3846)	131196	131196	1	210.7	131196	0.01382	0.01382
+__baruch_writer_MOD_last_closers (baruch_writer.F90:3846)	131196	131196	1	201.8	131196	0.01382	0.01382
+__baruch_writer_MOD_escape_text (baruch_writer.F90:2649)	121040	121040	1	3124	0	0.01275	0.01275
+__baruch_writer_MOD_last_closers (baruch_writer.F90:3166)	121040	121040	1	740.2	0	0.01275	0.01275
+__baruch_writer_MOD_last_closers (baruch_writer.F90:3169)	121040	121040	1	541.8	106115	0.01275	0.01275
+__baruch_writer_MOD_escape_text (baruch_writer.F90:2647)	117415	117415	1	3110	0	0.01237	0.01237
+__baruch_stream_MOD_table_row (baruch_stream.F90:1107)	100000	100000	1	1574	0	0.01054	0.01054
+__baruch_stream_MOD_paragraph (baruch_stream.F90:1107)	64400	64400	1	1614	0	0.006786	0.006786
+__baruch_stream_MOD_end_item (baruch_stream.F90:1107)	55200	55200	1	141	55200	0.005817	0.005817
+other (41 sites)	372260	1571661	-	-	192191	0.03923	0.1656

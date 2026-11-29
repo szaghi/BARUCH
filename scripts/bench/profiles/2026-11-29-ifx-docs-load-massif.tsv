@@ -1,0 +1,17 @@
+# mode: profile-intel (ifx (IFX) 2026.2.0 20261001)
+# corpus: docs, 6330965 bytes, sha256 5d648f0c4f0aa7dc
+# stage: load (inside baruch_document_MP_load_character_)
+# extensions: none
+# runtime: /opt/intel/oneapi/compiler/2026.2/lib/libimf.so
+# profiler: valgrind-3.22.0
+# driver: stage load bytes 6330965 repeat 1 best  6.00868E-01 total  6.00868E-01 lines 111958
+# tool: massif, the peak snapshot; top 40 allocation sites of its heap tree
+# total: peak heap 19900587 bytes (18.98 MiB) and 4493 bytes of allocator overhead, at 1363284700 instructions; 3.143 bytes per input byte (6330965 bytes)
+site	bytes at the peak	share %	bytes/byte
+baruch_document_MP_set_source_ (baruch_document.F90:1761)	6331027	31.8	1
+baruch_input_MP_sanitize_ (baruch_input.F90:88)	6331027	31.8	1
+baruch_bench_IP_read_whole_ (baruch_bench.F90:440)	6331005	31.8	1
+baruch_input_MP_index_lines_ (baruch_input.F90:127)	895744	4.5	0.1415
+in 1 place, below massif's threshold (0.10%)	4352	0.0219	0.0006874
+other (0 sites)	0	0	0
+below the threshold	7432	0.0373	0.001174

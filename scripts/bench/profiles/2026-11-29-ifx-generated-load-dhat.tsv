@@ -1,0 +1,25 @@
+# mode: profile-intel (ifx (IFX) 2026.2.0 20261001)
+# corpus: generated, 10009780 bytes, sha256 903bb3011adc2f5f
+# stage: load (inside baruch_document_MP_load_character_)
+# extensions: none
+# runtime: /opt/intel/oneapi/compiler/2026.2/lib/libimf.so
+# profiler: valgrind-3.22.0
+# driver: stage load bytes 10009780 repeat 2 best  3.24788E-01 total  6.56438E-01 lines 230294
+# tool: dhat, one repetition of the stage: this run minus profile-intel-generated-load.dhat-1.out; the top 40 allocation sites by bytes allocated and the top 40 by blocks, by bytes
+# total: 31879149 bytes allocated in 29 blocks, 2.897e-06 blocks and 3.185 bytes per input byte (10009780 bytes); 1 blocks at short-lived sites (mean lifetime under 500 instructions); 90548876 bytes read and 51891561 written in heap blocks
+site	blocks	bytes	mean size	mean lifetime	short-lived blocks	blocks/byte	bytes/byte
+baruch_input_MP_sanitize_ (baruch_input.F90:77)	1	10009820	1.001e+07	8.071e+07	0	9.99e-08	1
+baruch_input_MP_sanitize_ (baruch_input.F90:88)	1	10009820	1.001e+07	4.129e+08	0	9.99e-08	1
+stringifor_string_t_MP_to_valid_utf8_ (stringifor_string_t.F90:5453)	1	10009820	1.001e+07	8.134e+06	0	9.99e-08	1
+baruch_input_MP_index_lines_ (baruch_input.F90:127)	2	1842432	9.212e+05	2.879e+08	0	1.998e-07	0.1841
+baruch_document_MP_allocate_pools_ (baruch_document.F90:1413)	10	5008	500.8	4.896e+08	0	9.99e-07	0.0005003
+baruch_document_MP_allocate_pools_ (baruch_document.F90:1417)	1	1064	1064	4.896e+08	0	9.99e-08	0.0001063
+baruch_document_MP_allocate_pools_ (baruch_document.F90:1419)	2	592	296	4.896e+08	0	1.998e-07	5.914e-05
+baruch_document_MP_allocate_pools_ (baruch_document.F90:1421)	3	216	72	4.896e+08	0	2.997e-07	2.158e-05
+baruch_document_MP_allocate_pools_ (baruch_document.F90:1423)	3	168	56	4.896e+08	0	2.997e-07	1.678e-05
+baruch_input_MP_sanitize_ (baruch_input.F90:64)	1	45	45	8.071e+07	0	9.99e-08	4.496e-06
+baruch_input_MP_sanitize_ (baruch_input.F90:47)	1	41	41	4.896e+08	0	9.99e-08	4.096e-06
+baruch_input_MP_sanitize_ (baruch_input.F90:48)	1	41	41	2036	0	9.99e-08	4.096e-06
+baruch_status_MP_status_ok_ (baruch_status.F90:40)	1	41	41	611	0	9.99e-08	4.096e-06
+stringifor_encodings_MP_bom_encoding_ (stringifor_encodings.F90:68)	1	41	41	213	1	9.99e-08	4.096e-06
+other (0 sites)	0	0	-	-	0	0	0

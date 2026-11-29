@@ -1,0 +1,16 @@
+# mode: profile-gnu (GNU Fortran (GCC) 16.2.0)
+# corpus: generated, 10009780 bytes, sha256 903bb3011adc2f5f
+# stage: load (inside __baruch_document_MOD_load_character)
+# extensions: none
+# runtime: /opt/gcc/bin/16.2.0/lib64/libgfortran.so.5
+# profiler: valgrind-3.22.0
+# driver: stage load bytes 10009780 repeat 1 best  1.96610E-01 total  1.96610E-01 lines 230294
+# tool: massif, the peak snapshot; top 40 allocation sites of its heap tree
+# total: peak heap 31899978 bytes (30.42 MiB) and 2886 bytes of allocator overhead, at 486856650 instructions; 3.187 bytes per input byte (10009780 bytes)
+site	bytes at the peak	share %	bytes/byte
+__baruch_document_MOD_set_source (baruch_document.F90:1761)	10009780	31.4	1
+__baruch_input_MOD_sanitize (baruch_input.F90:88)	10009780	31.4	1
+read_whole.2 (baruch_bench.F90:440)	10009780	31.4	1
+__baruch_input_MOD_index_lines (baruch_input.F90:127)	1842352	5.78	0.1841
+other (0 sites)	0	0	0
+below the threshold	28286	0.0887	0.002826

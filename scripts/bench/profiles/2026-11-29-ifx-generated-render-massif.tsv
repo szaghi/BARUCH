@@ -1,0 +1,23 @@
+# mode: profile-intel (ifx (IFX) 2026.2.0 20261001)
+# corpus: generated, 10009780 bytes, sha256 903bb3011adc2f5f
+# stage: render (inside baruch_options_MP_render_html_character_)
+# extensions: none
+# runtime: /opt/intel/oneapi/compiler/2026.2/lib/libimf.so
+# profiler: valgrind-3.22.0
+# driver: stage render bytes 10009780 repeat 1 best  2.47521E+00 total  2.47521E+00 lines 230294 nodes 662040 texts 292550 text 6628509 output 11509814
+# tool: massif, the peak snapshot; top 40 allocation sites of its heap tree
+# total: peak heap 147385087 bytes (140.56 MiB) and 46281 bytes of allocator overhead, at 6269007911 instructions; 14.72 bytes per input byte (10009780 bytes)
+site	bytes at the peak	share %	bytes/byte
+baruch_document_MP_grow_ints_2d_ (baruch_document.F90:1948)	46137464	31.3	4.609
+baruch_document_MP_grow_ints_ (baruch_document.F90:1932)	34574888	23.5	3.454
+baruch_document_MP_put_string_ (baruch_document.F90:1489)	18377650	12.5	1.836
+baruch_bench_IP_read_whole_ (baruch_bench.F90:440)	10009820	6.79	1
+baruch_document_MP_set_source_ (baruch_document.F90:1761)	10009820	6.79	1
+baruch_inlines_MP_start_ (baruch_inlines.F90:203)	10009820	6.79	1
+baruch_document_MP_compact_ (baruch_document.F90:654)	9078703	6.16	0.907
+baruch_document_MP_compact_ (baruch_document.F90:655)	3480584	2.36	0.3477
+baruch_document_MP_compact_ (baruch_document.F90:624)	3452868	2.34	0.3449
+baruch_input_MP_index_lines_ (baruch_input.F90:127)	1842432	1.25	0.1841
+in 1 place, below massif's threshold (0.10%)	4352	0.00295	0.0004348
+other (0 sites)	0	0	0
+below the threshold	406686	0.276	0.04063

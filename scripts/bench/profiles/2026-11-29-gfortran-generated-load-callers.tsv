@@ -1,0 +1,25 @@
+# mode: profile-gnu (GNU Fortran (GCC) 16.2.0)
+# corpus: generated, 10009780 bytes, sha256 903bb3011adc2f5f
+# stage: load (inside __baruch_document_MOD_load_character)
+# extensions: none
+# runtime: /opt/gcc/bin/16.2.0/lib64/libgfortran.so.5
+# profiler: valgrind-3.22.0
+# driver: stage load bytes 10009780 repeat 1 best  1.94994E+00 total  1.94994E+00 lines 230294
+# tool: callers (callgrind, event Ir): the compiled code's functions, each with the inclusive instructions of the runtime and libc functions it calls (charged); compiled = a source file matching \.[fF](90|95|03|08|18)?$; entries alloc = (malloc|realloc|calloc), copy = ((__)?mem(cpy|move)\S*)
+# total: 486008426 Ir collected, 48.55 per input byte (10009780 bytes); 486008426 owned by 13 compiled functions (100 %), 0 not owned
+function	object	exclusive	charged	own	own %	calls	alloc calls	copy calls	own/byte	calls/byte	own/call
+__baruch_input_MOD_index_lines	baruch_bench	12435953	343558496	355994449	73.25	1	2	0	35.56	9.99e-08	3.56e+08
+__baruch_input_MOD_sanitize	baruch_bench	189	122323144	122323333	25.17	1	5	2	12.22	9.99e-08	1.223e+08
+__stringifor_utf8_MOD_utf8_first_error	baruch_bench	4379377	0	4379377	0.9011	1	0	0	0.4375	9.99e-08	4.379e+06
+__baruch_document_MOD_set_source	baruch_bench	114	1102141	1102255	0.2268	1	1	1	0.1101	9.99e-08	1.102e+06
+__stringifor_string_t_MOD_to_valid_utf8	baruch_bench	42	1101454	1101496	0.2266	1	1	1	0.11	9.99e-08	1.101e+06
+__stringifor_string_t_MOD_string_assign_string	baruch_bench	22	1101144	1101166	0.2266	1	0	1	0.11	9.99e-08	1.101e+06
+__baruch_document_MOD_allocate_pools	baruch_bench	362	4313	4675	0.0009619	1	19	0	0.000467	9.99e-08	4675
+__baruch_document_MOD_clear_node	baruch_bench	81	825	906	0.0001864	1	0	0	9.051e-05	9.99e-08	906
+__baruch_status_MOD_status_ok	baruch_bench	28	374	402	8.271e-05	2	1	0	4.016e-05	1.998e-07	201
+__stringifor_encodings_MOD_bom_encoding	baruch_bench	30	184	214	4.403e-05	1	1	0	2.138e-05	9.99e-08	214
+__baruch_document_MOD_destroy_tree	baruch_bench	71	0	71	1.461e-05	1	0	0	7.093e-06	9.99e-08	71
+__baruch_document_MOD_initialize	baruch_bench	51	0	51	1.049e-05	1	0	0	5.095e-06	9.99e-08	51
+__baruch_document_MOD_load_character	baruch_bench	31	0	31	6.378e-06	1	0	0	3.097e-06	9.99e-08	31
+other (0 functions)	-	0	0	0	0	0	0	0	0	0	-
+not owned	-	-	-	0	0	-	-	-	0	-	-

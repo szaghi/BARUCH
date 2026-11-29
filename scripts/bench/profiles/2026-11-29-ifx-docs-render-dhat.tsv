@@ -1,0 +1,34 @@
+# mode: profile-intel (ifx (IFX) 2026.2.0 20261001)
+# corpus: docs, 6330965 bytes, sha256 5d648f0c4f0aa7dc
+# stage: render (inside baruch_options_MP_render_html_character_)
+# extensions: none
+# runtime: /opt/intel/oneapi/compiler/2026.2/lib/libimf.so
+# profiler: valgrind-3.22.0
+# driver: stage render bytes 6330965 repeat 2 best  3.70957E+00 total  1.03515E+01 lines 111958 nodes 313202 texts 150427 text 4346165 output 7468929
+# tool: dhat, one repetition of the stage: this run minus profile-intel-docs-render.dhat-1.out; the top 40 allocation sites by bytes allocated and the top 40 by blocks, by bytes
+# total: 89938885 bytes allocated in 953868 blocks, 0.1507 blocks and 14.21 bytes per input byte (6330965 bytes); 8690 blocks at short-lived sites (mean lifetime under 500 instructions); 82017268 bytes read and 67528499 written in heap blocks
+site	blocks	bytes	mean size	mean lifetime	short-lived blocks	blocks/byte	bytes/byte
+baruch_document_MP_get_string_ (baruch_document.F90:1514)	224002	14920147	66.61	720.3	0	0.03538	2.357
+baruch_html_MP_istr_ (baruch_html.F90:439)	27150	14661000	540	2021	0	0.004288	2.316
+baruch_document_MP_literal_ (baruch_document.F90:972)	213735	14221987	66.54	1897	0	0.03376	2.246
+baruch_html_MP_escape_html_ (baruch_html.F90:99)	212878	14024223	65.88	979.6	0	0.03362	2.215
+baruch_html_MP_render_html_document_ (baruch_html.F90:70)	1	12662014	1.266e+07	1.307e+09	0	1.58e-07	2
+baruch_document_MP_literal_ (baruch_document.F90:970)	213735	8763135	41	728.9	0	0.03376	1.384
+baruch_html_MP_render_html_document_ (baruch_html.F90:85)	1	7468969	7.469e+06	3.036e+06	0	1.58e-07	1.18
+baruch_html_MP_escape_href_ (baruch_html.F90:139)	8638	623214	72.15	1.749e+04	0	0.001364	0.09844
+baruch_document_MP_destination_ (baruch_document.F90:1022)	8638	623212	72.15	3.447e+04	0	0.001364	0.09844
+baruch_html_MP_istr_ (baruch_html.F90:440)	13575	556575	41	634.9	0	0.002144	0.08791
+baruch_document_MP_get_string_ (baruch_document.F90:1512)	8681	355921	41	211	8681	0.001371	0.05622
+baruch_document_MP_title_ (baruch_document.F90:1045)	8642	354322	41	707.9	0	0.001365	0.05597
+baruch_document_MP_destination_ (baruch_document.F90:1020)	8638	354158	41	737.6	0	0.001364	0.05594
+baruch_html_MP_plain_text_ (baruch_html.F90:362)	580	129804	223.8	1376	0	9.161e-05	0.0205
+baruch_html_MP_code_block_ (baruch_html.F90:340)	1668	76499	45.86	1.169e+04	0	0.0002635	0.01208
+baruch_document_MP_info_ (baruch_document.F90:997)	1621	74572	46	645.2	0	0.000256	0.01178
+baruch_document_MP_info_ (baruch_document.F90:995)	1668	68388	41	641.3	0	0.0002635	0.0108
+baruch_document_MP_title_ (baruch_document.F90:1047)	8	376	47	910.2	4	1.264e-06	5.939e-05
+baruch_html_MP_plain_text_ (baruch_html.F90:360)	5	205	41	236	5	7.898e-07	3.238e-05
+baruch_options_MP_render_html_character_ (baruch_options.F90:288)	1	41	41	1.307e+09	0	1.58e-07	6.476e-06
+baruch_options_MP_render_html_character_ (baruch_options.F90:291)	1	41	41	1.307e+09	0	1.58e-07	6.476e-06
+baruch_options_MP_render_html_character_ (baruch_options.F90:293)	1	41	41	1.307e+09	0	1.58e-07	6.476e-06
+baruch_status_MP_status_ok_ (baruch_status.F90:40)	1	41	41	1220	0	1.58e-07	6.476e-06
+other (0 sites)	0	0	-	-	0	0	0

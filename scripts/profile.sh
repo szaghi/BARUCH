@@ -3,15 +3,19 @@
 # docs/reference/performance-analysis.md).
 #
 # Usage: bash scripts/profile.sh --mode MODE --corpus CORPUS --stage STAGE [OPTIONS]
+#        bash scripts/profile.sh --cmark CMARK --corpus CORPUS --stage parse|render|write [--tool callgrind|dhat] [OPTIONS]
+#        bash scripts/profile.sh --match --corpus CORPUS --stage STAGE [--save] [--date DATE]
 #
 # Options
 #   --mode MODE      profile-gnu, profile-nvf or profile-intel: the fobos mode that builds the benchmark driver
 #                    (src/tests/bench/baruch_bench.F90) with its compiler's release flags and debug information into
 #                    build/profile/MODE/.
-#   --corpus CORPUS  spec, generated, docs (needs --docs), as scripts/bench.sh makes them, or the path of a file
-#                    (not with the stage stream, whose input is the driver's report).
+#   --corpus CORPUS  spec, generated, docs (needs --docs), as scripts/bench.sh makes them, generated-NMB (the
+#                    generated document cut at N MB, N = 0.1, 1, 10..., as bench.sh --sizes makes it: generated-10MB
+#                    is generated), or the path of a file (not with the stage stream, whose input is the driver's
+#                    report).
 #   --stage STAGE    load, parse, render, write, stream or all: what is collected (see below).
-#   --tool TOOL      callgrind (default), cachegrind, dhat, massif, nsys, vtune or phases (see below).
+#   --tool TOOL      callgrind (default), cachegrind, dhat, massif, nsys, vtune, phases or callers (see below).
 #   --repeat N       repetitions of the stage under a sampling profiler, nsys or vtune (default 10).
 #   --sink SINK      stream: write the report into its file (file, default) or into /dev/null (null: the summary's
 #                    corpus is report+null).
@@ -24,11 +28,19 @@
 #                    DATE-3... when the name is taken: a summary is never overwritten).
 #   --date DATE      the date in the name of a saved summary (default today: a sweep crossing midnight keeps one).
 #   --no-build       use the driver already built in build/profile/MODE/.
+#   --cmark CMARK    profile cmark instead of BARUCH (the summary's compiler is cmark): CMARK is its executable, built
+#                    with -O2 -g (the stages: parse = cmark_parser_feed and cmark_parser_finish, which its command line
+#                    calls in place of cmark_parse_document, of `cmark --unsafe FILE`; render = cmark_render_html of the
+#                    same run; write = cmark_render_commonmark of `cmark --to commonmark FILE`). Tools callgrind and
+#                    dhat (one run, the blocks allocated with the stage's functions on their stack: --num-callers=50).
+#   --match          no run: match the procedures of the stage built by the three compilers (summarise.py --tool
+#                    match on the raw outputs of --tool callers of profile-gnu, profile-nvf and profile-intel, run
+#                    before), into build/profile/summaries/match-CORPUS-STAGE.tsv (saved as DATE-match-...).
 #   -h, --help       this text.
 #
 # The driver runs the stage once (--stage STAGE --repeat 1, after the stage's untimed setup) under valgrind. Each
-# stage is one procedure, and the collection runs only inside it (callgrind --toggle-collect, with
-# --collect-atstart=no): load, `markdown_document%load` of the bytes in memory (sanitising, line index); parse,
+# stage is one procedure, and the collection runs only inside it (callgrind --dump-before and --dump-after on it: the
+# counters zeroed when it is entered, the dump written when it returns, its calls counted inside it alone): load, `markdown_document%load` of the bytes in memory (sanitising, line index); parse,
 # `markdown_options%parse` (bytes indexed to tree: the benchmark's parse column is load + parse); render,
 # `render_html` into a `character`; write, `write_markdown` into a `character`; stream, the driver's
 # `write_report` (src/tests/bench/baruch_bench_report.F90: the streaming writer writing its 10 MB report into a
@@ -53,6 +65,10 @@
 #               callers taking its instructions; with the groups (validation, accessors, the compiler's runtime, libc,
 #               the allocator, the copies: exclusive instructions, whatever the phase) and the counts of calls the
 #               stage names (the output buffer's reallocations). Exact, like callgrind.
+#   callers     callgrind's call graph: each function of the compiled code (the library, its dependencies, the
+#               driver) with the inclusive instructions of the runtime and libc functions it calls, and its calls of
+#               the allocation and copy entry points (the runtime map below): who pays for the allocator and the
+#               copies, and the cost per call that scripts/profile/summarise.py --match compares across compilers.
 #
 # Outputs: the raw profile build/profile/out/MODE-CORPUS-STAGE.TOOL.out (dhat: and .dhat-1.out, the run once; nsys:
 # and the .nsys-rep; vtune: the result directory .vtune) with its log (.TOOL.log), the summary
@@ -67,6 +83,8 @@ usage() { sed -n '2,/^$/{s/^# \{0,1\}//;p}' "${BASH_SOURCE[0]}"; }
 die() { printf 'profile.sh: %s\n' "$1" >&2; exit 2; }
 
 mode=''
+cmark=''
+match=0
 corpus=''
 stage=''
 tool=callgrind
@@ -96,25 +114,37 @@ while [[ $# -gt 0 ]]; do
     --sink ) [[ $# -ge 2 && ( "$2" == file || "$2" == null ) ]] || die '--sink needs file or null'; sink=$2; shift 2 ;;
     --date ) [[ $# -ge 2 && "$2" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || die '--date needs YYYY-MM-DD'; day=$2; shift 2 ;;
     --no-build ) build=0; shift ;;
+    --cmark ) [[ $# -ge 2 && -x "$2" ]] || die '--cmark needs the cmark executable'; cmark=$2; shift 2 ;;
+    --match ) match=1; shift ;;
     -h | --help ) usage; exit 0 ;;
     * ) die "unknown argument $1 (--help)" ;;
   esac
 done
-[[ -n "$mode" && -n "$stage" ]] || die '--mode and --stage are required (--help)'
+[[ -n "$stage" ]] || die '--stage is required (--help)'
+[[ -n "$mode" || -n "$cmark" || $match -eq 1 ]] || die '--mode, --cmark or --match is required (--help)'
+if [[ -n "$cmark" ]]; then
+  [[ -z "$mode" ]] || die '--cmark profiles cmark: no --mode'
+  case "$stage" in parse | render | write ) ;; * ) die "cmark has the stages parse, render and write, not $stage" ;; esac
+  case "$tool" in callgrind | dhat ) ;; * ) die "cmark is profiled with callgrind or dhat, not $tool" ;; esac
+  mode=cmark
+fi
+[[ $match -eq 0 || ( -z "$cmark" && "$stage" != all ) ]] || die '--match takes a BARUCH stage, not all, no --cmark'
 if [[ "$stage" == stream ]]; then
   [[ -z "$corpus" ]] || die 'the stage stream takes no --corpus (its input is the driver'"'"'s report)'
 else
   [[ -n "$corpus" ]] || die "the stage $stage needs --corpus (--help)"
 fi
 case "$mode" in
+  '' ) compiler=match ;;
+  cmark ) compiler=cmark ;;
   profile-gnu ) compiler=gfortran ;;
   profile-nvf ) compiler=nvfortran ;;
   profile-intel ) compiler=ifx ;;
   * ) die "unknown mode $mode (profile-gnu, profile-nvf, profile-intel)" ;;
 esac
 case "$tool" in
-  callgrind | cachegrind | dhat | massif | nsys | vtune | phases ) ;;
-  * ) die "unknown tool $tool (callgrind, cachegrind, dhat, massif, nsys, vtune, phases)" ;;
+  callgrind | cachegrind | dhat | massif | nsys | vtune | phases | callers ) ;;
+  * ) die "unknown tool $tool (callgrind, cachegrind, dhat, massif, nsys, vtune, phases, callers)" ;;
 esac
 
 # the procedure of each stage, by compiler: gfortran __MODULE_MOD_PROC, nvfortran MODULE_PROC_, ifx MODULE_MP_PROC_
@@ -125,6 +155,7 @@ symbol() { # symbol MODULE PROCEDURE
     ifx ) printf '%s_MP_%s_' "$1" "$2" ;;
   esac
 }
+toggles=()  # more procedures toggling the collection, after $toggle
 case "$stage" in
   load ) toggle=$(symbol baruch_document load_character) ;;
   parse ) toggle=$(symbol baruch_options parse) ;;
@@ -134,6 +165,13 @@ case "$stage" in
   all ) toggle='' ;;
   * ) die "unknown stage $stage (load, parse, render, write, stream, all)" ;;
 esac
+if [[ "$compiler" == cmark ]]; then
+  case "$stage" in
+    parse ) toggle=cmark_parser_feed; toggles=(cmark_parser_finish) ;;
+    render ) toggle=cmark_render_html ;;
+    write ) toggle=cmark_render_commonmark ;;
+  esac
+fi
 [[ "$tool" != phases || "$stage" != all ]] || die 'the tool phases needs a stage (not all)'
 
 # the phases of a stage (--tool phases): LABEL=REGEX of the root procedures, by compiler through `symbol`
@@ -150,6 +188,12 @@ case "$compiler" in
   gfortran ) alloc_rx='(malloc|realloc|calloc)' ;;
   nvfortran ) alloc_rx='(pgf90_alloc([0-9]\S*)?|pgf90_auto_alloc\S*|malloc|realloc)' ;;
   ifx ) alloc_rx='(for_alloc\S*|for_realloc\S*|_mm_malloc|malloc|realloc)' ;;
+esac
+# the entry points of the copies the compiled code calls, by compiler (--tool callers)
+case "$compiler" in
+  gfortran ) copy_rx='((__)?mem(cpy|move)\S*)' ;;
+  nvfortran ) copy_rx='(pgf90_str_copy\S*|__c_mcopy\S*|(__)?mem(cpy|move)\S*)' ;;
+  ifx ) copy_rx='(for_cpystr\S*|_intel_fast_mem(cpy|move)\S*|__intel_\S*mem(cpy|move)\S*|(__)?mem(cpy|move)\S*)' ;;
 esac
 nested() { # nested MODULE HOST PROCEDURE : the symbol of an internal procedure, by compiler
   case "$compiler" in
@@ -258,6 +302,7 @@ elif [[ -f "$corpus" ]]; then
 else
   case "$corpus" in
     spec | generated ) ;;
+    generated-*MB ) [[ "$corpus" =~ ^generated-([0-9]+(\.[0-9]+)?)MB$ ]] || die "a size in MB, not $corpus" ;;
     docs ) [[ -n "$docs" || -f build/bench/corpus/docs.md ]] || die 'the docs corpus needs --docs ROOT' ;;
     * ) die "unknown corpus $corpus (spec, generated, docs, or a file)" ;;
   esac
@@ -268,6 +313,13 @@ else
   fi
   file=build/bench/corpus/$corpus.md
   name=$corpus
+  if [[ "$corpus" == generated-*MB && ! -s "$file" ]]; then
+    # the generated document cut at N MB, as bench.sh --sizes makes it (generate.py --bytes)
+    size=${corpus#generated-}
+    size=$(python3 -I -c 'import sys; print(round(float(sys.argv[1]) * 1e6))' "${size%MB}") \
+      && python3 -I scripts/bench/generate.py --bytes "$size" "$file.$$" > /dev/null && mv "$file.$$" "$file" \
+      || die "cannot generate $file"
+  fi
 fi
 # the extensions registered are part of the name: docs+table, docs+table+math...
 for e in "${extensions[@]}"; do name+="+$e"; done
@@ -276,15 +328,43 @@ if [[ "$stage" != stream ]]; then
   [[ $bytes -gt 0 ]] || die "$file is empty"
 fi
 
+if [[ $match -eq 1 ]]; then
+  # the procedures of the three builds matched (the raw outputs of --tool callers of the three modes)
+  raws=()
+  for m in profile-gnu profile-nvf profile-intel; do
+    raws+=("build/profile/out/$m-$name-$stage.callers.out")
+    [[ -s "${raws[-1]}" ]] || die "no ${raws[-1]}: run --tool callers with --mode $m first"
+  done
+  [[ "$stage" != stream ]] || bytes=$(wc -c < "$file")
+  mkdir -p build/profile/summaries || die 'cannot create build/profile/summaries'
+  summary=build/profile/summaries/match-$name-$stage.tsv
+  python3 -I scripts/profile/summarise.py --tool match --bytes "$bytes" --top "$top" \
+    --label gfortran --label nvfortran --label ifx \
+    --meta "mode=profile-gnu ($(gfortran --version | head -1)), profile-nvf ($(nvfortran --version | sed -n 2p)), profile-intel ($(ifx --version | head -1))" \
+    --meta "corpus=$name, $bytes bytes, sha256 $(sha256sum "$file" | cut -c1-16)" \
+    --meta "stage=$stage" --meta "extensions=${extensions[*]:-none}" --meta "profiler=$(valgrind --version)" \
+    "${raws[@]}" "$summary" || exit 1
+  if [[ $save -eq 1 ]]; then
+    base=scripts/bench/profiles/$day-match-$name-$stage
+    n=1; keep=$base
+    while [[ -e "$keep.tsv" ]]; do n=$((n + 1)); keep=$base-$n; done
+    cp "$summary" "$keep.tsv" || die "cannot write $keep.tsv"
+    printf 'saved %s.tsv\n' "$keep"
+  fi
+  printf 'total match %s %s %s\n' "$name" "$stage" "$(sed -n 's/^# gap: //p' "$summary")"
+  exit 0
+fi
+
 # the driver
 driver=build/profile/$mode/baruch_bench
+[[ "$compiler" != cmark ]] || { driver=$cmark; build=0; }
 if [[ $build -eq 1 ]]; then
   log=$(fobis build --mode "$mode" 2>&1) || { printf '%s\n' "$log" >&2; die "the driver does not build with --mode $mode"; }
 fi
 [[ -x "$driver" ]] || die "no driver $driver"
-if [[ -n "$toggle" ]]; then
-  nm "$driver" | grep " [Tt] $toggle\$" > /dev/null || die "the stage $stage has no symbol $toggle in $driver"
-fi
+for t in ${toggle:+"$toggle"} "${toggles[@]}"; do
+  nm "$driver" | grep " [Tt] $t\$" > /dev/null || die "the stage $stage has no symbol $t in $driver"
+done
 
 # the run
 out=build/profile/out
@@ -294,6 +374,10 @@ stem=$mode-$name-$stage
 raw=$out/$stem.$tool.out
 # the driver's arguments for N repetitions of the stage
 stage_args() {
+  if [[ "$compiler" == cmark ]]; then  # cmark's command line: parse and render in one run, write in another
+    if [[ "$stage" == write ]]; then printf '%s\n' --to commonmark "$file"; else printf '%s\n' --unsafe "$file"; fi
+    return
+  fi
   local -a a=(--repeat "$1")
   local e
   for e in "${extensions[@]}"; do a+=(--extension "$e"); done
@@ -314,18 +398,48 @@ failed() { tail -5 "$1" >&2; printf 'profile.sh: the run failed (%s)\n' "$1" >&2
 extra=()  # summarise.py options of the tool
 rm -f "$out/$stem.stdout"  # the driver's line of this run only (the sampling tools leave it in their log)
 case "$tool" in
-  callgrind | cachegrind | phases )
-    vg=(--tool=callgrind "--callgrind-out-file=$raw")
+  callgrind | cachegrind | phases | callers )
+    vg=(--tool=callgrind)
+    [[ "$tool" == callers ]] && extra=(--entry "alloc=$alloc_rx" --entry "copy=$copy_rx")
     [[ "$tool" == cachegrind ]] && vg+=(--cache-sim=yes --branch-sim=yes)
     if [[ "$tool" == phases ]]; then vg+=("--separate-callers=$depth"); mapfile -t extra < <(phases_of); extra+=(--depth "$depth"); fi
-    if [[ -n "$toggle" ]]; then vg+=(--collect-atstart=no "--toggle-collect=$toggle"); fi
-    valgrind "${vg[@]}" "$driver" "${once[@]}" > "$out/$stem.stdout" 2> "$out/$stem.$tool.log" || failed "$out/$stem.$tool.log" ;;
+    if [[ -n "$toggle" && "$compiler" != cmark ]]; then
+      # the stage's procedure runs once: its counters are zeroed when it is entered and dumped when it returns, so that
+      # the dump holds its instructions and its calls alone (a --toggle-collect restricts the instructions, but the
+      # call counts of the functions it shares with the setup keep the calls made before it: plan szaghi/BARUCH#5, 2.5)
+      rm -f "$raw" "$raw".part "$raw".part.*
+      vg+=("--callgrind-out-file=$raw.part" "--dump-before=$toggle" "--dump-after=$toggle")
+      valgrind "${vg[@]}" "$driver" "${once[@]}" > "$out/$stem.stdout" 2> "$out/$stem.$tool.log" || failed "$out/$stem.$tool.log"
+      parts=$(grep -l -- "^desc: Trigger: --dump-after=$toggle\$" "$raw".part.* 2> /dev/null)
+      [[ -n "$parts" && "$parts" != *$'\n'* ]] || { printf 'profile.sh: not one dump of the stage in %s.part.*\n' "$raw" >&2; exit 1; }
+      mv "$parts" "$raw" && rm -f "$raw".part "$raw".part.*
+    else
+      # cmark: its parse is two procedures, one called once per block of the file read, hence a toggle (its calls are
+      # not used); all: the whole run
+      vg+=("--callgrind-out-file=$raw")
+      if [[ -n "$toggle" ]]; then
+        vg+=(--collect-atstart=no "--toggle-collect=$toggle")
+        for t in "${toggles[@]}"; do vg+=("--toggle-collect=$t"); done
+      fi
+      valgrind "${vg[@]}" "$driver" "${once[@]}" > "$out/$stem.stdout" 2> "$out/$stem.$tool.log" || failed "$out/$stem.$tool.log"
+    fi ;;
   dhat )
     # DHAT cannot restrict itself to a procedure: two runs, the stage once and twice, and the summary is their
     # difference (one repetition, the setup cancelled out); all is one run
-    valgrind --tool=dhat "--dhat-out-file=$raw" "$driver" "${once[@]}" > "$out/$stem.stdout" 2> "$out/$stem.$tool.log" \
+    dh=(--tool=dhat "--dhat-out-file=$raw")
+    [[ "$compiler" != cmark ]] || dh+=(--num-callers=50)
+    valgrind "${dh[@]}" "$driver" "${once[@]}" > "$out/$stem.stdout" 2> "$out/$stem.$tool.log" \
       || failed "$out/$stem.$tool.log"
-    if [[ "$stage" != all ]]; then
+    if [[ "$compiler" == cmark ]]; then
+      # cmark runs a stage once: the blocks allocated with one of the stage's functions on their stack
+      # (with the functions they tail-call: a jump leaves no frame of the caller on the stack DHAT records)
+      case "$stage" in
+        parse ) within='cmark_parser_feed|S_parser_feed|cmark_parser_finish' ;;
+        render ) within='cmark_render_html' ;;
+        write ) within='cmark_render_commonmark|cmark_render' ;;
+      esac
+      extra=(--within "($within)")
+    elif [[ "$stage" != all ]]; then
       mapfile -t twice < <(stage_args 2)
       mv "$raw" "$out/$stem.dhat-1.out" || die 'cannot keep the first DHAT run'
       valgrind --tool=dhat "--dhat-out-file=$raw" "$driver" "${twice[@]}" > "$out/$stem.stdout" \
@@ -362,7 +476,7 @@ fi
 
 # the summary: COMPILER-CORPUS-STAGE.tsv for callgrind (D3), with -TOOL for the others
 version=$(case "$compiler" in gfortran ) gfortran --version | head -1 ;; nvfortran ) nvfortran --version | sed -n 2p ;;
-                              ifx ) ifx --version | head -1 ;; esac)
+                              ifx ) ifx --version | head -1 ;; cmark ) "$cmark" --version | head -1 ;; esac)
 label=$compiler-$name-$stage
 [[ "$tool" == callgrind ]] || label=$label-$tool
 summary=$sums/$label.tsv
@@ -374,7 +488,7 @@ esac
 python3 -I scripts/profile/summarise.py --tool "$tool" --bytes "$bytes" --top "$top" "${extra[@]}" \
   --meta "mode=$mode ($version)" \
   --meta "corpus=$name, $bytes bytes, sha256 $(sha256sum "$file" | cut -c1-16)" \
-  --meta "stage=$stage${toggle:+ (inside $toggle)}" \
+  --meta "stage=$stage${toggle:+ (inside $toggle${toggles[*]:+ and ${toggles[*]}})}" \
   --meta "extensions=${extensions[*]:-none}" \
   --meta "runtime=$(ldd "$driver" | awk '/libgfortran|libnvf|libifcore|libimf/ {print $3}' | paste -sd' ' -)" \
   --meta "profiler=$toolversion" \

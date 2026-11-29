@@ -1,0 +1,22 @@
+# mode: profile-gnu (GNU Fortran (GCC) 16.2.0)
+# corpus: spec, 205025 bytes, sha256 257c41ad946f7a14
+# stage: parse (inside __baruch_options_MOD_parse)
+# extensions: none
+# runtime: /opt/gcc/bin/16.2.0/lib64/libgfortran.so.5
+# profiler: valgrind-3.22.0
+# driver: stage parse bytes 205025 repeat 1 best  2.36661E-01 total  2.36661E-01 lines 9756 nodes 6465 texts 2831 text 96851 output 0
+# tool: massif, the peak snapshot; top 40 allocation sites of its heap tree
+# total: peak heap 2421926 bytes (2.31 MiB) and 1586 bytes of allocator overhead, at 62346803 instructions; 11.81 bytes per input byte (205025 bytes)
+site	bytes at the peak	share %	bytes/byte
+__baruch_document_MOD_put_string (baruch_document.F90:1484)	524288	21.6	2.557
+__baruch_document_MOD_put_string (baruch_document.F90:1489)	524288	21.6	2.557
+__baruch_document_MOD_grow_ints_2d (baruch_document.F90:1948)	360448	14.9	1.758
+__baruch_document_MOD_grow_ints (baruch_document.F90:1932)	294912	12.2	1.438
+__baruch_document_MOD_set_source (baruch_document.F90:1761)	205025	8.47	1
+__baruch_inlines_MOD_start (baruch_inlines.F90:203)	205025	8.47	1
+read_whole.2 (baruch_bench.F90:440)	205025	8.47	1
+__baruch_input_MOD_index_lines (baruch_input.F90:127)	78048	3.22	0.3807
+_gfortrani_xmalloc (memory.c:38)	17760	0.733	0.08662
+_gfortrani_xcalloc (memory.c:78)	4144	0.171	0.02021
+other (0 sites)	0	0	0
+below the threshold	2963	0.122	0.01445

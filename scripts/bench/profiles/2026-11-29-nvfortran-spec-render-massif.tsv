@@ -1,0 +1,30 @@
+# mode: profile-nvf (nvfortran 26.9-0 64-bit target on x86-64 Linux -tp alderlake )
+# corpus: spec, 205025 bytes, sha256 257c41ad946f7a14
+# stage: render (inside baruch_options_render_html_character_)
+# extensions: none
+# runtime: /opt/nvidia/hpc_sdk/Linux_x86_64/26.9/compilers/lib/libnvf.so
+# profiler: valgrind-3.22.0
+# driver: stage render bytes 205025 repeat 1 best  5.81378E-02 total  5.81378E-02 lines 9756 nodes 6465 texts 2831 text 96851 output 228446
+# tool: massif, the peak snapshot; top 40 allocation sites of its heap tree
+# total: peak heap 2430912 bytes (2.32 MiB) and 520 bytes of allocator overhead, at 100853268 instructions; 11.86 bytes per input byte (205025 bytes)
+site	bytes at the peak	share %	bytes/byte
+baruch_document_put_string_ (baruch_document.F90:1489)	524848	21.6	2.56
+baruch_document_put_string_ (baruch_document.F90:1484)	524320	21.6	2.557
+(allocator or runtime only)	233344	9.6	1.138
+baruch_document_set_source_ (baruch_document.F90:1761)	205056	8.44	1
+baruch_inlines_start_ (baruch_inlines.F90:203)	205056	8.44	1
+baruch_document_reserve_nodes_ (baruch_document.F90:1458)	196640	8.09	0.9591
+baruch_document_reserve_nodes_ (baruch_document.F90:1459)	98336	4.05	0.4796
+baruch_input_index_lines_ (baruch_input.F90:127)	78112	3.21	0.381
+baruch_document_reserve_nodes_ (baruch_document.F90:1457)	65568	2.7	0.3198
+baruch_document_put_string_ (baruch_document.F90:1493)	32800	1.35	0.16
+baruch_document_put_string_ (baruch_document.F90:1494)	32800	1.35	0.16
+baruch_document_reserve_nodes_ (baruch_document.F90:1451)	32800	1.35	0.16
+baruch_document_reserve_nodes_ (baruch_document.F90:1452)	32800	1.35	0.16
+baruch_document_reserve_nodes_ (baruch_document.F90:1453)	32800	1.35	0.16
+baruch_document_reserve_nodes_ (baruch_document.F90:1454)	32800	1.35	0.16
+baruch_document_reserve_nodes_ (baruch_document.F90:1455)	32800	1.35	0.16
+baruch_document_reserve_nodes_ (baruch_document.F90:1456)	32800	1.35	0.16
+baruch_document_reserve_nodes_ (baruch_document.F90:1460)	32800	1.35	0.16
+other (0 sites)	0	0	0
+below the threshold	4432	0.182	0.02162

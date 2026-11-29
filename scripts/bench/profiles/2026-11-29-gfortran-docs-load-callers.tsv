@@ -1,0 +1,27 @@
+# mode: profile-gnu (GNU Fortran (GCC) 16.2.0)
+# corpus: docs, 6330965 bytes, sha256 5d648f0c4f0aa7dc
+# stage: load (inside __baruch_document_MOD_load_character)
+# extensions: none
+# runtime: /opt/gcc/bin/16.2.0/lib64/libgfortran.so.5
+# profiler: valgrind-3.22.0
+# driver: stage load bytes 6330965 repeat 1 best  4.02792E+00 total  4.02792E+00 lines 111958
+# tool: callers (callgrind, event Ir): the compiled code's functions, each with the inclusive instructions of the runtime and libc functions it calls (charged); compiled = a source file matching \.[fF](90|95|03|08|18)?$; entries alloc = (malloc|realloc|calloc), copy = ((__)?mem(cpy|move)\S*)
+# total: 839147447 Ir collected, 132.5 per input byte (6330965 bytes); 839147447 owned by 15 compiled functions (100 %), 0 not owned
+function	object	exclusive	charged	own	own %	calls	alloc calls	copy calls	own/byte	calls/byte	own/call
+__stringifor_string_t_MOD_to_valid_utf8	baruch_bench	271705433	101109452	372814885	44.43	1	2	6318373	58.89	1.58e-07	3.728e+08
+__baruch_input_MOD_index_lines	baruch_bench	6045809	216822820	222868629	26.56	1	2	0	35.2	1.58e-07	2.229e+08
+__stringifor_utf8_MOD_utf8_unit_len	baruch_bench	164552990	0	164552990	19.61	12636746	0	0	25.99	1.996	13.02
+__baruch_input_MOD_sanitize	baruch_bench	189	77368081	77368270	9.22	1	5	2	12.22	1.58e-07	7.737e+07
+__baruch_document_MOD_set_source	baruch_bench	114	697387	697501	0.08312	1	1	1	0.1102	1.58e-07	6.975e+05
+__stringifor_string_t_MOD_string_assign_string	baruch_bench	39	696553	696592	0.08301	1	1	1	0.11	1.58e-07	6.966e+05
+__stringifor_utf8_MOD_utf8_first_error	baruch_bench	121907	0	121907	0.01453	1	0	0	0.01926	1.58e-07	1.219e+05
+__stringifor_utf8_MOD_utf8_subpart_len	baruch_bench	21671	0	21671	0.002583	660	0	0	0.003423	0.0001042	32.83
+__baruch_document_MOD_allocate_pools	baruch_bench	362	2965	3327	0.0003965	1	19	0	0.0005255	1.58e-07	3327
+__baruch_document_MOD_clear_node	baruch_bench	81	825	906	0.000108	1	0	0	0.0001431	1.58e-07	906
+__baruch_status_MOD_status_ok	baruch_bench	28	374	402	4.791e-05	2	1	0	6.35e-05	3.159e-07	201
+__stringifor_encodings_MOD_bom_encoding	baruch_bench	30	184	214	2.55e-05	1	1	0	3.38e-05	1.58e-07	214
+__baruch_document_MOD_destroy_tree	baruch_bench	71	0	71	8.461e-06	1	0	0	1.121e-05	1.58e-07	71
+__baruch_document_MOD_initialize	baruch_bench	51	0	51	6.078e-06	1	0	0	8.056e-06	1.58e-07	51
+__baruch_document_MOD_load_character	baruch_bench	31	0	31	3.694e-06	1	0	0	4.897e-06	1.58e-07	31
+other (0 functions)	-	0	0	0	0	0	0	0	0	0	-
+not owned	-	-	-	0	0	-	-	-	0	-	-

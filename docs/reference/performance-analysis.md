@@ -48,8 +48,9 @@ untimed setup the stage needs: see [One stage alone](/reference/performance#one-
 (Ir) and the calls between functions, in the program and in the shared libraries it calls (libgfortran, the
 nvfortran and ifx runtimes, libc). The counts are exact, so the same run counted twice gives the same totals,
 whatever else the machine is doing; their price is a slower run (60 times, 63 s against 1.0 s, for the whole
-gfortran driver on the generated document). Each stage is one procedure of the library, and callgrind collects only
-while it runs (`--toggle-collect`):
+gfortran driver on the generated document). Each stage is one procedure of the library, which the driver calls once:
+callgrind zeroes its counters when the procedure is entered and writes them when it returns (`--dump-before` and
+`--dump-after` on it), so that the profile holds the stage's instructions and calls alone:
 
 | Stage | Procedure | What it does |
 |---|---|---|
@@ -82,6 +83,7 @@ run.
 | `nsys` | wall time, as CPU samples by function, self and inclusive | NVIDIA Nsight Systems CPU sampling (user mode) of the stage repeated N times (`--repeat`, default 10), exported to SQLite; only the samples with the stage's procedure on their stack count | functions too short to be sampled often (about 1 sample per ms); the kernel |
 | `vtune` | CPU time by function | Intel VTune hotspots, user-mode sampling | nothing here: it does not start under WSL2, where `kernel.yama.ptrace_scope` is 1 (VTune 2026.6 asks for 0) |
 | `phases` | instructions by phase of the stage, and by group of functions | callgrind with `--separate-callers=40`: each function is counted apart for each chain of its callers, and its instructions go to the phase of the innermost phase root on the chain | what callgrind cannot see; a chain deeper than 40 frames with no root on it (counted apart, `truncated`: 0 in every run of this page) |
+| `callers` | instructions by compiled function, each with the runtime and libc functions it calls, and its calls of the allocation and copy entry points | callgrind's call graph: a function with a Fortran source file owns its instructions and the inclusive instructions of its calls of functions without one | the runtime's own split: a `malloc` and a string copy both charged to the function that asked for them |
 
 The allocation site of `dhat` and `massif` is the first frame of a stack that is neither an allocator nor a compiler's
 runtime (`malloc`, libgfortran's `_gfortran_*`, nvfortran's `pgf90*`, ifx's `for_*`): the line of BARUCH that
@@ -125,6 +127,7 @@ once in the inclusive column; a cycle of functions calling each other counts its
 | `massif` | allocation sites at the peak, by bytes | bytes, share of the peak, per input byte; the sites under the threshold in one row |
 | `nsys` | functions, by self samples | self samples and share, inclusive samples and share |
 | `phases` | the phases of the stage (their roots listed in `profile.sh`), a row `rest` (no root on the chain) and a row `truncated`; then the groups and the counted calls | instructions, share of the stage, per input byte; for a counted call, the calls and the calls per input byte |
+| `callers` | the compiled functions, by the instructions they own; a row `other` and a row `not owned` (0: checked within 0.1 %) | exclusive, charged and owned instructions, owned share, calls, the calls of each entry point (`alloc`, `copy`), per input byte, owned per call |
 
 The phases of a stage are given by their root procedures, and a function's instructions go to the innermost root on
 its chain of callers: a root called from inside another phase counts for its own phase (the reference lookup made
@@ -346,8 +349,8 @@ The groups, as shares of the rendering:
 | docs | ifx | 9.0 % | 8.3 % | 39.0 % | 10.9 % | 21.7 % | 1.7 % |
 
 Each event reads its node through the checked accessors: validation and accessors are 24-30 % of
-the rendering with gfortran, 19-23 % with nvfortran, 17-20 % with ifx; `node_ok` runs 1.1 times per input
-byte. Every string is copied before it is escaped: `literal`, `destination`, `title` return a new allocatable
+the rendering with gfortran, 19-23 % with nvfortran, 17-20 % with ifx; `node_ok` runs 0.36 times per input
+byte on the generated document (0.17 on the specification, 0.25 on the docs corpus), on all three compilers. Every string is copied before it is escaped: `literal`, `destination`, `title` return a new allocatable
 string, and `literal` alone is 15 % of the gfortran rendering of the generated document (inclusive); `escape_html`
 and `escape_href` allocate their result too. `istr`, the integer written
 into an ordered list's `start` or a heading's id through an internal `write`, costs about 9000 instructions a call.
@@ -362,30 +365,30 @@ The 10 functions of the rendering with the most exclusive instructions, generate
 | # | Function (gfortran) | Object | Exclusive | Ir/B | Calls/B |
 |--:|---|---|--:|--:|--:|
 | 1 | `__baruch_html_MOD_escape_html` | baruch_bench | 14.60 % | 19.11 | 0.0346 |
-| 2 | `__baruch_document_MOD_node_ok` | baruch_bench | 10.00 % | 13.1 | 1.11 |
-| 3 | `_int_free` | libc.so.6 | 7.09 % | 9.278 | 0.8 |
+| 2 | `__baruch_document_MOD_node_ok` | baruch_bench | 10.00 % | 13.1 | 0.364 |
+| 3 | `_int_free` | libc.so.6 | 7.09 % | 9.278 | 0.163 |
 | 4 | `__baruch_walk_MOD_walk_step` | baruch_bench | 5.95 % | 7.796 | 0.0877 |
 | 5 | `__baruch_document_MOD_node_kind` | baruch_bench | 5.63 % | 7.375 | 0.18 |
 | 6 | `_gfortran_string_index` | libgfortran.so.5.0.0 | 5.56 % | 7.279 | 0.0399 |
-| 7 | `malloc` | libc.so.6 | 4.92 % | 6.443 | 0.671 |
+| 7 | `malloc` | libc.so.6 | 4.92 % | 6.443 | 0.148 |
 | 8 | `__baruch_html_MOD_render_core` | baruch_bench | 4.48 % | 5.868 | 0.0871 |
 | 9 | `__baruch_html_MOD_render_tree` | baruch_bench | 3.82 % | 5.003 | 9.99e-08 |
-| 10 | `free` | libc.so.6 | 3.52 % | 4.613 | 0.187 |
+| 10 | `free` | libc.so.6 | 3.52 % | 4.613 | 0.15 |
 
 ::: details nvfortran
 
 | # | Function (nvfortran) | Object | Exclusive | Ir/B | Calls/B |
 |--:|---|---|--:|--:|--:|
-| 1 | `pgf90_str_copy_klen` | libnvf.so | 15.64 % | 39.96 | 0.26 |
+| 1 | `pgf90_str_copy_klen` | libnvf.so | 15.64 % | 39.96 | 0.183 |
 | 2 | `baruch_html_escape_html_` | baruch_bench | 13.43 % | 34.31 | 0.0346 |
-| 3 | `pgf90_alloc04a_i8` | libnvf.so | 8.05 % | 20.57 | 0.804 |
-| 4 | `baruch_document_node_ok_` | baruch_bench | 6.83 % | 17.46 | 1.11 |
-| 5 | `_int_free` | libc.so.6 | 3.77 % | 9.625 | 0.851 |
-| 6 | `__builtin_va_gparg1` | libnvc.so | 3.73 % | 9.524 | 1.03 |
-| 7 | `pgf90_dealloc03a_i8` | libnvf.so | 3.61 % | 9.234 | 0.243 |
+| 3 | `pgf90_alloc04a_i8` | libnvf.so | 8.05 % | 20.57 | 0.168 |
+| 4 | `baruch_document_node_ok_` | baruch_bench | 6.83 % | 17.46 | 0.364 |
+| 5 | `_int_free` | libc.so.6 | 3.77 % | 9.625 | 0.178 |
+| 6 | `__builtin_va_gparg1` | libnvc.so | 3.73 % | 9.524 | 0.403 |
+| 7 | `pgf90_dealloc03a_i8` | libnvf.so | 3.61 % | 9.234 | 0.168 |
 | 8 | `baruch_document_node_kind_` | baruch_bench | 3.38 % | 8.634 | 0.18 |
 | 9 | `baruch_walk_walk_step_` | baruch_bench | 3.26 % | 8.339 | 0.0877 |
-| 10 | `malloc` | libc.so.6 | 3.14 % | 8.025 | 0.843 |
+| 10 | `malloc` | libc.so.6 | 3.14 % | 8.025 | 0.178 |
 
 :::
 
@@ -395,14 +398,14 @@ The 10 functions of the rendering with the most exclusive instructions, generate
 |--:|---|---|--:|--:|--:|
 | 1 | `for_cpstr_le` | baruch_bench | 10.97 % | 31.27 | 0.601 |
 | 2 | `for_cpstr_ge` | baruch_bench | 10.90 % | 31.08 | 0.601 |
-| 3 | `for_index` | baruch_bench | 9.06 % | 25.84 | 0.222 |
+| 3 | `for_index` | baruch_bench | 9.06 % | 25.84 | 0.2 |
 | 4 | `baruch_html_MP_escape_html_` | baruch_bench | 8.80 % | 25.09 | 0.0346 |
 | 5 | `baruch_html_MP_escape_href_` | baruch_bench | 4.72 % | 13.47 | 0.00412 |
-| 6 | `baruch_document_MP_node_ok_` | baruch_bench | 4.59 % | 13.1 | 1.12 |
+| 6 | `baruch_document_MP_node_ok_` | baruch_bench | 4.59 % | 13.1 | 0.364 |
 | 7 | `baruch_html_MP_render_core_` | baruch_bench | 4.30 % | 12.25 | 0.0871 |
-| 8 | `for_allocate_handle` | baruch_bench | 4.06 % | 11.58 | 0.801 |
+| 8 | `for_allocate_handle` | baruch_bench | 4.06 % | 11.58 | 0.168 |
 | 9 | `baruch_walk_MP_walk_step_` | baruch_bench | 3.78 % | 10.78 | 0.0877 |
-| 10 | `_int_free` | libc.so.6 | 3.20 % | 9.116 | 0.802 |
+| 10 | `_int_free` | libc.so.6 | 3.20 % | 9.116 | 0.169 |
 
 :::
 
@@ -467,7 +470,7 @@ The groups say why every phase is expensive. The allocator is 23-32 % of the wri
 parse or the rendering: the escaped text is appended about one call per text byte (`put_raw` and `put`, 0.68 and 0.71
 calls per input byte on the generated document), and the inline content of each block has its own buffer, grown from
 empty (2401 allocations per MB written on the generated document). The tree is read through the checked accessors
-three times as often as by the parse: `node_ok` runs 2.9-3.0 times per input byte, and validation and accessors are
+twice as often as by the parse: `node_ok` runs 2.1-2.2 times per input byte (0.97 in the parse), and validation and accessors are
 19-28 % of the gfortran writer. libgfortran's `index` (1.4 calls per input byte: a character looked up in a set) is
 8 % of it.
 
@@ -475,31 +478,31 @@ The 10 functions of the tree writer with the most exclusive instructions, genera
 
 | # | Function (gfortran) | Object | Exclusive | Ir/B | Calls/B |
 |--:|---|---|--:|--:|--:|
-| 1 | `__baruch_document_MOD_node_ok` | baruch_bench | 10.55 % | 76.38 | 2.88 |
-| 2 | `_int_free` | libc.so.6 | 8.55 % | 61.89 | 1.73 |
+| 1 | `__baruch_document_MOD_node_ok` | baruch_bench | 10.55 % | 76.38 | 2.12 |
+| 2 | `_int_free` | libc.so.6 | 8.55 % | 61.89 | 1.09 |
 | 3 | `_gfortran_string_index` | libgfortran.so.5.0.0 | 7.62 % | 55.18 | 1.42 |
-| 4 | `malloc` | libc.so.6 | 6.22 % | 45.06 | 1.61 |
+| 4 | `malloc` | libc.so.6 | 6.22 % | 45.06 | 1.05 |
 | 5 | `__baruch_writer_MOD_escape_text` | baruch_bench | 5.19 % | 37.59 | 0.0286 |
-| 6 | `__baruch_document_MOD_node_kind` | baruch_bench | 4.61 % | 33.38 | 0.843 |
-| 7 | `free` | libc.so.6 | 4.49 % | 32.54 | 1.11 |
+| 6 | `__baruch_document_MOD_node_kind` | baruch_bench | 4.61 % | 33.38 | 0.814 |
+| 7 | `free` | libc.so.6 | 4.49 % | 32.54 | 1.05 |
 | 8 | `__baruch_writer_MOD_put` | baruch_bench | 4.11 % | 29.79 | 0.707 |
 | 9 | `__baruch_writer_MOD_put_raw` | baruch_bench | 4.07 % | 29.49 | 0.684 |
-| 10 | `__memcpy_avx_unaligned_erms` | libc.so.6 | 3.42 % | 24.75 | 1.75 |
+| 10 | `__memcpy_avx_unaligned_erms` | libc.so.6 | 3.42 % | 24.75 | 1.62 |
 
 ::: details nvfortran
 
 | # | Function (nvfortran) | Object | Exclusive | Ir/B | Calls/B |
 |--:|---|---|--:|--:|--:|
-| 1 | `pgf90_str_copy_klen` | libnvf.so | 15.57 % | 249.6 | 1.62 |
-| 2 | `pgf90_alloc04a_i8` | libnvf.so | 10.62 % | 170.2 | 2.03 |
-| 3 | `baruch_document_node_ok_` | baruch_bench | 6.42 % | 102.9 | 2.9 |
-| 4 | `_int_free` | libc.so.6 | 4.90 % | 78.49 | 2.11 |
-| 5 | `__builtin_va_gparg1` | libnvc.so | 4.71 % | 75.53 | 3.8 |
-| 6 | `pgf90_dealloc03a_i8` | libnvf.so | 4.67 % | 74.83 | 1.46 |
+| 1 | `pgf90_str_copy_klen` | libnvf.so | 15.57 % | 249.6 | 1.51 |
+| 2 | `pgf90_alloc04a_i8` | libnvf.so | 10.62 % | 170.2 | 1.39 |
+| 3 | `baruch_document_node_ok_` | baruch_bench | 6.42 % | 102.9 | 2.14 |
+| 4 | `_int_free` | libc.so.6 | 4.90 % | 78.49 | 1.44 |
+| 5 | `__builtin_va_gparg1` | libnvc.so | 4.71 % | 75.53 | 3.18 |
+| 6 | `pgf90_dealloc03a_i8` | libnvf.so | 4.67 % | 74.83 | 1.36 |
 | 7 | `baruch_writer_escape_text_` | baruch_bench | 4.37 % | 70.07 | 0.0286 |
-| 8 | `malloc` | libc.so.6 | 4.05 % | 64.83 | 2.1 |
+| 8 | `malloc` | libc.so.6 | 4.05 % | 64.83 | 1.44 |
 | 9 | `pgf90_str_index_klen` | libnvf.so | 3.42 % | 54.88 | 1.41 |
-| 10 | `baruch_status_status_ok_` | baruch_bench | 3.02 % | 48.43 | 3.37 |
+| 10 | `baruch_status_status_ok_` | baruch_bench | 3.02 % | 48.43 | 2.31 |
 
 :::
 
@@ -507,16 +510,16 @@ The 10 functions of the tree writer with the most exclusive instructions, genera
 
 | # | Function (ifx) | Object | Exclusive | Ir/B | Calls/B |
 |--:|---|---|--:|--:|--:|
-| 1 | `for_allocate_handle` | baruch_bench | 7.18 % | 82.51 | 1.83 |
-| 2 | `baruch_document_MP_node_ok_` | baruch_bench | 7.02 % | 80.68 | 3.02 |
-| 3 | `_int_free` | libc.so.6 | 5.70 % | 65.57 | 1.83 |
-| 4 | `malloc` | libc.so.6 | 4.69 % | 53.92 | 1.83 |
+| 1 | `for_allocate_handle` | baruch_bench | 7.18 % | 82.51 | 1.2 |
+| 2 | `baruch_document_MP_node_ok_` | baruch_bench | 7.02 % | 80.68 | 2.24 |
+| 3 | `_int_free` | libc.so.6 | 5.70 % | 65.57 | 1.2 |
+| 4 | `malloc` | libc.so.6 | 4.69 % | 53.92 | 1.2 |
 | 5 | `baruch_writer_MP_put_raw_` | baruch_bench | 4.05 % | 46.58 | 0.684 |
 | 6 | `baruch_writer_MP_escape_text_` | baruch_bench | 4.05 % | 46.55 | 0.0286 |
-| 7 | `for_deallocate_handle` | baruch_bench | 3.95 % | 45.44 | 1.38 |
-| 8 | `baruch_status_MP_status_ok_` | baruch_bench | 3.86 % | 44.39 | 3.41 |
+| 7 | `for_deallocate_handle` | baruch_bench | 3.95 % | 45.44 | 1.2 |
+| 8 | `baruch_status_MP_status_ok_` | baruch_bench | 3.86 % | 44.39 | 2.34 |
 | 9 | `baruch_writer_MP_put_` | baruch_bench | 3.33 % | 38.31 | 0.707 |
-| 10 | `free` | libc.so.6 | 3.23 % | 37.14 | 1.83 |
+| 10 | `free` | libc.so.6 | 3.23 % | 37.14 | 1.2 |
 
 :::
 
@@ -634,7 +637,7 @@ The 15 overheads added one by one against the 15 together:
 
 | Compiler | sum of the 15 alone, parse | all 15 together, parse | difference | sum alone, render | together, render | difference |
 |---|--:|--:|--:|--:|--:|--:|
-| gfortran | 652.8 Ir/B | 518.4 Ir/B | -134.3 Ir/B | 1538.6 Ir/B | 1615.2 Ir/B | +76.6 Ir/B |
+| gfortran | 652.7 Ir/B | 518.4 Ir/B | -134.3 Ir/B | 1538.6 Ir/B | 1615.2 Ir/B | +76.6 Ir/B |
 | nvfortran | 1022.1 Ir/B | 891.6 Ir/B | -130.5 Ir/B | 2946.8 Ir/B | 3036.9 Ir/B | +90.1 Ir/B |
 | ifx | 776.1 Ir/B | 706.1 Ir/B | -70.1 Ir/B | 2233.4 Ir/B | 2340.4 Ir/B | +106.9 Ir/B |
 
@@ -668,3 +671,314 @@ nvfortran), 990-1270 per trigger byte (the text run is cut there and resumed aft
 rendered event with gfortran, 425 with ifx and 570 with nvfortran: a polymorphic call with its arguments, and the
 hook's assignment of its empty result. With no extension
 the loops run zero times; one extension that claims nothing adds 2-5 % to the parse and 9.5-19 % to the rendering.
+
+## Memory
+
+What a document costs in memory, and how much of the time goes to the allocator and to copies. Four instruments,
+each on one repetition of each stage: `dhat` counts the heap blocks and bytes the stage allocates (the stage run once
+and twice, the difference kept: its setup cancelled out), by allocation site; `massif` measures the heap at the
+peak of a run of the stage, the setup's data included (the tree being rendered is on the heap); the `phases` groups
+give the instructions of the allocator (`malloc`, `free` and the compilers' wrappers) and of the copies (`memcpy`,
+`memmove`, `memset` and the compilers' versions); `callers` charges each compiled function with the runtime and libc
+functions it calls, and counts its calls of the allocation and copy entry points (`malloc` for gfortran,
+`pgf90_alloc*` for nvfortran, `for_alloc*` for ifx; `memcpy`, `pgf90_str_copy*`, `for_cpystr`).
+
+<figure class="baruch-figure wide">
+  <img class="baruch-day" :src="withBase('/infographics/perf-memory.svg')" alt="Heap blocks allocated per input byte by each stage, load, parse, render and write, for each corpus and gfortran, nvfortran and ifx, with the peak heap of the run per input byte">
+  <img class="baruch-night" :src="withBase('/infographics/perf-memory-dark.svg')" alt="Heap blocks allocated per input byte by each stage, load, parse, render and write, for each corpus and gfortran, nvfortran and ifx, with the peak heap of the run per input byte">
+</figure>
+
+Per input byte (per byte written for the streaming writer, whose input is its report): heap blocks and bytes
+allocated by one repetition of the stage, the mean block, the blocks at short-lived sites (mean lifetime under 500
+instructions), the allocator and the copies as shares of the stage's instructions, the peak heap of the run, and
+the share of the bytes allocated that the summary's listed sites (the 40 largest by bytes and the 40 largest by
+blocks) hold:
+
+| Corpus | Compiler | Stage | blocks/B | bytes/B | mean block | short-lived | allocator | copies | allocator + copies | peak heap, B/B | sites named |
+|---|---|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| generated | gfortran | load | 2.897e-06 | 3.18 | 1099241 B | 3 % | 0.0 % | 1.1 % | 1.1 % | 3.19 | 100.0 % |
+| generated | gfortran | parse | 0.5801 | 42.6 | 73 B | 77 % | 15.8 % | 3.4 % | 19.3 % | 14.73 | 100.0 % |
+| generated | gfortran | render | 0.1904 | 8.67 | 46 B | 43 % | 20.7 % | 4.1 % | 24.8 % | 14.13 | 100.0 % |
+| generated | gfortran | write | 1.367 | 32.6 | 24 B | 66 % | 26.3 % | 4.3 % | 30.6 % | 14.81 | 97.6 % |
+| generated | nvfortran | load | 2.897e-06 | 3.19 | 1100091 B | 3 % | 0.0 % | 2.5 % | 2.5 % | 3.19 | 100.0 % |
+| generated | nvfortran | parse | 0.5848 | 60.5 | 104 B | 56 % | 27.6 % | 1.5 % | 29.2 % | 14.74 | 99.6 % |
+| generated | nvfortran | render | 0.1783 | 11.4 | 64 B | 2 % | 24.5 % | 0.0 % | 24.5 % | 14.74 | 100.0 % |
+| generated | nvfortran | write | 1.44 | 68.3 | 47 B | 22 % | 32.3 % | 0.2 % | 32.5 % | 14.74 | 93.0 % |
+| generated | ifx | load | 2.897e-06 | 3.18 | 1099281 B | 3 % | 0.0 % | 1.2 % | 1.2 % | 3.19 | 100.0 % |
+| generated | ifx | parse | 0.5458 | 63.6 | 117 B | 68 % | 24.6 % | 2.2 % | 26.8 % | 14.72 | 99.8 % |
+| generated | ifx | render | 0.1688 | 13 | 77 B | 3 % | 17.4 % | 1.0 % | 18.3 % | 14.72 | 100.0 % |
+| generated | ifx | write | 1.198 | 72.7 | 61 B | 28 % | 30.8 % | 1.2 % | 32.0 % | 14.72 | 93.1 % |
+| report | gfortran | stream | 1.355 | 46.1 | 34 B | 45 % | 36.2 % | 8.6 % | 44.8 % | 1.60 | 99.6 % |
+| report | nvfortran | stream | 1.153 | 60.2 | 52 B | 10 % | 33.6 % | 8.1 % | 41.8 % | 3.26 | 97.2 % |
+| report | ifx | stream | 0.9287 | 58.2 | 63 B | 20 % | 29.3 % | 3.5 % | 32.8 % | 2.16 | 97.4 % |
+
+::: details The specification and the docs corpus
+
+| Corpus | Compiler | Stage | blocks/B | bytes/B | mean block | short-lived | allocator | copies | allocator + copies | peak heap, B/B | sites named |
+|---|---|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| spec | gfortran | load | 0.0001414 | 3.41 | 24118 B | 3 % | 0.0 % | 9.1 % | 9.2 % | 3.52 | 100.0 % |
+| spec | gfortran | parse | 0.3265 | 27.1 | 83 B | 74 % | 14.4 % | 6.7 % | 21.1 % | 11.81 | 100.0 % |
+| spec | gfortran | render | 0.1236 | 9 | 73 B | 40 % | 23.5 % | 7.0 % | 30.4 % | 11.81 | 100.0 % |
+| spec | gfortran | write | 0.829 | 23.7 | 29 B | 68 % | 28.2 % | 5.2 % | 33.4 % | 11.81 | 98.8 % |
+| spec | nvfortran | load | 0.0001414 | 3.42 | 24150 B | 3 % | 0.1 % | 2.3 % | 2.4 % | 3.55 | 100.0 % |
+| spec | nvfortran | parse | 0.3265 | 37 | 113 B | 53 % | 25.7 % | 1.1 % | 26.7 % | 11.86 | 99.9 % |
+| spec | nvfortran | render | 0.111 | 9.67 | 87 B | 1 % | 25.1 % | 0.4 % | 25.5 % | 11.86 | 100.0 % |
+| spec | nvfortran | write | 0.7841 | 43.3 | 55 B | 16 % | 29.8 % | 0.6 % | 30.5 % | 11.86 | 95.3 % |
+| spec | ifx | load | 0.0001414 | 3.42 | 24158 B | 3 % | 0.1 % | 9.2 % | 9.2 % | 3.44 | 100.0 % |
+| spec | ifx | parse | 0.2879 | 38.1 | 132 B | 60 % | 21.3 % | 4.2 % | 25.5 % | 11.74 | 100.0 % |
+| spec | ifx | render | 0.1011 | 10 | 99 B | 1 % | 24.9 % | 2.9 % | 27.8 % | 11.74 | 100.0 % |
+| spec | ifx | write | 0.6546 | 45.6 | 70 B | 28 % | 30.0 % | 1.8 % | 31.8 % | 11.74 | 95.9 % |
+
+| Corpus | Compiler | Stage | blocks/B | bytes/B | mean block | short-lived | allocator | copies | allocator + copies | peak heap, B/B | sites named |
+|---|---|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| docs | gfortran | load | 4.897e-06 | 4.14 | 845996 B | 3 % | 0.0 % | 12.4 % | 12.4 % | 3.15 | 100.0 % |
+| docs | gfortran | parse | 0.4101 | 38.4 | 94 B | 75 % | 15.4 % | 4.1 % | 19.4 % | 13.21 | 100.0 % |
+| docs | gfortran | render | 0.1849 | 17.3 | 94 B | 45 % | 22.6 % | 10.9 % | 33.5 % | 12.51 | 100.0 % |
+| docs | gfortran | write | 0.9082 | 26.6 | 29 B | 64 % | 23.2 % | 4.1 % | 27.2 % | 12.93 | 99.3 % |
+| docs | nvfortran | load | 4.897e-06 | 4.15 | 846539 B | 3 % | 0.0 % | 0.0 % | 0.0 % | 3.15 | 100.0 % |
+| docs | nvfortran | parse | 0.4105 | 51.1 | 124 B | 54 % | 27.1 % | 1.6 % | 28.6 % | 13.28 | 100.0 % |
+| docs | nvfortran | render | 0.1619 | 13.2 | 82 B | 1 % | 26.5 % | 0.1 % | 26.5 % | 13.28 | 100.0 % |
+| docs | nvfortran | write | 0.9207 | 51.7 | 56 B | 18 % | 28.4 % | 0.3 % | 28.7 % | 13.28 | 95.4 % |
+| docs | ifx | load | 4.897e-06 | 4.14 | 846036 B | 3 % | 0.0 % | 0.2 % | 0.2 % | 3.14 | 100.0 % |
+| docs | ifx | parse | 0.3885 | 53.1 | 137 B | 57 % | 24.6 % | 2.8 % | 27.4 % | 13.21 | 100.0 % |
+| docs | ifx | render | 0.1507 | 14.2 | 94 B | 1 % | 21.7 % | 1.7 % | 23.4 % | 13.21 | 100.0 % |
+| docs | ifx | write | 0.8076 | 55.7 | 69 B | 32 % | 27.5 % | 1.1 % | 28.7 % | 13.21 | 95.2 % |
+
+:::
+
+The load allocates almost nothing (29 blocks for the generated document: the sanitised copy of the input and the
+line index, 3.2 bytes per input byte). On the generated document the parse allocates 0.55-0.58 blocks per input byte
+on every compiler (0.29-0.41 on the other corpora), 43 bytes per input byte with gfortran and 61-64 with nvfortran and
+ifx, whose blocks are larger; the rendering 0.17-0.19 blocks, the tree writer 1.2-1.4 (0.65-0.92 on the other
+corpora), and the streaming writer 0.9-1.4 per byte written. The allocator and the copies
+together are 19-29 % of the parse, 18-34 % of the rendering, 27-33 % of the tree writer and 33-45 % of the streaming
+writer. Most blocks are tiny and short-lived: the mean block of the tree writer is 24 bytes with gfortran, and three quarters
+of the gfortran parse's blocks (74-77 %) live under 500 instructions.
+
+One site makes 77 % of the parse's blocks: `status_ok` (`baruch_status.F90:40`), which sets the caller's optional
+`errmsg` to `''` on success. An allocatable deferred-length `errmsg` assigned `''` is allocated anew, one block of 1
+byte with gfortran, 32 with nvfortran, 41 with ifx, and the parser asks for `errmsg` in its internal calls: 4.46
+million blocks for the 10 MB document, 0.446 per input byte on all three compilers (14 and 18 bytes per input byte
+with nvfortran and ifx). With the runtime it calls, `status_ok` owns 6.7 % of the gfortran parse, 19.3 % of the
+nvfortran parse and 16.7 % of the ifx parse. The rendering and the writers allocate at other sites: the accessors that
+return a string (`literal`, `get_string`, `source_slice`, `destination`, `title`) allocate their result, most of them
+twice (the `value = ''` that starts each, then the value: `literal` makes two blocks per call on every compiler,
+gfortran charging both to its first line); the tree writer's
+`offer` starts its result `''` once per node (0.10 blocks per input byte). The 10 sites of the parse and of the tree
+writer allocating the most blocks, generated document:
+
+The parse:
+
+| # | Site | Blocks | Blocks/B | Bytes | Bytes/B | Mean size |
+|--:|---|--:|--:|--:|--:|--:|
+| 1 | `__baruch_status_MOD_status_ok (baruch_status.F90:40)` | 4461424 | 0.446 | 4461424 | 0.446 | 1 |
+| 2 | `__baruch_blocks_MOD_lines_text (baruch_blocks.F90:1135)` | 221425 | 0.0221 | 221425 | 0.0221 | 1 |
+| 3 | `__baruch_document_MOD_literal (baruch_document.F90:970)` | 125034 | 0.0125 | 8527789 | 0.852 | 68.2 |
+| 4 | `__baruch_document_MOD_get_string (baruch_document.F90:1514)` | 97530 | 0.00974 | 8933720 | 0.892 | 91.6 |
+| 5 | `__baruch_blocks_MOD_paragraph_text (baruch_blocks.F90:1101)` | 80100 | 0.008 | 16391988 | 1.64 | 204.6 |
+| 6 | `__baruch_inlines_MOD_process_emphasis (baruch_inlines.F90:1018)` | 77391 | 0.00773 | 77391 | 0.00773 | 1 |
+| 7 | `__baruch_inlines_scan_MOD_unescape (baruch_inlines_scan.F90:370)` | 72108 | 0.0072 | 1175148 | 0.117 | 16.3 |
+| 8 | `__baruch_inlines_scan_MOD_unescape_string (baruch_inlines_scan.F90:210)` | 66300 | 0.00662 | 1027453 | 0.103 | 15.5 |
+| 9 | `__baruch_blocks_MOD_lines_text (baruch_blocks.F90:1131)` | 47236 | 0.00472 | 10145471 | 1.01 | 214.8 |
+| 10 | `__baruch_inlines_MOD_parse_block (baruch_inlines.F90:323)` | 41784 | 0.00417 | 8196307 | 0.819 | 196.2 |
+
+The tree writer:
+
+| # | Site | Blocks | Blocks/B | Bytes | Bytes/B | Mean size |
+|--:|---|--:|--:|--:|--:|--:|
+| 1 | `__baruch_document_MOD_literal (baruch_document.F90:970)` | 1964512 | 0.196 | 19716864 | 1.97 | 10.04 |
+| 2 | `__baruch_document_MOD_source_slice (baruch_document.F90:1330)` | 1898710 | 0.19 | 2977095 | 0.297 | 1.568 |
+| 3 | `__baruch_document_MOD_get_string (baruch_document.F90:1514)` | 1328365 | 0.133 | 23815166 | 2.38 | 17.93 |
+| 4 | `__baruch_writer_MOD_offer (baruch_writer.F90:3690)` | 1025720 | 0.102 | 1025720 | 0.102 | 1 |
+| 5 | `__baruch_writer_MOD_match_brackets (baruch_writer.F90:3296)` | 573484 | 0.0573 | 51846512 | 5.18 | 90.41 |
+| 6 | `__baruch_writer_MOD_last_char (baruch_writer.F90:3962)` | 469847 | 0.0469 | 469847 | 0.0469 | 1 |
+| 7 | `__baruch_writer_MOD_emit_line (baruch_writer.F90:3627)` | 419812 | 0.0419 | 19683340 | 1.97 | 46.89 |
+| 8 | `__baruch_writer_MOD_title_text.part.0 (baruch_writer.F90:3515)` | 319018 | 0.0319 | 1153330 | 0.115 | 3.615 |
+| 9 | `__baruch_document_MOD_destination (baruch_document.F90:1020)` | 317658 | 0.0317 | 4140881 | 0.414 | 13.04 |
+| 10 | `__baruch_writer_MOD_enter_inline (baruch_writer.F90:2121)` | 286742 | 0.0286 | 6480814 | 0.647 | 22.6 |
+
+::: details nvfortran and ifx
+
+nvfortran, parse:
+
+| # | Site | Blocks | Blocks/B | Bytes | Bytes/B | Mean size |
+|--:|---|--:|--:|--:|--:|--:|
+| 1 | `baruch_status_status_ok_ (baruch_status.F90:40)` | 4461424 | 0.446 | 142765568 | 14.3 | 32 |
+| 2 | `baruch_blocks_lines_text_ (baruch_blocks.F90:1135)` | 221425 | 0.0221 | 7085600 | 0.708 | 32 |
+| 3 | `baruch_document_get_string_ (baruch_document.F90:1514)` | 97530 | 0.00974 | 11575856 | 1.16 | 118.7 |
+| 4 | `baruch_blocks_paragraph_text_ (baruch_blocks.F90:1107)` | 80100 | 0.008 | 18870016 | 1.89 | 235.6 |
+| 5 | `baruch_inlines_process_emphasis_ (baruch_inlines.F90:1007)` | 77391 | 0.00773 | 2476512 | 0.247 | 32 |
+| 6 | `baruch_inlines_scan_unescape_ (baruch_inlines_scan.F90:370)` | 72108 | 0.0072 | 2876016 | 0.287 | 39.88 |
+| 7 | `baruch_inlines_scan_unescape_string_ (baruch_inlines_scan.F90:210)` | 66300 | 0.00662 | 2597232 | 0.26 | 39.17 |
+| 8 | `baruch_document_literal_ (baruch_document.F90:971)` | 62517 | 0.00625 | 10268704 | 1.03 | 164.3 |
+| 9 | `baruch_document_literal_ (baruch_document.F90:970)` | 62517 | 0.00625 | 2000544 | 0.2 | 32 |
+| 10 | `baruch_blocks_lines_text_ (baruch_blocks.F90:1131)` | 47236 | 0.00472 | 11631952 | 1.16 | 246.3 |
+
+nvfortran, write:
+
+| # | Site | Blocks | Blocks/B | Bytes | Bytes/B | Mean size |
+|--:|---|--:|--:|--:|--:|--:|
+| 1 | `baruch_document_source_slice_ (baruch_document.F90:1338)` | 1626808 | 0.163 | 52893904 | 5.28 | 32.51 |
+| 2 | `baruch_document_source_slice_ (baruch_document.F90:1330)` | 1626808 | 0.163 | 52057856 | 5.2 | 32 |
+| 3 | `baruch_document_get_string_ (baruch_document.F90:1514)` | 1331452 | 0.133 | 57952608 | 5.79 | 43.53 |
+| 4 | `baruch_writer_offer_ (baruch_writer.F90:3690)` | 1025720 | 0.102 | 32823040 | 3.28 | 32 |
+| 5 | `baruch_document_literal_ (baruch_document.F90:971)` | 985343 | 0.0984 | 44611232 | 4.46 | 45.27 |
+| 6 | `baruch_document_literal_ (baruch_document.F90:970)` | 985343 | 0.0984 | 31530976 | 3.15 | 32 |
+| 7 | `baruch_writer_inline_content_ (baruch_writer.F90:1321)` | 830203 | 0.0829 | 32076096 | 3.2 | 38.64 |
+| 8 | `baruch_writer_escape_text_ (baruch_writer.F90:2593)` | 573484 | 0.0573 | 68891040 | 6.88 | 120.1 |
+| 9 | `baruch_writer_title_text_ (baruch_writer.F90:3515)` | 319018 | 0.0319 | 10208576 | 1.02 | 32 |
+| 10 | `baruch_writer_last_char_ (baruch_writer.F90:3962)` | 293180 | 0.0293 | 9381760 | 0.937 | 32 |
+
+ifx, parse:
+
+| # | Site | Blocks | Blocks/B | Bytes | Bytes/B | Mean size |
+|--:|---|--:|--:|--:|--:|--:|
+| 1 | `baruch_status_MP_status_ok_ (baruch_status.F90:40)` | 4461424 | 0.446 | 182918384 | 18.3 | 41 |
+| 2 | `baruch_document_MP_get_string_ (baruch_document.F90:1514)` | 97530 | 0.00974 | 12834920 | 1.28 | 131.6 |
+| 3 | `baruch_inlines_scan_MP_unescape_ (baruch_inlines_scan.F90:370)` | 72108 | 0.0072 | 4059468 | 0.406 | 56.3 |
+| 4 | `baruch_inlines_scan_MP_unescape_string_ (baruch_inlines_scan.F90:210)` | 66300 | 0.00662 | 3679453 | 0.368 | 55.5 |
+| 5 | `baruch_document_MP_literal_ (baruch_document.F90:972)` | 62517 | 0.00625 | 10965952 | 1.1 | 175.4 |
+| 6 | `baruch_document_MP_literal_ (baruch_document.F90:970)` | 62517 | 0.00625 | 2563197 | 0.256 | 41 |
+| 7 | `baruch_blocks_MP_lines_text_ (baruch_blocks.F90:1131)` | 47236 | 0.00472 | 12034911 | 1.2 | 254.8 |
+| 8 | `baruch_inlines_MP_parse_block_ (baruch_inlines.F90:323)` | 41784 | 0.00417 | 9867667 | 0.986 | 236.2 |
+| 9 | `baruch_blocks_MP_paragraph_text_ (baruch_blocks.F90:1101)` | 40050 | 0.004 | 9818019 | 0.981 | 245.1 |
+| 10 | `baruch_blocks_MP_paragraph_text_ (baruch_blocks.F90:1107)` | 40050 | 0.004 | 9777969 | 0.977 | 244.1 |
+
+ifx, write:
+
+| # | Site | Blocks | Blocks/B | Bytes | Bytes/B | Mean size |
+|--:|---|--:|--:|--:|--:|--:|
+| 1 | `baruch_document_MP_get_string_ (baruch_document.F90:1514)` | 1331368 | 0.133 | 77093357 | 7.7 | 57.91 |
+| 2 | `baruch_writer_MP_offer_ (baruch_writer.F90:3690)` | 1025720 | 0.102 | 42054520 | 4.2 | 41 |
+| 3 | `baruch_document_MP_literal_ (baruch_document.F90:972)` | 985259 | 0.0984 | 58168439 | 5.81 | 59.04 |
+| 4 | `baruch_document_MP_literal_ (baruch_document.F90:970)` | 985259 | 0.0984 | 40395619 | 4.04 | 41 |
+| 5 | `baruch_document_MP_source_slice_ (baruch_document.F90:1338)` | 949355 | 0.0948 | 40001940 | 4 | 42.14 |
+| 6 | `baruch_document_MP_source_slice_ (baruch_document.F90:1330)` | 949355 | 0.0948 | 38923555 | 3.89 | 41 |
+| 7 | `baruch_writer_MP_match_brackets_ (baruch_writer.F90:3296)` | 573484 | 0.0573 | 74785872 | 7.47 | 130.4 |
+| 8 | `baruch_writer_MP_last_char_ (baruch_writer.F90:3962)` | 293180 | 0.0293 | 12020380 | 1.2 | 41 |
+| 9 | `baruch_writer_MP_enter_inline_ (baruch_writer.F90:2121)` | 286742 | 0.0286 | 17950494 | 1.79 | 62.6 |
+| 10 | `baruch_writer_MP_inline_pass_ (baruch_writer.F90:1509)` | 251562 | 0.0251 | 36895760 | 3.69 | 146.7 |
+
+:::
+
+Who pays for the allocator and the copies: the compiled functions calling the allocation and copy entry points most
+often, with the instructions of the runtime and libc functions they call (charged) and their whole cost (own: their
+instructions and the charged ones), generated document, gfortran:
+
+The parse:
+
+| # | Function | alloc calls/B | copy calls/B | charged (runtime and libc) | own, % of the stage |
+|--:|---|--:|--:|--:|--:|
+| 1 | `__baruch_status_MOD_status_ok` | 0.446 | 0 | 3.90 % | 6.72 % |
+| 2 | `__baruch_blocks_MOD_lines_text` | 0.0268 | 0.0221 | 0.69 % | 1.25 % |
+| 3 | `__baruch_document_MOD_literal` | 0.0125 | 0.00625 | 0.62 % | 0.75 % |
+| 4 | `__baruch_inlines_MOD_handle_close_bracket` | 0.0124 | 0.00765 | 0.50 % | 0.73 % |
+| 5 | `__baruch_inlines_scan_MOD_unescape` | 0.0072 | 0.0072 | 0.52 % | 0.59 % |
+| 6 | `__baruch_inlines_MOD_parse_block` | 0.00417 | 0.00419 | 0.62 % | 1.17 % |
+| 7 | `__baruch_document_MOD_grow_ints` | 1.26e-05 | 0 | 0.73 % | 0.84 % |
+| 8 | `__baruch_document_MOD_grow_ints_2d` | 4.2e-06 | 0 | 0.81 % | 4.09 % |
+| 9 | `__baruch_document_MOD_put_string` | 3e-06 | 0.0636 | 0.49 % | 1.48 % |
+| 10 | `__baruch_document_MOD_compact` | 1.6e-06 | 2e-07 | 0.04 % | 10.40 % |
+
+The tree writer:
+
+| # | Function | alloc calls/B | copy calls/B | charged (runtime and libc) | own, % of the stage |
+|--:|---|--:|--:|--:|--:|
+| 1 | `__baruch_document_MOD_literal` | 0.196 | 0.0981 | 4.09 % | 5.50 % |
+| 2 | `__baruch_document_MOD_source_slice` | 0.19 | 0.0948 | 2.62 % | 3.72 % |
+| 3 | `__baruch_document_MOD_get_string` | 0.144 | 0.133 | 1.12 % | 2.17 % |
+| 4 | `__baruch_writer_MOD_offer` | 0.102 | 0 | 0.59 % | 1.30 % |
+| 5 | `__baruch_writer_MOD_emphasis_reads_back` | 0.0958 | 0.0377 | 2.04 % | 2.74 % |
+| 6 | `__baruch_writer_MOD_emit_line` | 0.0672 | 0.0168 | 1.59 % | 1.96 % |
+| 7 | `__baruch_writer_MOD_title_text.part.0` | 0.0625 | 0.0407 | 1.46 % | 1.65 % |
+| 8 | `__baruch_writer_MOD_match_brackets` | 0.0573 | 0 | 0.76 % | 1.64 % |
+| 9 | `__baruch_writer_MOD_last_char` | 0.0469 | 0.0176 | 0.55 % | 0.77 % |
+| 10 | `__baruch_writer_MOD_enter_inline` | 0.0399 | 0.0292 | 2.17 % | 3.61 % |
+
+::: details nvfortran and ifx
+
+nvfortran, parse:
+
+| # | Function | alloc calls/B | copy calls/B | charged (runtime and libc) | own, % of the stage |
+|--:|---|--:|--:|--:|--:|
+| 1 | `baruch_status_status_ok_` | 0.446 | 0 | 13.52 % | 19.32 % |
+| 2 | `baruch_blocks_lines_text_` | 0.0268 | 0.0442 | 2.17 % | 2.58 % |
+| 3 | `baruch_document_literal_` | 0.0125 | 0.00625 | 0.88 % | 1.03 % |
+| 4 | `baruch_inlines_handle_close_bracket_` | 0.0124 | 0.00765 | 1.04 % | 1.22 % |
+| 5 | `baruch_blocks_paragraph_text_` | 0.012 | 0.012 | 1.13 % | 1.22 % |
+| 6 | `baruch_document_get_string_` | 0.00974 | 0.00974 | 0.68 % | 0.80 % |
+| 7 | `baruch_inlines_scan_unescape_` | 0.0072 | 0.0072 | 0.85 % | 0.93 % |
+| 8 | `baruch_inlines_scan_unescape_string_` | 0.00662 | 0.00662 | 0.58 % | 0.65 % |
+| 9 | `baruch_blocks_definitions_parse_definition_` | 0.00546 | 0.00233 | 0.39 % | 0.68 % |
+| 10 | `baruch_inlines_parse_block_` | 0.00417 | 0.00419 | 0.48 % | 0.70 % |
+
+nvfortran, write:
+
+| # | Function | alloc calls/B | copy calls/B | charged (runtime and libc) | own, % of the stage |
+|--:|---|--:|--:|--:|--:|
+| 1 | `baruch_document_source_slice_` | 0.325 | 0.163 | 7.87 % | 9.56 % |
+| 2 | `baruch_document_literal_` | 0.197 | 0.0984 | 6.26 % | 7.38 % |
+| 3 | `baruch_document_get_string_` | 0.145 | 0.133 | 4.28 % | 5.10 % |
+| 4 | `baruch_writer_offer_` | 0.102 | 0 | 1.53 % | 2.14 % |
+| 5 | `baruch_writer_inline_content_` | 0.0913 | 0.0333 | 2.98 % | 3.55 % |
+| 6 | `baruch_writer_escape_text_` | 0.0697 | 0.0125 | 3.51 % | 7.89 % |
+| 7 | `baruch_writer_last_char_` | 0.0469 | 0.0176 | 1.01 % | 1.20 % |
+| 8 | `baruch_writer_title_text_` | 0.0442 | 0.0407 | 1.65 % | 1.80 % |
+| 9 | `baruch_writer_enter_inline_` | 0.037 | 0.031 | 2.59 % | 3.37 % |
+| 10 | `baruch_document_destination_` | 0.0317 | 0.0159 | 1.11 % | 1.29 % |
+
+ifx, parse:
+
+| # | Function | alloc calls/B | copy calls/B | charged (runtime and libc) | own, % of the stage |
+|--:|---|--:|--:|--:|--:|
+| 1 | `baruch_status_MP_status_ok_` | 0.446 | 0 | 11.27 % | 16.71 % |
+| 2 | `baruch_document_MP_literal_` | 0.0125 | 0.00625 | 0.69 % | 0.84 % |
+| 3 | `baruch_inlines_MP_handle_close_bracket_` | 0.0124 | 0.0118 | 0.90 % | 1.15 % |
+| 4 | `baruch_blocks_MP_paragraph_text_` | 0.008 | 0.016 | 0.54 % | 0.66 % |
+| 5 | `baruch_inlines_scan_MP_unescape_` | 0.0072 | 0.0072 | 0.61 % | 0.69 % |
+| 6 | `baruch_blocks_MP_lines_text_` | 0.00472 | 0.0442 | 0.40 % | 0.89 % |
+| 7 | `baruch_inlines_MP_parse_block_` | 0.00417 | 0.00419 | 0.36 % | 0.64 % |
+| 8 | `baruch_document_MP_grow_ints_` | 1.26e-05 | 1.26e-05 | 1.13 % | 1.13 % |
+| 9 | `baruch_document_MP_grow_ints_2d_` | 4.2e-06 | 0 | 0.00 % | 2.65 % |
+| 10 | `baruch_document_MP_put_string_` | 3e-06 | 0.0636 | 0.53 % | 1.27 % |
+
+ifx, write:
+
+| # | Function | alloc calls/B | copy calls/B | charged (runtime and libc) | own, % of the stage |
+|--:|---|--:|--:|--:|--:|
+| 1 | `baruch_document_MP_literal_` | 0.197 | 0.0984 | 5.70 % | 6.96 % |
+| 2 | `baruch_document_MP_source_slice_` | 0.19 | 0.0948 | 4.08 % | 4.98 % |
+| 3 | `baruch_document_MP_get_string_` | 0.145 | 0.133 | 2.36 % | 3.17 % |
+| 4 | `baruch_writer_MP_offer_` | 0.102 | 0 | 1.39 % | 1.91 % |
+| 5 | `baruch_writer_MP_emphasis_reads_back_` | 0.0829 | 0.0377 | 2.87 % | 3.70 % |
+| 6 | `baruch_writer_MP_match_brackets_` | 0.0573 | 0 | 1.69 % | 2.39 % |
+| 7 | `baruch_writer_MP_last_char_` | 0.0469 | 0.0176 | 0.98 % | 1.21 % |
+| 8 | `baruch_document_MP_destination_` | 0.0317 | 0.0159 | 0.92 % | 1.12 % |
+| 9 | `baruch_writer_MP_inline_pass_` | 0.0293 | 0.00419 | 0.64 % | 1.25 % |
+| 10 | `baruch_writer_MP_enter_inline_` | 0.0292 | 0.0292 | 2.51 % | 3.83 % |
+
+:::
+
+The heap at the peak of a parse is 13-15 bytes per input byte on every compiler (140.6 MiB for the 10 MB document): the
+tree's arrays and its string pool (the document's storage, in `baruch_document.F90`, with the compaction's new copy of
+the arrays while it runs), and three copies of the input, each one byte per byte: the driver's buffer, the document's
+sanitised source, and the inline parser's own copy (`baruch_inlines.F90:203`). The block parser makes a fourth copy
+(`baruch_blocks.F90:113`), freed before the peak; the document's `source` accessor copies the whole source when it is
+called (2 bytes per input byte in the parse). The storage per node is 174-264 bytes: the arrays grow by doubling, so
+the figure holds their spare capacity too, and the spec's small tree the most of it:
+
+| Corpus | Compiler | peak heap of the parse | per input byte | nodes | document storage at the peak | per node | input copies at the peak |
+|---|---|--:|--:|--:|--:|--:|--:|
+| spec | gfortran | 2.3 MiB | 11.81 | 6465 | 1.6 MiB | 264 B | 3.00 B/B |
+| spec | nvfortran | 2.3 MiB | 11.86 | 6465 | 1.6 MiB | 264 B | 3.14 B/B |
+| spec | ifx | 2.3 MiB | 11.74 | 6465 | 1.6 MiB | 264 B | 3.02 B/B |
+| generated | gfortran | 140.6 MiB | 14.73 | 662040 | 109.8 MiB | 174 B | 3.00 B/B |
+| generated | nvfortran | 140.7 MiB | 14.74 | 662040 | 109.9 MiB | 174 B | 3.00 B/B |
+| generated | ifx | 140.6 MiB | 14.72 | 662040 | 109.8 MiB | 174 B | 3.00 B/B |
+| docs | gfortran | 79.7 MiB | 13.21 | 313202 | 60.7 MiB | 203 B | 3.00 B/B |
+| docs | nvfortran | 80.2 MiB | 13.28 | 313202 | 61.1 MiB | 205 B | 3.00 B/B |
+| docs | ifx | 79.7 MiB | 13.21 | 313202 | 60.7 MiB | 203 B | 3.00 B/B |
+
+The peaks of the other stages differ little: the rendering's output buffer starts at twice the source and the
+result is a copy of it, the writer's output and its buffers are of the size of the input (12-15 bytes per input
+byte in all, the peaks of every stage in the table above).

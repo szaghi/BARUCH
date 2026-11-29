@@ -1,0 +1,47 @@
+# mode: profile-gnu (GNU Fortran (GCC) 16.2.0)
+# corpus: generated, 10009780 bytes, sha256 903bb3011adc2f5f
+# stage: render (inside __baruch_options_MOD_render_html_character)
+# extensions: none
+# runtime: /opt/gcc/bin/16.2.0/lib64/libgfortran.so.5
+# profiler: valgrind-3.22.0
+# driver: stage render bytes 10009780 repeat 1 best  6.34208E+00 total  6.34208E+00 lines 230294 nodes 662040 texts 292550 text 6628509 output 11509814
+# tool: callers (callgrind, event Ir): the compiled code's functions, each with the inclusive instructions of the runtime and libc functions it calls (charged); compiled = a source file matching \.[fF](90|95|03|08|18)?$; entries alloc = (malloc|realloc|calloc), copy = ((__)?mem(cpy|move)\S*)
+# total: 1310561520 Ir collected, 130.9 per input byte (10009780 bytes); 1310561520 owned by 35 compiled functions (100 %), 0 not owned
+function	object	exclusive	charged	own	own %	calls	alloc calls	copy calls	own/byte	calls/byte	own/call
+__baruch_html_MOD_escape_html	baruch_bench	191334688	15209109	206543797	15.76	346535	346535	0	20.63	0.03462	596
+__baruch_html_MOD_render_core	baruch_bench	58736805	107454934	166191739	12.68	871304	194293	0	16.6	0.08705	190.7
+__baruch_document_MOD_literal	baruch_bench	32892184	101239080	134131264	10.23	316271	632542	316271	13.4	0.0316	424.1
+__baruch_document_MOD_node_ok	baruch_bench	131085936	0	131085936	10	3641276	0	0	13.1	0.3638	36
+__baruch_html_MOD_escape_href	baruch_bench	30367610	74715618	105083228	8.018	41272	41272	0	10.5	0.004123	2546
+__baruch_walk_MOD_walk_step	baruch_bench	78034049	0	78034049	5.954	877337	0	0	7.796	0.08765	88.94
+__baruch_document_MOD_node_kind	baruch_bench	73823739	0	73823739	5.633	1800579	0	0	7.375	0.1799	41
+__baruch_html_MOD_render_tree	baruch_bench	50074590	512720	50587310	3.86	1	0	0	5.054	9.99e-08	5.059e+07
+__baruch_html_MOD_put	baruch_bench	36242934	12245087	48488021	3.7	862927	0	862927	4.844	0.08621	56.19
+__baruch_document_MOD_get_string	baruch_bench	23291485	24467264	47758749	3.644	430806	430806	417811	4.771	0.04304	110.9
+__baruch_html_MOD_istr	baruch_bench	337116	42464758	42801874	3.266	4682	4682	4682	4.276	0.0004677	9142
+go_to.1	baruch_bench	35849624	0	35849624	2.735	861953	0	0	3.581	0.08611	41.59
+__baruch_document_MOD_kind_ok	baruch_bench	30592652	0	30592652	2.334	430806	0	0	3.056	0.04304	71.01
+__baruch_document_MOD_next_sibling	baruch_bench	27143599	0	27143599	2.071	662039	0	0	2.712	0.06614	41
+__baruch_document_MOD_title	baruch_bench	7128592	17892162	25020754	1.909	70704	129568	58864	2.5	0.007063	353.9
+__baruch_document_MOD_destination	baruch_bench	4251016	15423041	19674057	1.501	41272	82544	41272	1.965	0.004123	476.7
+__baruch_status_MOD_status_ok	baruch_bench	18206402	42	18206444	1.389	3641277	1	0	1.819	0.3638	5
+__baruch_document_MOD_parent	baruch_bench	17934589	0	17934589	1.368	437429	0	0	1.792	0.0437	41
+__baruch_document_MOD_is_node	baruch_bench	11405381	0	11405381	0.8703	877337	0	0	1.139	0.08765	13
+__baruch_document_MOD_first_child	baruch_bench	8827136	0	8827136	0.6735	215296	0	0	0.8819	0.02151	41
+__baruch_document_MOD_kind_ok.constprop.0	baruch_bench	6088128	0	6088128	0.4645	95127	0	0	0.6082	0.009503	64
+__baruch_document_MOD_root	baruch_bench	5264028	0	5264028	0.4017	877338	0	0	0.5259	0.08765	6
+__baruch_html_MOD_in_tight_list	baruch_bench	5177384	0	5177384	0.3951	79172	0	0	0.5172	0.007909	65.39
+__baruch_html_MOD_code_block	baruch_bench	492864	3186015	3678879	0.2807	2559	10485	1404	0.3675	0.0002556	1438
+__baruch_document_MOD_list_tight	baruch_bench	3232242	0	3232242	0.2466	56706	0	0	0.3229	0.005665	57
+__baruch_html_MOD_plain_text	baruch_bench	518752	1371352	1890104	0.1442	6032	6032	6032	0.1888	0.0006026	313.3
+__baruch_document_MOD_list_type	baruch_bench	1766202	0	1766202	0.1348	30986	0	0	0.1764	0.003096	57
+__baruch_html_MOD_render_html_document	baruch_bench	110	1269634	1269744	0.09689	1	2	1	0.1269	9.99e-08	1.27e+06
+__baruch_kinds_nodes_MOD_is_core_block_kind	baruch_bench	1147554	0	1147554	0.08756	191259	0	0	0.1146	0.01911	6
+__baruch_document_MOD_info	baruch_bench	253680	544017	797697	0.06087	2559	3963	1404	0.07969	0.0002556	311.7
+__baruch_html_MOD_cr	baruch_bench	641282	0	641282	0.04893	64662	0	0	0.06407	0.00646	9.917
+__baruch_document_MOD_heading_level	baruch_bench	266874	0	266874	0.02036	4682	0	0	0.02666	0.0004677	57
+__baruch_document_MOD_list_start	baruch_bench	156921	0	156921	0.01197	2753	0	0	0.01568	0.000275	57
+__baruch_options_MOD_render_html_character	baruch_bench	112	421	533	4.067e-05	1	3	0	5.325e-05	9.99e-08	533
+__baruch_document_MOD_source_length	baruch_bench	6	0	6	4.578e-07	1	0	0	5.994e-07	9.99e-08	6
+other (0 functions)	-	0	0	0	0	0	0	0	0	0	-
+not owned	-	-	-	0	0	-	-	-	0	-	-

@@ -1,0 +1,27 @@
+# mode: profile-nvf (nvfortran 26.9-0 64-bit target on x86-64 Linux -tp alderlake )
+# corpus: spec, 205025 bytes, sha256 257c41ad946f7a14
+# stage: load (inside baruch_document_load_character_)
+# extensions: none
+# runtime: /opt/nvidia/hpc_sdk/Linux_x86_64/26.9/compilers/lib/libnvf.so
+# profiler: valgrind-3.22.0
+# driver: stage load bytes 205025 repeat 1 best  9.31169E-02 total  9.31169E-02 lines 9756
+# tool: callers (callgrind, event Ir): the compiled code's functions, each with the inclusive instructions of the runtime and libc functions it calls (charged); compiled = a source file matching \.[fF](90|95|03|08|18)?$; entries alloc = (pgf90_alloc([0-9]\S*)?|pgf90_auto_alloc\S*|malloc|realloc), copy = (pgf90_str_copy\S*|__c_mcopy\S*|(__)?mem(cpy|move)\S*)
+# total: 14523222 Ir collected, 70.84 per input byte (205025 bytes); 14523222 owned by 15 compiled functions (100 %), 0 not owned
+function	object	exclusive	charged	own	own %	calls	alloc calls	copy calls	own/byte	calls/byte	own/call
+baruch_input_index_lines_	baruch_bench	702553	8866181	9568734	65.89	1	2	0	46.67	4.877e-06	9.569e+06
+baruch_input_sanitize_	baruch_bench	409	2733868	2734277	18.83	1	5	3	13.34	4.877e-06	2.734e+06
+stringifor_utf8_utf8_first_error_	baruch_bench	607843	1471504	2079347	14.32	1	0	0	10.14	4.877e-06	2.079e+06
+baruch_document_set_source_	baruch_bench	168	33168	33336	0.2295	1	1	1	0.1626	4.877e-06	3.334e+04
+stringifor_string_t_to_valid_utf8_	baruch_bench	91	32739	32830	0.2261	1	1	1	0.1601	4.877e-06	3.283e+04
+stringifor_string_t_string_assign_string_	baruch_bench	50	32242	32292	0.2223	1	0	1	0.1575	4.877e-06	3.229e+04
+stringifor_utf8_utf8_subpart_len_	baruch_bench	17770	0	17770	0.1224	256	0	0	0.08667	0.001249	69.41
+baruch_document_allocate_pools_	baruch_bench	926	12379	13305	0.09161	1	19	0	0.06489	4.877e-06	1.33e+04
+stringifor_utf8_byte_	baruch_bench	6925	0	6925	0.04768	1385	0	0	0.03378	0.006755	5
+baruch_document_clear_node_	baruch_bench	91	2183	2274	0.01566	1	0	0	0.01109	4.877e-06	2274
+baruch_document_initialize_	baruch_bench	58	657	715	0.004923	1	0	0	0.003487	4.877e-06	715
+stringifor_encodings_bom_encoding_	baruch_bench	95	556	651	0.004482	1	1	0	0.003175	4.877e-06	651
+baruch_status_status_ok_	baruch_bench	86	231	317	0.002183	2	1	0	0.001546	9.755e-06	158.5
+baruch_document_load_character_	baruch_bench	71	154	225	0.001549	1	0	0	0.001097	4.877e-06	225
+baruch_document_destroy_tree_	baruch_bench	129	95	224	0.001542	1	0	0	0.001093	4.877e-06	224
+other (0 functions)	-	0	0	0	0	0	0	0	0	0	-
+not owned	-	-	-	0	0	-	-	-	0	-	-

@@ -1,0 +1,27 @@
+# mode: profile-intel (ifx (IFX) 2026.2.0 20261001)
+# corpus: docs, 6330965 bytes, sha256 5d648f0c4f0aa7dc
+# stage: load (inside baruch_document_MP_load_character_)
+# extensions: none
+# runtime: /opt/intel/oneapi/compiler/2026.2/lib/libimf.so
+# profiler: valgrind-3.22.0
+# driver: stage load bytes 6330965 repeat 2 best  8.18006E-01 total  1.69692E+00 lines 111958
+# tool: dhat, one repetition of the stage: this run minus profile-intel-docs-load.dhat-1.out; the top 40 allocation sites by bytes allocated and the top 40 by blocks, by bytes
+# total: 26227130 bytes allocated in 31 blocks, 4.897e-06 blocks and 4.143 bytes per input byte (6330965 bytes); 1 blocks at short-lived sites (mean lifetime under 500 instructions); 76345294 bytes read and 32550905 written in heap blocks
+site	blocks	bytes	mean size	mean lifetime	short-lived blocks	blocks/byte	bytes/byte
+baruch_input_MP_sanitize_ (baruch_input.F90:88)	1	6331027	6.331e+06	2.576e+08	0	1.58e-07	1
+stringifor_string_t_MP_string_assign_string_ (stringifor_string_t.F90:6895)	1	6331027	6.331e+06	4.313e+07	0	1.58e-07	1
+stringifor_string_t_MP_to_valid_utf8_ (stringifor_string_t.F90:5472)	1	6331027	6.331e+06	6.796e+08	0	1.58e-07	1
+baruch_input_MP_sanitize_ (baruch_input.F90:77)	1	6331005	6.331e+06	1.072e+09	0	1.58e-07	1
+baruch_input_MP_index_lines_ (baruch_input.F90:127)	2	895744	4.479e+05	1.244e+09	0	3.159e-07	0.1415
+baruch_document_MP_allocate_pools_ (baruch_document.F90:1413)	10	5008	500.8	1.37e+09	0	1.58e-06	0.000791
+baruch_document_MP_allocate_pools_ (baruch_document.F90:1417)	1	1064	1064	1.37e+09	0	1.58e-07	0.0001681
+baruch_document_MP_allocate_pools_ (baruch_document.F90:1419)	2	592	296	1.37e+09	0	3.159e-07	9.351e-05
+baruch_document_MP_allocate_pools_ (baruch_document.F90:1421)	3	216	72	1.37e+09	0	4.739e-07	3.412e-05
+baruch_document_MP_allocate_pools_ (baruch_document.F90:1423)	3	168	56	1.37e+09	0	4.739e-07	2.654e-05
+baruch_input_MP_sanitize_ (baruch_input.F90:64)	1	45	45	1.115e+09	0	1.58e-07	7.108e-06
+stringifor_string_t_MP_to_valid_utf8_ (stringifor_string_t.F90:5456)	1	43	43	1.069e+09	0	1.58e-07	6.792e-06
+baruch_input_MP_sanitize_ (baruch_input.F90:47)	1	41	41	1.37e+09	0	1.58e-07	6.476e-06
+baruch_input_MP_sanitize_ (baruch_input.F90:48)	1	41	41	2036	0	1.58e-07	6.476e-06
+baruch_status_MP_status_ok_ (baruch_status.F90:40)	1	41	41	677	0	1.58e-07	6.476e-06
+stringifor_encodings_MP_bom_encoding_ (stringifor_encodings.F90:68)	1	41	41	213	1	1.58e-07	6.476e-06
+other (0 sites)	0	0	-	-	0	0	0

@@ -1,0 +1,59 @@
+# mode: profile-gnu (GNU Fortran (GCC) 16.2.0)
+# corpus: spec, 205025 bytes, sha256 257c41ad946f7a14
+# stage: write (inside __baruch_options_MOD_write_markdown_character)
+# extensions: none
+# runtime: /opt/gcc/bin/16.2.0/lib64/libgfortran.so.5
+# profiler: valgrind-3.22.0
+# driver: stage write bytes 205025 repeat 2 best  3.03901E-01 total  7.44623E-01 lines 9756 nodes 6465 texts 2831 text 96851 output 205205
+# tool: dhat, one repetition of the stage: this run minus profile-gnu-spec-write.dhat-1.out; the top 40 allocation sites by bytes allocated and the top 40 by blocks, by bytes
+# total: 4858307 bytes allocated in 169969 blocks, 0.829 blocks and 23.7 bytes per input byte (205025 bytes); 115008 blocks at short-lived sites (mean lifetime under 500 instructions); 5589314 bytes read and 3828225 written in heap blocks
+site	blocks	bytes	mean size	mean lifetime	short-lived blocks	blocks/byte	bytes/byte
+__baruch_writer_MOD_match_brackets (baruch_writer.F90:3296)	5658	774112	136.8	4771	2829	0.0276	3.776
+__baruch_writer_MOD_inline_pass (baruch_writer.F90:1509)	4884	520960	106.7	6.199e+04	0	0.02382	2.541
+__baruch_writer_MOD_write_markdown_document (baruch_writer.F90:179)	1	410050	4.1e+05	8.275e+07	0	4.877e-06	2
+__baruch_writer_MOD_emit_line (baruch_writer.F90:3627)	14716	398256	27.06	440.7	10720	0.07178	1.942
+_gfortrani_xmalloc (memory.c:38)	201	324816	1616	3.296e+06	0	0.0009804	1.584
+__baruch_document_MOD_get_string (baruch_document.F90:1514)	11156	277948	24.91	339.4	10445	0.05441	1.356
+__baruch_writer_MOD_inline_pass (baruch_writer.F90:1508)	928	276480	297.9	5.45e+04	0	0.004526	1.349
+__baruch_document_MOD_literal (baruch_document.F90:970)	16002	262418	16.4	383.8	15994	0.07805	1.28
+__baruch_writer_MOD_fence_line (baruch_writer.F90:1192)	2820	240450	85.27	1432	0	0.01375	1.173
+__baruch_document_MOD_source_slice (baruch_document.F90:1330)	26534	224463	8.459	194.9	26534	0.1294	1.095
+__baruch_writer_MOD_write_markdown_document (baruch_writer.F90:175)	2	205206	1.026e+05	4.137e+07	0	9.755e-06	1.001
+__baruch_writer_MOD_inline_content (baruch_writer.F90:1315)	1628	104137	63.97	3.342e+04	0	0.00794	0.5079
+__baruch_writer_MOD_enter_inline (baruch_writer.F90:2121)	2829	96764	34.2	1.109e+04	0	0.0138	0.472
+__baruch_writer_MOD_write_markdown_document (baruch_writer.F90:182)	3	77580	2.586e+04	8.275e+07	0	1.463e-05	0.3784
+__baruch_writer_MOD_escape_text (baruch_writer.F90:2586)	1494	73787	49.39	1.342e+04	0	0.007287	0.3599
+__baruch_writer_MOD_fence_line (baruch_writer.F90:1188)	2108	73530	34.88	3435	0	0.01028	0.3586
+__baruch_writer_MOD_put (baruch_writer.F90:3948)	114	68096	597.3	676.9	0	0.000556	0.3321
+__baruch_writer_MOD_write_code_block (baruch_writer.F90:1119)	708	48003	67.8	2.383e+04	0	0.003453	0.2341
+__baruch_writer_MOD_write_code_block (baruch_writer.F90:1165)	1410	46942	33.29	3098	705	0.006877	0.229
+__baruch_writer_MOD_info_text (baruch_writer.F90:3491)	9792	39324	4.016	288	9792	0.04776	0.1918
+__baruch_writer_MOD_fence_line (baruch_writer.F90:1195)	705	26617	37.75	271.5	705	0.003439	0.1298
+__baruch_document_MOD_info (baruch_document.F90:995)	5624	22424	3.987	406.4	4220	0.02743	0.1094
+__baruch_writer_MOD_fence_line (baruch_writer.F90:1209)	705	21091	29.92	322.7	705	0.003439	0.1029
+__baruch_writer_MOD_write_code_block (baruch_writer.F90:1170)	705	21023	29.82	3191	0	0.003439	0.1025
+__baruch_writer_MOD_fence_line (baruch_writer.F90:1212)	688	20972	30.48	196.7	688	0.003356	0.1023
+__baruch_writer_MOD_info_text (baruch_writer.F90:3486)	5601	20367	3.636	477.8	5601	0.02732	0.09934
+__baruch_writer_MOD_escape_text (baruch_writer.F90:2588)	798	17454	21.87	3162	399	0.003892	0.08513
+__baruch_writer_MOD_escape_string (baruch_writer.F90:3534)	820	12222	14.9	416	705	0.004	0.05961
+__baruch_writer_MOD_fence_line (baruch_writer.F90:1197)	1403	10488	7.475	1306	0	0.006843	0.05115
+__baruch_writer_MOD_source_blank (baruch_writer.F90:677)	4247	10397	2.448	179	4247	0.02071	0.05071
+__baruch_writer_MOD_offer (baruch_writer.F90:3690)	10095	10095	1	1.129e+04	1674	0.04924	0.04924
+__baruch_writer_MOD_emit_line (baruch_writer.F90:3593)	7599	7599	1	571.2	2094	0.03706	0.03706
+__baruch_writer_MOD_write_code_span (baruch_writer.F90:2442)	2052	7112	3.466	434.6	1026	0.01001	0.03469
+_gfortrani_xcalloc (memory.c:78)	67	6432	96	1.235e+07	0	0.0003268	0.03137
+__baruch_writer_MOD_escape_string (baruch_writer.F90:3551)	820	6114	7.456	293.8	820	0.004	0.02982
+__baruch_inlines_scan_MOD_unescape (baruch_inlines_scan.F90:370)	707	4989	7.057	281.7	707	0.003448	0.02433
+__baruch_writer_MOD_emphasis_reads_back (baruch_writer.F90:1583)	288	4944	17.17	4097	0	0.001405	0.02411
+__baruch_inlines_scan_MOD_unescape_string (baruch_inlines_scan.F90:210)	705	4902	6.953	264.6	705	0.003439	0.02391
+__baruch_writer_MOD_info_text (baruch_writer.F90:3483)	705	4902	6.953	3908	0	0.003439	0.02391
+__baruch_writer_MOD_write_code_block (baruch_writer.F90:1134)	705	4902	6.953	2.243e+04	0	0.003439	0.02391
+__baruch_writer_MOD_last_char (baruch_writer.F90:3962)	3722	3722	1	390.2	3722	0.01815	0.01815
+__baruch_writer_MOD_emit_line (baruch_writer.F90:3625)	2398	2398	1	249.2	2398	0.0117	0.0117
+__baruch_writer_MOD_emit_line (baruch_writer.F90:3595)	1343	2379	1.771	972.9	0	0.00655	0.0116
+__baruch_writer_MOD_what_follows (baruch_writer.F90:2462)	1164	1164	1	1.494e+04	0	0.005677	0.005677
+__baruch_document_MOD_get_string (baruch_document.F90:1512)	1120	1120	1	51	1120	0.005463	0.005463
+__baruch_writer_MOD_emit_line (baruch_writer.F90:3605)	814	1107	1.36	915.9	0	0.00397	0.005399
+__baruch_writer_MOD_what_follows (baruch_writer.F90:2494)	811	811	1	9502	0	0.003956	0.003956
+__baruch_writer_MOD_enter_block (baruch_writer.F90:356)	769	769	1	158.3	769	0.003751	0.003751
+other (77 sites)	9801	56469	-	-	5684	0.0478	0.2754

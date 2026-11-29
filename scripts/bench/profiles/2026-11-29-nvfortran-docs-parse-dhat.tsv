@@ -1,0 +1,71 @@
+# mode: profile-nvf (nvfortran 26.9-0 64-bit target on x86-64 Linux -tp alderlake )
+# corpus: docs, 6330965 bytes, sha256 5d648f0c4f0aa7dc
+# stage: parse (inside baruch_options_parse_)
+# extensions: none
+# runtime: /opt/nvidia/hpc_sdk/Linux_x86_64/26.9/compilers/lib/libnvf.so
+# profiler: valgrind-3.22.0
+# driver: stage parse bytes 6330965 repeat 2 best  1.17961E+01 total  2.68404E+01 lines 111958 nodes 313202 texts 150427 text 4346165 output 0
+# tool: dhat, one repetition of the stage: this run minus profile-nvf-docs-parse.dhat-1.out; the top 40 allocation sites by bytes allocated and the top 40 by blocks, by bytes
+# total: 323370272 bytes allocated in 2598959 blocks, 0.4105 blocks and 51.08 bytes per input byte (6330965 bytes); 1393768 blocks at short-lived sites (mean lifetime under 500 instructions); 392298360 bytes read and 349839822 written in heap blocks
+site	blocks	bytes	mean size	mean lifetime	short-lived blocks	blocks/byte	bytes/byte
+baruch_status_status_ok_ (baruch_status.F90:40)	1930743	61783776	32	2632	1306466	0.305	9.759
+baruch_document_put_string_ (baruch_document.F90:1489)	14	29202512	2.086e+06	2.301e+08	0	2.211e-06	4.613
+baruch_document_put_string_ (baruch_document.F90:1484)	14	29199344	2.086e+06	4.93e+05	0	2.211e-06	4.612
+baruch_document_reserve_nodes_ (baruch_document.F90:1458)	13	25249760	1.942e+06	2.549e+08	0	2.053e-06	3.988
+baruch_document_source_ (baruch_document.F90:1305)	2	12682640	6.341e+06	1.979e+06	0	3.159e-07	2.003
+baruch_document_reserve_nodes_ (baruch_document.F90:1459)	13	12663632	9.741e+05	2.544e+08	0	2.053e-06	2
+baruch_blocks_paragraph_text_ (baruch_blocks.F90:1107)	46058	12450400	270.3	3034	0	0.007275	1.967
+baruch_document_compact_ (baruch_document.F90:699)	2	12173360	6.087e+06	2.638e+07	0	3.159e-07	1.923
+baruch_document_compact_ (baruch_document.F90:654)	2	12171248	6.086e+06	1.031e+08	0	3.159e-07	1.922
+baruch_document_get_string_ (baruch_document.F90:1514)	99457	9252704	93.03	1124	0	0.01571	1.461
+baruch_document_literal_ (baruch_document.F90:971)	99447	9252304	93.04	909	0	0.01571	1.461
+baruch_document_reserve_nodes_ (baruch_document.F90:1457)	13	8465616	6.512e+05	2.542e+08	0	2.053e-06	1.337
+baruch_blocks_lines_text_ (baruch_blocks.F90:1131)	26182	6936016	264.9	3120	0	0.004136	1.096
+baruch_inlines_parse_block_ (baruch_inlines.F90:323)	28382	6428016	226.5	8.813e+04	0	0.004483	1.015
+baruch_inlines_start_ (baruch_inlines.F90:203)	1	6349504	6.35e+06	2.555e+09	0	1.58e-07	1.003
+baruch_blocks_start_ (baruch_blocks.F90:113)	1	6334192	6.334e+06	7.197e+08	0	1.58e-07	1.001
+baruch_blocks_paragraph_text_ (baruch_blocks.F90:1101)	23029	6248384	271.3	1235	0	0.003638	0.987
+baruch_document_put_string_ (baruch_document.F90:1494)	14	4646000	3.319e+05	2.3e+08	0	2.211e-06	0.7339
+baruch_document_put_string_ (baruch_document.F90:1493)	14	4644416	3.317e+05	2.3e+08	0	2.211e-06	0.7336
+baruch_document_reserve_nodes_ (baruch_document.F90:1460)	13	4268128	3.283e+05	2.519e+08	0	2.053e-06	0.6742
+baruch_document_reserve_nodes_ (baruch_document.F90:1456)	13	4261792	3.278e+05	2.519e+08	0	2.053e-06	0.6732
+baruch_document_reserve_nodes_ (baruch_document.F90:1455)	13	4260208	3.277e+05	2.519e+08	0	2.053e-06	0.6729
+baruch_document_reserve_nodes_ (baruch_document.F90:1454)	13	4258624	3.276e+05	2.519e+08	0	2.053e-06	0.6727
+baruch_document_reserve_nodes_ (baruch_document.F90:1453)	13	4257040	3.275e+05	2.519e+08	0	2.053e-06	0.6724
+baruch_document_reserve_nodes_ (baruch_document.F90:1452)	13	4255456	3.273e+05	2.519e+08	0	2.053e-06	0.6722
+baruch_document_reserve_nodes_ (baruch_document.F90:1451)	13	4253872	3.272e+05	2.519e+08	0	2.053e-06	0.6719
+baruch_document_literal_ (baruch_document.F90:970)	99447	3182304	32	993.9	0	0.01571	0.5027
+baruch_blocks_lines_text_ (baruch_blocks.F90:1135)	74490	2383680	32	222	74490	0.01177	0.3765
+baruch_inlines_scan_code_content_ (baruch_inlines_scan.F90:101)	59158	2231056	37.71	1707	0	0.009344	0.3524
+baruch_document_compact_ (baruch_document.F90:655)	4	2064688	5.162e+05	1.295e+08	0	6.318e-07	0.3261
+baruch_document_compact_ (baruch_document.F90:624)	2	1816736	9.084e+05	1.178e+08	0	3.159e-07	0.287
+baruch_inlines_process_emphasis_ (baruch_inlines.F90:1007)	37893	1212576	32	1330	8632	0.005985	0.1915
+baruch_blocks_state_set_flag_ (baruch_blocks_state.F90:295)	12	1065072	8.876e+04	5.987e+07	0	1.895e-06	0.1682
+baruch_inlines_scan_unescape_ (baruch_inlines_scan.F90:370)	10265	552672	53.84	1063	0	0.001621	0.0873
+baruch_inlines_scan_unescape_string_ (baruch_inlines_scan.F90:210)	10259	552176	53.82	1234	0	0.00162	0.08722
+baruch_inlines_handle_close_bracket_ (baruch_inlines.F90:1345)	8628	499680	57.91	1.004e+04	0	0.001363	0.07893
+baruch_inlines_handle_close_bracket_ (baruch_inlines.F90:1346)	8628	276096	32	9488	0	0.001363	0.04361
+baruch_inlines_handle_close_bracket_ (baruch_inlines.F90:1348)	8628	276096	32	9355	0	0.001363	0.04361
+baruch_inlines_merge_texts_ (baruch_inlines.F90:1612)	5105	247968	48.57	6676	0	0.0008064	0.03917
+baruch_inlines_merge_texts_ (baruch_inlines.F90:1607)	1635	151232	92.5	1.198e+04	0	0.0002583	0.02389
+baruch_blocks_scan_tag_name_ (baruch_blocks_scan.F90:533)	4669	149408	32	430.1	4177	0.0007375	0.0236
+baruch_blocks_scan_tag_name_ (baruch_blocks_scan.F90:541)	2664	85248	32	2495	0	0.0004208	0.01347
+stringifor_utf8_utf8_casefold_ (stringifor_utf8.F90:476)	1159	75280	64.95	1126	0	0.0001831	0.01189
+baruch_blocks_extract_definitions_ (baruch_blocks.F90:1052)	372	62064	166.8	2481	0	5.876e-05	0.009803
+stringifor_string_t_string_assign_character_ (stringifor_string_t.F90:6932)	1278	48192	37.71	934.7	0	0.0002019	0.007612
+stringifor_string_t_string_assign_character_ (stringifor_string_t.F90:6937)	1278	48192	37.71	3902	0	0.0002019	0.007612
+baruch_references_normalize_label_ (baruch_references.F90:113)	1163	44512	38.27	5331	0	0.0001837	0.007031
+baruch_references_normalize_label_ (baruch_references.F90:145)	1159	44384	38.3	1240	0	0.0001831	0.007011
+stringifor_string_t_casefold_ (stringifor_string_t.F90:3506)	1159	44384	38.3	842.3	0	0.0001831	0.007011
+stringifor_string_t_chars_ (stringifor_string_t.F90:1788)	1159	44384	38.3	951.9	0	0.0001831	0.007011
+stringifor_utf8_utf8_casefold_ (stringifor_utf8.F90:502)	1159	44384	38.3	1063	0	0.0001831	0.007011
+baruch_references_lookup_ (baruch_references.F90:107)	1158	44352	38.3	838.4	0	0.0001829	0.007006
+baruch_inlines_handle_close_bracket_ (baruch_inlines.F90:1366)	1154	44208	38.31	7397	0	0.0001823	0.006983
+baruch_inlines_scan_scan_reference_ (baruch_inlines_scan.F90:164)	552	17664	32	941.2	0	8.719e-05	0.00279
+baruch_blocks_definitions_parse_definition_ (baruch_blocks_definitions.F90:52)	374	11968	32	1722	0	5.907e-05	0.00189
+baruch_blocks_definitions_parse_definition_ (baruch_blocks_definitions.F90:53)	374	11968	32	1626	0	5.907e-05	0.00189
+baruch_inlines_scan_code_content_ (baruch_inlines_scan.F90:107)	66	2560	38.79	1287	0	1.042e-05	0.0004044
+baruch_entities_entity_utf8_ (baruch_entities.F90:747)	67	2144	32	750	0	1.058e-05	0.0003387
+baruch_inlines_scan_scan_reference_ (baruch_inlines_scan.F90:199)	67	2144	32	737.1	0	1.058e-05	0.0003387
+stringifor_utf8_utf8_casefold_ (stringifor_utf8.F90:496)	40	1280	32	736.2	0	6.318e-06	0.0002022
+other (60 sites)	242	80576	-	-	3	3.822e-05	0.01273
