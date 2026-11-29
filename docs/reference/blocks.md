@@ -43,7 +43,8 @@ fails or breaks the hook contract, or memory runs out.
   reference definitions only goes away; the tree is compacted once, by the inline phase at the end of the parse (these
   tombstones with its own), so the handles of a parsed document run from 1 to `nodes_number()` with no gap. They
   follow the order the nodes were created in, not necessarily the document order (a heading made from a paragraph
-  comes after the paragraph's text): walk the links.
+  comes after the paragraph's text; the inline parser reuses a block's text node for an inline node): walk the
+  links.
 
 ## Kinds and their fields
 

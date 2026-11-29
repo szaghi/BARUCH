@@ -13,35 +13,35 @@ The solver _converged_ in **61** steps.
 --- tree
 1 document
 2   heading
-10     text "Run 42"
-3   paragraph
-11     text "The solver "
-16     emph
-12       text "converged"
-13     text " in "
-17     strong
-14       text "61"
-15     text " steps."
-4   table
+3     text "Run 42"
+4   paragraph
+5     text "The solver "
+23     emph
+18       text "converged"
+20     text " in "
+19     strong
+21       text "61"
+22     text " steps."
+6   table
 24     table_row
 25       table_cell
-20         text "Solver"
+9         text "Solver"
 26       table_cell
-21         text "Steps"
+10         text "Steps"
 27     table_row
 28       table_cell
-18         text "SOR"
+7         text "SOR"
 29       table_cell
-19         text "61"
-5   list
-6     item
-7       paragraph
+8         text "61"
+11   list
+12     item
+13       paragraph
 30         task_marker
-22         text "mesh"
-8     item
-9       paragraph
+14         text "mesh"
+15     item
+16       paragraph
 31         task_marker
-23         text "report"
+17         text "report"
 --- html
 <h1>Run 42</h1>
 <p>The solver <em>converged</em> in <strong>61</strong> steps.</p>

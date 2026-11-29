@@ -23,7 +23,10 @@ joined by LF, the trailing white space of the last removed), and the inline pars
 All the link reference definitions of the document are known by then, as references need: the inline phase
 collects them first ([Links and references](/reference/links#reference-definitions)). The tree is
 compacted at the end, so a parsed document has no tombstone; the handles follow the order the nodes were created in
-(blocks first, then each block's inline nodes), not the document order: walk the links.
+(blocks first, then the inline nodes), not the document order: walk the links. The inline parser reuses the nodes it
+is done with (a block's text node, a delimiter run all used by emphasis, the `[` of a link, a text merged into the one
+before it) as its next nodes instead of unlinking them, so an inline node can hold a handle smaller than one made
+before it, a block's text node's among them.
 
 An empty heading (`##`) has no child. Code blocks and HTML blocks have no inline content: their `literal` is the
 block parser's. After the inline phase the enabled extensions' `post_process` hooks run

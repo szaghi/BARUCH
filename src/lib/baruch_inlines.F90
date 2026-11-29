@@ -66,7 +66,7 @@ use penf,                only : I4P
 use baruch_document,     only : markdown_document, insert_after_trusted, insert_before_trusted, node_kind_trusted, &
                                 parent_trusted, first_child_trusted, next_sibling_trusted, span_first_trusted, &
                                 span_last_trusted, literal_trusted, destination_trusted, title_trusted, &
-                                line_first_trusted, line_last_trusted
+                                line_first_trusted, line_last_trusted, detach_trusted, renew_trusted
 use baruch_extension,    only : extension_slot
 use baruch_kinds_nodes,  only : NODE_PARAGRAPH, NODE_HEADING, NODE_TEXT, NODE_SOFTBREAK, NODE_LINEBREAK, NODE_CODE, &
                                 NODE_HTML_INLINE, NODE_EMPH, NODE_STRONG, NODE_LINK, NODE_IMAGE, SLOT_EMPHASIS_CHAR,  &
@@ -123,6 +123,10 @@ type :: inline_parser
    ! the bracket stack
    integer(I4P)              :: brackets = 0_I4P       !< Brackets on the stack.
    integer(I4P), allocatable :: bracket_node(:)        !< The text node of `[` or `![`.
+   ! the spare nodes: leaves the parser is done with (a block's text, a delimiter run all used, a bracket that made a
+   ! link), detached and kept for its next nodes instead of unlinked (no tombstone)
+   integer(I4P)              :: spares = 0_I4P         !< Spare nodes.
+   integer(I4P), allocatable :: spare(:)               !< Their handles.
    integer(I4P), allocatable :: bracket_pos(:)         !< Offset of the subject after it.
    integer(I4P), allocatable :: bracket_delim(:)       !< The first delimiter pushed after it (record number).
    logical,      allocatable :: bracket_image(:)       !< `![`.
@@ -195,6 +199,10 @@ contains
       if (ierr /= BARUCH_OK) exit
       parsed = .true.
    enddo
+   do while (p%spares > 0_I4P) ! the spare nodes no block took: tombstones
+      call doc%unlink(p%spare(p%spares))
+      p%spares = p%spares - 1_I4P
+   enddo
    ! the block parse's tombstones (setext headings, paragraphs of definitions only) are dropped here with the inlines'
    if (ierr == BARUCH_OK .and. (parsed .or. doc%nodes_number() < doc%last_node())) &
       call doc%compact(stat=ierr, errmsg=msg)
@@ -217,7 +225,7 @@ contains
    allocate(p%bracket_node(STACK_DEFAULT), p%bracket_pos(STACK_DEFAULT), p%bracket_delim(STACK_DEFAULT),   &
             p%bracket_image(STACK_DEFAULT), p%bracket_active(STACK_DEFAULT), p%bracket_after(STACK_DEFAULT), &
             p%bracket_link_below(STACK_DEFAULT))
-   allocate(p%backticks(STACK_DEFAULT))
+   allocate(p%backticks(STACK_DEFAULT), p%spare(STACK_DEFAULT))
    p%backticks = 0_I4P
    allocate(character(256) :: p%text)
    p%specials = ''
@@ -345,8 +353,7 @@ contains
    p%n = len(p%subj, kind=I4P)
    p%pos = 1_I4P
    call map_lines(p, doc, span_first_trusted(doc, t))
-   call doc%unlink(t, stat=ierr)
-   if (ierr /= BARUCH_OK) return
+   call keep_spare(p, doc, t) ! its first inline node, most often
    p%text_used = 0_I4P
    p%delims_used = 0_I4P
    p%delim_top = 0_I4P
@@ -367,7 +374,7 @@ contains
    call process_emphasis(p, doc, slots, 1_I4P, ierr, msg)
    if (ierr /= BARUCH_OK) return
    p%brackets = 0_I4P
-   call merge_texts(doc, block, ierr)
+   call merge_texts(p, doc, block, ierr)
    endsubroutine parse_block
 
    subroutine map_lines(p, doc, first)
@@ -822,7 +829,7 @@ contains
          call doc%set_destination(link, content, stat=ierr)
       endif
    endif
-   if (ierr == BARUCH_OK) t = doc%new_node(NODE_TEXT, stat=ierr)
+   if (ierr == BARUCH_OK) t = make_node(p, doc, NODE_TEXT, ierr)
    if (ierr == BARUCH_OK) call doc%set_literal(t, content, stat=ierr)
    if (ierr == BARUCH_OK) call doc%set_span(t, source_byte(p, p%pos + 1_I4P), source_byte(p, p%pos + length - 2_I4P), &
                                             stat=ierr)
@@ -1006,7 +1013,7 @@ contains
    k = p%delim_count(d)
    a = p%delim_first(d)
    if (k == 0_I4P) then
-      call doc%unlink(node, stat=ierr)
+      call keep_spare(p, doc, node)
    elseif (k < p%delim_original(d)) then
       c = achar(p%delim_char(d))
       call doc%set_literal(node, repeat(c, k), stat=ierr)
@@ -1213,9 +1220,9 @@ contains
       emph = ext_node
    else
       if (used == 2_I4P) then
-         emph = doc%new_node(NODE_STRONG, stat=ierr)
+         emph = make_node(p, doc, NODE_STRONG, ierr)
       else
-         emph = doc%new_node(NODE_EMPH, stat=ierr)
+         emph = make_node(p, doc, NODE_EMPH, ierr)
       endif
       if (ierr == BARUCH_OK) call doc%set_int_slot(emph, SLOT_EMPHASIS_CHAR, p%delim_char(opener), stat=ierr)
    endif
@@ -1424,9 +1431,9 @@ contains
    first = p%bracket_pos(b) - 1_I4P
    if (p%bracket_image(b)) then
       first = first - 1_I4P
-      link = doc%new_node(NODE_IMAGE, stat=ierr)
+      link = make_node(p, doc, NODE_IMAGE, ierr)
    else
-      link = doc%new_node(NODE_LINK, stat=ierr)
+      link = make_node(p, doc, NODE_LINK, ierr)
    endif
    if (ierr == BARUCH_OK) call doc%set_span(link, source_byte(p, first), source_byte(p, p%pos - 1_I4P), &
                                             stat=ierr)
@@ -1442,8 +1449,7 @@ contains
    enddo
    if (ierr /= BARUCH_OK) return
    call insert_before_trusted(doc, opener, link) ! a new node: no cycle, no ancestor walk (O(block depth) per link)
-   call doc%unlink(opener, stat=ierr)
-   if (ierr /= BARUCH_OK) return
+   call keep_spare(p, doc, opener)
    call process_emphasis(p, doc, slots, p%bracket_delim(b), ierr, msg)
    if (ierr /= BARUCH_OK) return
    p%brackets = b - 1_I4P
@@ -1577,14 +1583,45 @@ contains
    integer(I4P),              intent(inout) :: ierr  !< Status.
    integer(I4P)                             :: node  !< New node.
 
-   node = doc%new_node(kind, stat=ierr)
+   node = make_node(p, doc, kind, ierr)
    if (ierr == BARUCH_OK) call doc%set_span(node, source_byte(p, first), source_byte(p, last), stat=ierr)
    if (ierr == BARUCH_OK) call doc%append_child(p%block, node, stat=ierr)
    endfunction add_node
 
-   subroutine merge_texts(doc, top, ierr)
+   function make_node(p, doc, kind, ierr) result(node)
+   !< A new detached node of a kind: a spare node renewed when there is one (no new handle, no tombstone), else a new
+   !< one.
+   type(inline_parser),       intent(inout) :: p    !< Parser.
+   type(markdown_document),   intent(inout) :: doc  !< Document.
+   integer(I4P),              intent(in)    :: kind !< Kind.
+   integer(I4P),              intent(inout) :: ierr !< Status.
+   integer(I4P)                             :: node !< New node.
+
+   if (p%spares > 0_I4P) then
+      node = p%spare(p%spares)
+      p%spares = p%spares - 1_I4P
+      call renew_trusted(doc, node, kind)
+   else
+      node = doc%new_node(kind, stat=ierr)
+   endif
+   endfunction make_node
+
+   subroutine keep_spare(p, doc, node)
+   !< Detach a leaf the parser is done with and keep it as a spare node, for the next one it makes.
+   type(inline_parser),     intent(inout) :: p    !< Parser.
+   type(markdown_document), intent(inout) :: doc  !< Document.
+   integer(I4P),            intent(in)    :: node !< Node: live, a leaf, not the root.
+
+   call detach_trusted(doc, node)
+   if (p%spares == size(p%spare, kind=I4P)) call grow(p%spare)
+   p%spares = p%spares + 1_I4P
+   p%spare(p%spares) = node
+   endsubroutine keep_spare
+
+   subroutine merge_texts(p, doc, top, ierr)
    !< Merge every run of adjacent text nodes under `top` into its first: the literals concatenated once, the spans
-   !< joined, the others unlinked. The subtree is visited by its links, with no recursion.
+   !< joined, the others kept as spare nodes. The subtree is visited by its links, with no recursion.
+   type(inline_parser),       intent(inout) :: p     !< Parser.
    type(markdown_document),   intent(inout) :: doc   !< Document.
    integer(I4P),              intent(in)    :: top   !< Root of the subtree.
    integer(I4P),              intent(inout) :: ierr  !< Status.
@@ -1624,11 +1661,11 @@ contains
                if (ierr == BARUCH_OK) call doc%set_span(n, span_first_trusted(doc, n), span_last_trusted(doc, after), &
                                                         stat=ierr)
                deallocate(text)
-               do while (ierr == BARUCH_OK) ! unlink the others
+               do while (ierr == BARUCH_OK) ! the others go
                   s = next_sibling_trusted(doc, n)
                   if (s == 0_I4P) exit
                   if (node_kind_trusted(doc, s) /= NODE_TEXT) exit
-                  call doc%unlink(s, stat=ierr)
+                  call keep_spare(p, doc, s)
                enddo
                if (ierr /= BARUCH_OK) return
             endif

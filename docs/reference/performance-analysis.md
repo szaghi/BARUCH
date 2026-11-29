@@ -95,7 +95,11 @@ its backticks or its first and last character without copying it ([Document](/re
 rendering of the generated document allocated 1004380 heap blocks, one per text written, and now allocates 24072
 (DHAT, gfortran); its instructions per input byte went from 60.31 to 42.10 with gfortran, 137.8 to 71.77 with
 nvfortran and 92.2 to 54.69 with ifx, the tree writer's from 382.0 to 307.7, 982.1 to 662.9 and 648.8 to 477.0
-(experiment 14).
+(experiment 14). The parse then keeps the nodes it is done with (a block's text node, a delimiter run all used, the
+`[` of a link) for its next ones instead of unlinking them, and the compaction moves the nodes in one loop: the
+generated document's parse left 201689 tombstones and leaves 527, and its compaction, 44.86 instructions per input
+byte with gfortran, costs 8.59; the parse went from 278.3 to 236.6 (experiment 15, no compaction at all, bounds it at
+233.4).
 
 The figures and the tables of this page are computed from the latest summaries (`docs_perf_figures.py`, its
 `--tables`): the stage breakdowns, the functions, the extensions, the cache simulations of the three corpora, the

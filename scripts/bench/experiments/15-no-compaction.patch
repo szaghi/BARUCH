@@ -1,0 +1,14 @@
+--- a/src/lib/baruch_inlines.F90
++++ b/src/lib/baruch_inlines.F90
+@@ -196,8 +196,9 @@
+       parsed = .true.
+    enddo
+    ! the block parse's tombstones (setext headings, paragraphs of definitions only) are dropped here with the inlines'
+-   if (ierr == BARUCH_OK .and. (parsed .or. doc%nodes_number() < doc%last_node())) &
+-      call doc%compact(stat=ierr, errmsg=msg)
++   ! what-if (experiment 15): no compaction, the tombstones and dead strings left in the tree
++   ! if (ierr == BARUCH_OK .and. (parsed .or. doc%nodes_number() < doc%last_node())) &
++   !    call doc%compact(stat=ierr, errmsg=msg)
+    if (ierr /= BARUCH_OK) call status_error(ierr, parse_message(msg, 'the inlines of node '//istr(n)), stat, errmsg)
+    endsubroutine parse_inlines
+ 

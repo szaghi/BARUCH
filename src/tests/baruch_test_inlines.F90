@@ -31,6 +31,7 @@ call test_spans
 call test_block_strings
 call test_emphasis
 call test_links
+call test_spare_nodes
 if (failures > 0) then
    print '(A,I0,A)', 'baruch_test_inlines: ', failures, ' failure(s)'
    error stop 1
@@ -301,6 +302,27 @@ contains
               'images: span "'//span_of(doc, n)//'"')
    call check(doc%int_slot(n, SLOT_LINK_FORM) == LINK_FULL .and. doc%label(n) == 'c', 'images: form and label')
    endsubroutine test_links
+
+   subroutine test_spare_nodes()
+   !< The nodes the inline parser is done with (each block's text node, the delimiter runs emphasis used up, the `[` of
+   !< a link, the texts merged) become its next nodes, in this block or a later one: the parse leaves no tombstone and
+   !< the trees are the ones a parse unlinking them made.
+   type(markdown_document) :: doc !< Document.
+   integer(I4P)            :: b   !< Block.
+
+   call parse(doc, '*a* [b](u) c* **d**'//LF//LF//'_e_ x__y [f][] ![g](h "t")'//LF//LF//'# *i* [j]'//LF//LF// &
+               '[f]: /k'//LF//'[j]: /l'//LF)
+   call check(doc%nodes_number() == doc%last_node(), 'spare nodes: no tombstone left')
+   b = first_block(doc)
+   call check(tree_of(doc, b) == 'emph*(text:a)|text: |link[1,,u,](text:b)|text: c* |strong*(text:d)', &
+              'spare nodes: first block "'//tree_of(doc, b)//'"')
+   b = doc%next_sibling(b)
+   call check(tree_of(doc, b) == 'emph_(text:e)|text: x__y |link[3,f,/k,](text:f)|text: |image[1,,h,t](text:g)', &
+              'spare nodes: second block "'//tree_of(doc, b)//'"')
+   b = doc%next_sibling(b)
+   call check(tree_of(doc, b) == 'emph*(text:i)|text: |link[4,j,/l,](text:j)', &
+              'spare nodes: the heading "'//tree_of(doc, b)//'"')
+   endsubroutine test_spare_nodes
 
    subroutine expect_tree(source, expected, label)
    !< Parse a source and check the subtree of its first block that is not a definition.

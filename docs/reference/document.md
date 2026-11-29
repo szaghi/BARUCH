@@ -115,6 +115,10 @@ from 64 nodes), the docs corpus at 14.6 (13.9: its text makes fewer nodes per by
 - **A parse compacts once.** The block phase leaves its tombstones (a paragraph turned into a setext heading, a
   paragraph of link reference definitions only) to the inline phase, which compacts the tree at its end, those with its
   own; the extensions' `post_process` hooks compact again only if they unlinked nodes. A parsed tree has no tombstone.
+  The inline phase makes few: the nodes it is done with (each block's text node, a delimiter run all used by
+  emphasis, the `[` of a link, the texts merged into the one before) are detached and become its next nodes, through
+  internal procedures not exported by `use baruch`; only those left at the end are unlinked. `compact` moves each
+  array of the nodes down in one pass and copies the live strings into a new pool in their order.
 
 ## Spans
 

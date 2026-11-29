@@ -36,6 +36,7 @@ private
 public :: markdown_document
 public :: insert_before_trusted, insert_after_trusted ! the library's own parsers only, not exported by `baruch`
 public :: reserve_for_source                         ! the parse only, not exported by `baruch`
+public :: detach_trusted, renew_trusted              ! the inline parser's spare nodes, not exported by `baruch`
 public :: node_kind_trusted, parent_trusted, first_child_trusted, last_child_trusted, next_sibling_trusted, &
           prev_sibling_trusted, span_first_trusted, span_last_trusted, int_slot_trusted, string_slot_trusted,  &
           heading_level_trusted, list_type_trusted, list_start_trusted, list_tight_trusted, literal_trusted,  &
@@ -628,47 +629,54 @@ contains
    integer(I4P), allocatable, intent(out), optional           :: map(:) !< Old to new indices, `map(1:last_node())`.
    integer(I4P),              intent(out), optional           :: stat   !< Status.
    character(:), allocatable, intent(out), optional           :: errmsg !< Message.
-   integer(I4P),              allocatable                     :: m(:)   !< Old to new.
+   integer(I4P),              allocatable                     :: m(:)   !< Old to new nodes, `m(0)` 0.
+   integer(I4P),              allocatable                     :: sid(:) !< Old to new strings, `sid(0)` 0.
    character(:),              allocatable                     :: chars  !< New string bytes.
    integer(I4P),              allocatable                     :: sfirst(:), slen(:)          !< New strings.
    integer(I4P),              allocatable                     :: aname(:), avalue(:), anext(:) !< New attributes.
    integer(I4P)                                               :: nbytes, nstrings, nattrs     !< New pool sizes.
-   integer(I4P)                                               :: i, j, k, a, tail, ierr       !< Counters.
+   integer(I4P)                                               :: last                         !< Highest node.
+   integer(I4P)                                               :: i, j, k, a, l, tail, ierr    !< Counters.
 
    call status_ok(stat, errmsg)
    if (self%nodes_last == 0_I4P) then
       if (present(map)) allocate(map(0))
       return
    endif
-   allocate(m(self%nodes_last), stat=ierr)
+   last = self%nodes_last
+   allocate(m(0:last), sid(0:self%strings_used), stat=ierr)
    if (ierr /= 0) then
       call status_error(BARUCH_ERR_ALLOCATION, 'markdown_document%compact: cannot allocate the map of '// &
-                        istr(self%nodes_last)//' nodes', stat, errmsg)
+                        istr(last)//' nodes', stat, errmsg)
       return
    endif
-   ! the pool of the live nodes, sized first
-   nbytes = 0_I4P ; nstrings = 0_I4P ; nattrs = 0_I4P
-   j = 0_I4P
-   do i=1, self%nodes_last
-      if (self%kind_(i) == NODE_NONE) then
-         m(i) = 0_I4P
-         cycle
-      endif
-      j = j + 1_I4P
-      m(i) = j
-      do k=1, NODE_STRING_SLOTS
-         call count_string(self%strs_(k, i))
+   ! the new numbers of the nodes; the strings the live nodes hold, marked
+   sid = 0_I4P
+   call number_live(last, self%kind_, self%strs_, m, sid)
+   nattrs = 0_I4P
+   if (self%attrs_used > 0_I4P) then
+      do i=1, last
+         if (m(i) == 0_I4P) cycle
+         a = self%attrs_(i)
+         do while (a /= 0_I4P)
+            nattrs = nattrs + 1_I4P
+            sid(self%attr_name_(a)) = 1_I4P
+            sid(self%attr_value_(a)) = 1_I4P
+            a = self%attr_next_(a)
+         enddo
       enddo
-      a = self%attrs_(i)
-      do while (a /= 0_I4P)
-         nattrs = nattrs + 1_I4P
-         call count_string(self%attr_name_(a))
-         call count_string(self%attr_value_(a))
-         a = self%attr_next_(a)
-      enddo
-   enddo
+   endif
    do k=1, self%ext_used
-      call count_string(self%ext_name_(k))
+      sid(self%ext_name_(k)) = 1_I4P
+   enddo
+   sid(0) = 0_I4P
+   ! the new pool, in the order of the old one: the live strings renumbered in that order
+   nbytes = 0_I4P
+   nstrings = 0_I4P
+   do k=1, self%strings_used
+      if (sid(k) == 0_I4P) cycle
+      nstrings = nstrings + 1_I4P
+      nbytes = nbytes + self%string_len_(k)
    enddo
    allocate(character(max(nbytes, 1_I4P)) :: chars, stat=ierr)
    if (ierr == 0) allocate(sfirst(max(nstrings, 1_I4P)), slen(max(nstrings, 1_I4P)), stat=ierr)
@@ -678,29 +686,31 @@ contains
                         istr(nbytes)//' bytes', stat, errmsg)
       return
    endif
-   ! nodes moved down in place (m(i) <= i, ascending), links renumbered, strings and attributes copied in node order
-   nbytes = 0_I4P ; nstrings = 0_I4P ; nattrs = 0_I4P
-   do i=1, self%nodes_last
+   nbytes = 0_I4P
+   nstrings = 0_I4P
+   do k=1, self%strings_used
+      if (sid(k) == 0_I4P) cycle
+      nstrings = nstrings + 1_I4P
+      sid(k) = nstrings
+      l = self%string_len_(k)
+      sfirst(nstrings) = nbytes + 1_I4P
+      slen(nstrings) = l
+      chars(nbytes+1:nbytes+l) = self%chars_(self%string_first_(k):self%string_first_(k)+l-1)
+      nbytes = nbytes + l
+   enddo
+   ! the attributes, in node order (a node's new index is at most its old one: moved down in place)
+   nattrs = 0_I4P
+   if (self%attrs_used == 0_I4P) self%attrs_(1:self%nodes_live) = 0_I4P
+   do i=1, merge(last, 0_I4P, self%attrs_used > 0_I4P)
       j = m(i)
       if (j == 0_I4P) cycle
-      self%kind_(j) = self%kind_(i)
-      self%parent_(j) = renumber(self%parent_(i))
-      self%first_(j) = renumber(self%first_(i))
-      self%last_(j) = renumber(self%last_(i))
-      self%prev_(j) = renumber(self%prev_(i))
-      self%next_(j) = renumber(self%next_(i))
-      self%span_(:, j) = self%span_(:, i)
-      self%ints_(:, j) = self%ints_(:, i)
-      do k=1, NODE_STRING_SLOTS
-         self%strs_(k, j) = copy_string(self%strs_(k, i))
-      enddo
       a = self%attrs_(i)
       self%attrs_(j) = 0_I4P
       tail = 0_I4P
       do while (a /= 0_I4P)
          nattrs = nattrs + 1_I4P
-         aname(nattrs) = copy_string(self%attr_name_(a))
-         avalue(nattrs) = copy_string(self%attr_value_(a))
+         aname(nattrs) = sid(self%attr_name_(a))
+         avalue(nattrs) = sid(self%attr_value_(a))
          anext(nattrs) = 0_I4P
          if (tail == 0_I4P) then
             self%attrs_(j) = nattrs
@@ -712,8 +722,11 @@ contains
       enddo
    enddo
    do k=1, self%ext_used
-      self%ext_name_(k) = copy_string(self%ext_name_(k))
+      self%ext_name_(k) = sid(self%ext_name_(k))
    enddo
+   ! the nodes moved down in place, one array at a time (m(i) <= i, ascending), the links and strings renumbered
+   call move_nodes(last, m, sid, self%kind_, self%parent_, self%first_, self%last_, self%prev_, self%next_, self%span_, &
+                   self%ints_, self%strs_)
    self%nodes_last = self%nodes_live
    self%chars_ = chars ! assignment, not move_alloc: see put_string
    self%chars_used = nbytes
@@ -724,42 +737,7 @@ contains
    call move_alloc(avalue, self%attr_value_)
    call move_alloc(anext, self%attr_next_)
    self%attrs_used = nattrs
-   if (present(map)) call move_alloc(m, map)
-   contains
-      subroutine count_string(id)
-      !< Add a string to the sizes of the new pool.
-      integer(I4P), intent(in) :: id !< String id (0: none).
-
-      if (id <= 0_I4P) return
-      nstrings = nstrings + 1_I4P
-      nbytes = nbytes + self%string_len_(id)
-      endsubroutine count_string
-
-      function copy_string(id) result(new_id)
-      !< Copy a string of the old pool into the new one.
-      integer(I4P), intent(in) :: id     !< Old id (0: none).
-      integer(I4P)             :: new_id !< New id.
-      integer(I4P)             :: l      !< Length.
-
-      new_id = 0_I4P
-      if (id <= 0_I4P) return
-      l = self%string_len_(id)
-      nstrings = nstrings + 1_I4P
-      sfirst(nstrings) = nbytes + 1_I4P
-      slen(nstrings) = l
-      chars(nbytes+1:nbytes+l) = self%chars_(self%string_first_(id):self%string_first_(id)+l-1)
-      nbytes = nbytes + l
-      new_id = nstrings
-      endfunction copy_string
-
-      pure function renumber(old) result(new)
-      !< Renumber a link (0 stays 0).
-      integer(I4P), intent(in) :: old !< Old index.
-      integer(I4P)             :: new !< New index.
-
-      new = 0_I4P
-      if (old > 0_I4P) new = m(old)
-      endfunction renumber
+   if (present(map)) map = m(1:last)
    endsubroutine compact
 
    ! spans
@@ -1751,6 +1729,25 @@ contains
    endif
    endsubroutine insert_after_trusted
 
+   pure subroutine detach_trusted(self, n)
+   !< Take a live node out of its parent's children without a check (it stays a live node, detached): the inline
+   !< parser keeps the nodes it is done with for its next ones (`renew_trusted`) instead of unlinking them.
+   type(markdown_document), intent(inout) :: self !< Document.
+   integer(I4P),            intent(in)    :: n    !< Node, live, not the root.
+
+   call self%detach(n)
+   endsubroutine detach_trusted
+
+   pure subroutine renew_trusted(self, n, kind)
+   !< Make a detached live node with no children a new node of a kind, as `new_node` makes one: no links, no span,
+   !< zero slots, no attributes (its strings stay in the pool, dead, until `compact`). No check: the inline parser's.
+   type(markdown_document), intent(inout) :: self !< Document.
+   integer(I4P),            intent(in)    :: n    !< Node, detached, childless.
+   integer(I4P),            intent(in)    :: kind !< Kind, core or registered.
+
+   call clear_node(self, n, kind)
+   endsubroutine renew_trusted
+
    pure subroutine detach(self, n)
    !< Take a node out of its parent's children (a detached node is left as it is); its subtree goes with it.
    class(markdown_document), intent(inout) :: self !< Document.
@@ -2311,6 +2308,68 @@ contains
       l = 1_I4P
    endif
    endfunction utf8_bytes
+
+   pure subroutine number_live(last, kind, strs, m, sid)
+   !< Number the live nodes in order (`m(i)`, 0 for a tombstone and for `m(0)`) and mark (1) the strings they hold
+   !< (`sid(0)` is written too: the caller resets it). The arrays are passed as plain storage: one tight loop.
+   integer(I4P), intent(in)    :: last                       !< Highest node.
+   integer(I4P), intent(in)    :: kind(*)                    !< Kinds.
+   integer(I4P), intent(in)    :: strs(NODE_STRING_SLOTS, *) !< String slots.
+   integer(I4P), intent(out)   :: m(0:last)                  !< Old to new nodes.
+   integer(I4P), intent(inout) :: sid(0:*)                   !< Marks of the strings.
+   integer(I4P)                :: i, j, k                    !< Counters.
+
+   m(0) = 0_I4P
+   j = 0_I4P
+   do i=1, last
+      if (kind(i) == NODE_NONE) then
+         m(i) = 0_I4P
+      else
+         j = j + 1_I4P
+         m(i) = j
+         do k=1, NODE_STRING_SLOTS
+            sid(strs(k, i)) = 1_I4P
+         enddo
+      endif
+   enddo
+   endsubroutine number_live
+
+   pure subroutine move_nodes(last, m, sid, kind, parent, first, lastc, prev, next, span, ints, strs)
+   !< Move every live node down to its new index (`m(i) <= i`, ascending: in place), its links and strings renumbered.
+   !< The arrays are passed as plain storage, so that the loop reads no descriptor.
+   integer(I4P), intent(in)    :: last                       !< Highest node.
+   integer(I4P), intent(in)    :: m(0:last)                  !< Old to new nodes.
+   integer(I4P), intent(in)    :: sid(0:*)                   !< Old to new strings.
+   integer(I4P), intent(inout) :: kind(*)                    !< Kinds.
+   integer(I4P), intent(inout) :: parent(*)                  !< Parents.
+   integer(I4P), intent(inout) :: first(*)                   !< First children.
+   integer(I4P), intent(inout) :: lastc(*)                   !< Last children.
+   integer(I4P), intent(inout) :: prev(*)                    !< Previous siblings.
+   integer(I4P), intent(inout) :: next(*)                    !< Next siblings.
+   integer(I4P), intent(inout) :: span(2, *)                 !< Spans.
+   integer(I4P), intent(inout) :: ints(NODE_INT_SLOTS, *)    !< Integer slots.
+   integer(I4P), intent(inout) :: strs(NODE_STRING_SLOTS, *) !< String slots.
+   integer(I4P)                :: i, j, k                    !< Counters.
+
+   do i=1, last
+      j = m(i)
+      if (j == 0_I4P) cycle
+      kind(j) = kind(i)
+      parent(j) = m(parent(i))
+      first(j) = m(first(i))
+      lastc(j) = m(lastc(i))
+      prev(j) = m(prev(i))
+      next(j) = m(next(i))
+      span(1, j) = span(1, i)
+      span(2, j) = span(2, i)
+      do k=1, NODE_INT_SLOTS
+         ints(k, j) = ints(k, i)
+      enddo
+      do k=1, NODE_STRING_SLOTS
+         strs(k, j) = sid(strs(k, i))
+      enddo
+   enddo
+   endsubroutine move_nodes
 
    pure subroutine destroy_tree(self)
    !< Free the nodes, the pools and the registered kinds; keep the source.
