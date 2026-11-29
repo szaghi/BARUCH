@@ -35,6 +35,7 @@ implicit none
 private
 public :: markdown_document
 public :: insert_before_trusted, insert_after_trusted ! the library's own parsers only, not exported by `baruch`
+public :: reserve_for_source                         ! the parse only, not exported by `baruch`
 public :: node_kind_trusted, parent_trusted, first_child_trusted, last_child_trusted, next_sibling_trusted, &
           prev_sibling_trusted, span_first_trusted, span_last_trusted, int_slot_trusted, string_slot_trusted,  &
           heading_level_trusted, list_type_trusted, list_start_trusted, list_tight_trusted, literal_trusted,  &
@@ -42,6 +43,8 @@ public :: node_kind_trusted, parent_trusted, first_child_trusted, last_child_tru
           line_first_trusted, line_last_trusted ! trusted reads, the library's own traversal: not exported by `baruch`
 
 integer(I4P), parameter :: CAPACITY_DEFAULT = 64_I4P !< Nodes allocated by `initialize` when no capacity is given.
+integer(I4P), parameter :: SOURCE_BYTES_PER_NODE = 10_I4P !< Source bytes per node reserved by a parse (`reserve_for_source`).
+integer(I4P), parameter :: POOL_BYTES_PER_SOURCE_BYTE = 2_I4P !< String pool bytes per source byte reserved by a parse.
 integer(I4P), parameter :: LITERAL_KINDS(5) = [NODE_TEXT, NODE_CODE, NODE_HTML_INLINE, NODE_HTML_BLOCK, &
                                                NODE_CODE_BLOCK] !< Core kinds with a literal (extension kinds too).
 character(*), parameter :: LITERAL_WHAT = 'a text, code, HTML, code block or extension node' !< Them, in words.
@@ -1486,6 +1489,51 @@ contains
    if (ierr == 0) call grow_ints_2d(self%strs_, cap, ierr)
    if (ierr == 0) call grow_ints(self%attrs_, cap, ierr)
    endsubroutine reserve_nodes
+
+   subroutine reserve_for_source(self, ierr)
+   !< Reserve, before a parse, the node arrays and the string pool its source needs: one node per
+   !< `SOURCE_BYTES_PER_NODE` bytes and `POOL_BYTES_PER_SOURCE_BYTE` pool bytes per byte (a parse of the benchmark's
+   !< corpora creates at most 0.087 nodes and 1.9 pool bytes per source byte, tombstones included), so that the arrays
+   !< are not grown by doubling, each growth a copy, while the tree is built. A document holding only its root is
+   !< initialised again at that capacity (no copy, nothing zeroed); another one grows to it. The doubling stays as the
+   !< fallback; nothing shrinks. `ierr` is nonzero when the memory cannot be allocated. The library's parse only: not
+   !< exported by `baruch`.
+   type(markdown_document), intent(inout) :: self  !< Document, initialised, its source loaded.
+   integer(I4P),            intent(out)   :: ierr  !< Status.
+   integer(I4P)                           :: bytes !< Source bytes.
+   integer(I4P)                           :: cap   !< Capacity.
+   character(:), allocatable              :: chars !< Grown pool.
+
+   ierr = 0
+   if (.not. allocated(self%source_)) return
+   bytes = len(self%source_, kind=I4P)
+   cap = max(CAPACITY_DEFAULT, bytes / SOURCE_BYTES_PER_NODE)
+   if (self%nodes_last == 1_I4P .and. self%strings_used == 0_I4P .and. self%attrs_used == 0_I4P .and. &
+       self%ext_used == 0_I4P) then
+      if (size(self%kind_, kind=I4P) < cap) call self%initialize(capacity=cap, stat=ierr)
+   else
+      call self%reserve_nodes(cap, ierr)
+      if (ierr == 0 .and. size(self%string_first_, kind=I4P) < cap) then
+         call grow_ints(self%string_first_, cap, ierr)
+         if (ierr == 0) call grow_ints(self%string_len_, cap, ierr)
+      endif
+   endif
+   if (ierr /= 0) return
+   cap = huge(1_I4P) ! the pool's bytes, capped at the largest I4P
+   if (bytes <= cap / POOL_BYTES_PER_SOURCE_BYTE) cap = POOL_BYTES_PER_SOURCE_BYTE * bytes
+   if (len(self%chars_, kind=I4P) < cap) then
+      if (self%chars_used == 0_I4P) then ! nothing to keep: no copy
+         deallocate(self%chars_)
+         allocate(character(cap) :: self%chars_, stat=ierr)
+         if (ierr /= 0) allocate(character(0) :: self%chars_) ! the pool left usable: put_string grows it
+      else
+         allocate(character(cap) :: chars, stat=ierr)
+         if (ierr /= 0) return
+         chars(1:self%chars_used) = self%chars_(1:self%chars_used)
+         self%chars_ = chars ! assignment, not move_alloc: see put_string
+      endif
+   endif
+   endsubroutine reserve_for_source
 
    pure subroutine put_string(self, value, id, ierr)
    !< Add a string to the pool and return its id (0 for an empty string: no storage).

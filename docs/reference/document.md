@@ -79,10 +79,15 @@ The document's order is the depth-first order of the links: a node, then its chi
 Walking it needs no stack: from a node, go to its first child; with none, to its next sibling; with none, up to the
 nearest ancestor that has a next sibling ([the tutorial](/manual/tutorial/01-document) prints a tree this way).
 
-The nodes live in arrays that grow by doubling, their strings in one pool. Measured at the peak of a parse
-([Memory](/reference/performance-analysis#memory)), the document's storage is 174-264 bytes per node, spare capacity
-included (the 10 MB generated document: 662040 nodes in 110 MiB), and the whole parse peaks at 12-15 bytes of heap
-per byte of Markdown, three copies of the input among them.
+The nodes live in arrays that grow by doubling, their strings in one pool. A node takes 72 bytes in the arrays
+(eighteen 4-byte integers: kind, the five links, the span, six integer and three string slots, the attributes) and
+its strings their bytes in the pool plus 8. Before a parse, `markdown_options%parse` reserves them from the size of
+the source: one node per 10 bytes and 2 pool bytes per byte (a parse of the benchmark's corpora creates up to 0.087
+nodes and 1.9 pool bytes per byte, the nodes it unlinks included), so that a parse seldom grows them; the doubling
+stays for the documents that need more. Measured at the peak of a parse
+([Memory](/reference/performance-analysis#memory)), the whole parse of the 10 MB generated document peaks at 14.8
+bytes of heap per byte of Markdown, three copies of the input among them (18.3 when the arrays grew by doubling
+from 64 nodes), the docs corpus at 14.6 (13.9: its text makes fewer nodes per byte than the reservation assumes).
 
 ## Editing
 

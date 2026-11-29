@@ -21,7 +21,7 @@ module baruch_options
 !< `write_markdown_file` into a file) their `write_markdown` hooks, with LF line endings or, with `crlf`, CRLF.
 use penf,             only : I4P
 use stringifor,       only : string
-use baruch_document,  only : markdown_document
+use baruch_document,  only : markdown_document, reserve_for_source
 use baruch_extension, only : markdown_extension, extension_slot
 use baruch_blocks,    only : parse_blocks
 use baruch_inlines,   only : parse_inlines
@@ -218,6 +218,13 @@ contains
 
    allocate(empty(0))
    call doc%initialize(stat=ierr, errmsg=msg)
+   if (ierr == BARUCH_OK) then
+      call reserve_for_source(doc, ierr)
+      if (ierr /= BARUCH_OK) then
+         ierr = BARUCH_ERR_ALLOCATION
+         msg = 'markdown_options%parse: cannot reserve the tree of a source of '//istr(doc%source_length())//' bytes'
+      endif
+   endif
    if (ierr == BARUCH_OK) call self%register_kinds(doc, stat=ierr, errmsg=msg)
    if (ierr == BARUCH_OK) then
       if (self%slots_used > 0_I4P) then
