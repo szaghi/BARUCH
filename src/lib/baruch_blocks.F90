@@ -101,7 +101,13 @@ contains
    enddo
    if (ierr == BARUCH_OK) call close_blocks(p, doc, slots, 2_I4P, ierr, msg)
    if (ierr == BARUCH_OK) call doc%set_span(doc%root(), 1_I4P, len(p%src, kind=I4P))
-   if (ierr /= BARUCH_OK) call status_error(ierr, msg, stat, errmsg)
+   if (ierr /= BARUCH_OK) then
+      if (ln > doc%lines_number()) then
+         call status_error(ierr, parse_message(msg, 'the blocks closed at the end of the source'), stat, errmsg)
+      else
+         call status_error(ierr, parse_message(msg, 'the blocks of line '//istr(ln)), stat, errmsg)
+      endif
+   endif
    endsubroutine parse_blocks
 
    ! private
@@ -481,8 +487,8 @@ contains
          call p%advance_bytes(ns + matched - p%offset)
          call open_core(p, doc, slots, NODE_HEADING, CONTENT_LINES, first, 0_I4P, 0_I4P, cont, all_matched, node, &
                         ierr, msg)
-         if (ierr == BARUCH_OK) call doc%set_heading_level(node, level, stat=ierr, errmsg=msg)
-         if (ierr == BARUCH_OK) call doc%set_int_slot(node, SLOT_HEADING_FORM, HEADING_ATX, stat=ierr, errmsg=msg)
+         if (ierr == BARUCH_OK) call doc%set_heading_level(node, level, stat=ierr)
+         if (ierr == BARUCH_OK) call doc%set_int_slot(node, SLOT_HEADING_FORM, HEADING_ATX, stat=ierr)
          claimed = ierr == BARUCH_OK
          leaf = .true.
          return
@@ -492,10 +498,10 @@ contains
       if (matched > 0_I4P) then
          call open_core(p, doc, slots, NODE_CODE_BLOCK, CONTENT_LINES, first, ns - p%offset, 0_I4P, cont, &
                         all_matched, node, ierr, msg)
-         if (ierr == BARUCH_OK) call doc%set_int_slot(node, SLOT_CODE_FORM, CODE_FENCED, stat=ierr, errmsg=msg)
+         if (ierr == BARUCH_OK) call doc%set_int_slot(node, SLOT_CODE_FORM, CODE_FENCED, stat=ierr)
          if (ierr == BARUCH_OK) call doc%set_int_slot(node, SLOT_CODE_FENCE_CHAR,                    &
-                                                     iachar(p%src(first:first), kind=I4P), stat=ierr, errmsg=msg)
-         if (ierr == BARUCH_OK) call doc%set_int_slot(node, SLOT_CODE_FENCE_LENGTH, matched, stat=ierr, errmsg=msg)
+                                                     iachar(p%src(first:first), kind=I4P), stat=ierr)
+         if (ierr == BARUCH_OK) call doc%set_int_slot(node, SLOT_CODE_FENCE_LENGTH, matched, stat=ierr)
          call p%advance_bytes(ns + matched - p%offset)
          claimed = ierr == BARUCH_OK
          leaf = .true.
@@ -526,7 +532,7 @@ contains
          if (break_char > 0_I4P) then
             call open_core(p, doc, slots, NODE_THEMATIC_BREAK, CONTENT_NONE, first, 0_I4P, 0_I4P, cont, all_matched, &
                            node, ierr, msg)
-            if (ierr == BARUCH_OK) call doc%set_int_slot(node, SLOT_BREAK_CHAR, break_char, stat=ierr, errmsg=msg)
+            if (ierr == BARUCH_OK) call doc%set_int_slot(node, SLOT_BREAK_CHAR, break_char, stat=ierr)
             call p%advance_bytes(p%remaining())
             claimed = ierr == BARUCH_OK
             leaf = .true.
@@ -558,10 +564,9 @@ contains
          if (.not. lists_match(p, doc, cont, ordered, marker)) then
             call open_core(p, doc, slots, NODE_LIST, CONTENT_BLOCKS, first, 0_I4P, 0_I4P, cont, all_matched, node, &
                            ierr, msg)
-            if (ierr == BARUCH_OK) call doc%set_list_type(node, merge(LIST_ORDERED, LIST_BULLET, ordered), stat=ierr, &
-                                                          errmsg=msg)
-            if (ierr == BARUCH_OK .and. ordered) call doc%set_list_start(node, number, stat=ierr, errmsg=msg)
-            if (ierr == BARUCH_OK) call doc%set_int_slot(node, SLOT_LIST_MARKER, marker, stat=ierr, errmsg=msg)
+            if (ierr == BARUCH_OK) call doc%set_list_type(node, merge(LIST_ORDERED, LIST_BULLET, ordered), stat=ierr)
+            if (ierr == BARUCH_OK .and. ordered) call doc%set_list_start(node, number, stat=ierr)
+            if (ierr == BARUCH_OK) call doc%set_int_slot(node, SLOT_LIST_MARKER, marker, stat=ierr)
             if (ierr /= BARUCH_OK) return
          endif
          call open_core(p, doc, slots, NODE_ITEM, CONTENT_BLOCKS, first, marker_offset + padding, p%ln, cont, &
@@ -574,7 +579,7 @@ contains
       call p%advance_columns(CODE_INDENT)
       call open_core(p, doc, slots, NODE_CODE_BLOCK, CONTENT_LINES, first, 0_I4P, 0_I4P, cont, all_matched, node, &
                      ierr, msg)
-      if (ierr == BARUCH_OK) call doc%set_int_slot(node, SLOT_CODE_FORM, CODE_INDENTED, stat=ierr, errmsg=msg)
+      if (ierr == BARUCH_OK) call doc%set_int_slot(node, SLOT_CODE_FORM, CODE_INDENTED, stat=ierr)
       claimed = ierr == BARUCH_OK
       leaf = .true.
    endif
@@ -603,7 +608,7 @@ contains
       if (ierr /= BARUCH_OK) return
       all_matched = .true.
    endif
-   node = doc%new_node(kind, stat=ierr, errmsg=msg)
+   node = doc%new_node(kind, stat=ierr)
    if (ierr /= BARUCH_OK) return
    call add_block(p, doc, slots, node, 0_I4P, content, first, a, b, ierr, msg)
    endsubroutine open_core
@@ -646,13 +651,13 @@ contains
    call extract_definitions(p, doc, para, ierr, msg)
    if (ierr /= BARUCH_OK .or. p%tip_lines == 0_I4P) return
    first = first_nonspace(p, 1_I4P)
-   h = doc%new_node(NODE_HEADING, stat=ierr, errmsg=msg)
-   if (ierr == BARUCH_OK) call doc%insert_before(para, h, stat=ierr, errmsg=msg)
-   if (ierr == BARUCH_OK) call doc%set_heading_level(h, level, stat=ierr, errmsg=msg)
-   if (ierr == BARUCH_OK) call doc%set_int_slot(h, SLOT_HEADING_FORM, HEADING_SETEXT, stat=ierr, errmsg=msg)
-   if (ierr == BARUCH_OK) call doc%set_span(h, first, p%ll, stat=ierr, errmsg=msg)
+   h = doc%new_node(NODE_HEADING, stat=ierr)
+   if (ierr == BARUCH_OK) call doc%insert_before(para, h, stat=ierr)
+   if (ierr == BARUCH_OK) call doc%set_heading_level(h, level, stat=ierr)
+   if (ierr == BARUCH_OK) call doc%set_int_slot(h, SLOT_HEADING_FORM, HEADING_SETEXT, stat=ierr)
+   if (ierr == BARUCH_OK) call doc%set_span(h, first, p%ll, stat=ierr)
    if (ierr == BARUCH_OK) call add_text_node(doc, h, paragraph_text(p), first, p%tip_last(p%tip_lines), ierr, msg)
-   if (ierr == BARUCH_OK) call doc%unlink(para, stat=ierr, errmsg=msg)
+   if (ierr == BARUCH_OK) call doc%unlink(para, stat=ierr)
    if (ierr /= BARUCH_OK) return
    p%tip_lines = 0_I4P
    p%depth = cont - 1_I4P
@@ -752,7 +757,7 @@ contains
    character(:), allocatable, intent(inout) :: msg      !< Message.
    integer(I4P)                             :: node     !< Paragraph.
 
-   node = doc%new_node(NODE_PARAGRAPH, stat=ierr, errmsg=msg)
+   node = doc%new_node(NODE_PARAGRAPH, stat=ierr)
    if (ierr /= BARUCH_OK) return
    call p%advance_bytes(p%nonspace - p%offset)
    call add_block(p, doc, slots, node, 0_I4P, CONTENT_PARAGRAPH, p%lf + p%nonspace - 1_I4P, 0_I4P, 0_I4P, ierr, msg)
@@ -779,7 +784,7 @@ contains
       call close_blocks(p, doc, slots, p%depth, ierr, msg)
       if (ierr /= BARUCH_OK) return
    enddo
-   call doc%append_child(p%open_node(p%depth), node, stat=ierr, errmsg=msg)
+   call doc%append_child(p%open_node(p%depth), node, stat=ierr)
    if (ierr /= BARUCH_OK) return
    call p%push(node, owner, content, first, a, b)
    if (content == CONTENT_LINES .or. content == CONTENT_PARAGRAPH) p%tip_lines = 0_I4P
@@ -853,9 +858,9 @@ contains
          case(NODE_CODE_BLOCK)
             call finish_code_block(p, doc, n, ierr, msg)
          case(NODE_HTML_BLOCK)
-            call doc%set_literal(n, lines_text(p, 1_I4P, p%tip_lines), stat=ierr, errmsg=msg)
+            call doc%set_literal(n, lines_text(p, 1_I4P, p%tip_lines), stat=ierr)
          case(NODE_LIST)
-            call doc%set_list_tight(n, list_is_tight(p, doc, n), stat=ierr, errmsg=msg)
+            call doc%set_list_tight(n, list_is_tight(p, doc, n), stat=ierr)
          endselect
          if (ierr /= BARUCH_OK) return
       endif
@@ -878,11 +883,11 @@ contains
    call extract_definitions(p, doc, n, ierr, msg)
    if (ierr /= BARUCH_OK) return
    if (p%tip_lines == 0_I4P) then
-      call doc%unlink(n, stat=ierr, errmsg=msg)
+      call doc%unlink(n, stat=ierr)
       return
    endif
    first = first_nonspace(p, 1_I4P)
-   call doc%set_span(n, first, p%tip_last(p%tip_lines), stat=ierr, errmsg=msg)
+   call doc%set_span(n, first, p%tip_last(p%tip_lines), stat=ierr)
    if (ierr == BARUCH_OK) call add_text_node(doc, n, paragraph_text(p), first, p%tip_last(p%tip_lines), ierr, msg)
    endsubroutine finish_paragraph
 
@@ -924,7 +929,7 @@ contains
       endif
       if (b >= a) call add_text_node(doc, n, p%src(a:b), a, b, ierr, msg)
    endif
-   if (ierr == BARUCH_OK) call doc%set_int_slot(n, SLOT_HEADING_CLOSING, closing, stat=ierr, errmsg=msg)
+   if (ierr == BARUCH_OK) call doc%set_int_slot(n, SLOT_HEADING_CLOSING, closing, stat=ierr)
    endsubroutine finish_atx_heading
 
    subroutine finish_code_block(p, doc, n, ierr, msg)
@@ -952,9 +957,9 @@ contains
             if (.not. is_space_or_tab(p%src(b:b))) exit
             b = b - 1_I4P
          enddo
-         if (b >= a) call doc%set_info(n, unescape_string(p%src(a:b)), stat=ierr, errmsg=msg)
+         if (b >= a) call doc%set_info(n, unescape_string(p%src(a:b)), stat=ierr)
       endif
-      if (ierr == BARUCH_OK) call doc%set_literal(n, lines_text(p, 2_I4P, p%tip_lines), stat=ierr, errmsg=msg)
+      if (ierr == BARUCH_OK) call doc%set_literal(n, lines_text(p, 2_I4P, p%tip_lines), stat=ierr)
    else
       last = p%tip_lines
       do while (last > 0_I4P)
@@ -966,7 +971,7 @@ contains
          if (k <= p%tip_last(last)) exit
          last = last - 1_I4P
       enddo
-      call doc%set_literal(n, lines_text(p, 1_I4P, last), stat=ierr, errmsg=msg)
+      call doc%set_literal(n, lines_text(p, 1_I4P, last), stat=ierr)
    endif
    endsubroutine finish_code_block
 
@@ -1059,13 +1064,12 @@ contains
       do j=pos, next - 1_I4P
          if (text(j:j) == LF) lines = lines + 1_I4P
       enddo
-      def = doc%new_node(NODE_LINK_REFERENCE_DEFINITION, stat=ierr, errmsg=msg)
-      if (ierr == BARUCH_OK) call doc%insert_before(para, def, stat=ierr, errmsg=msg)
-      if (ierr == BARUCH_OK) call doc%set_label(def, text(label_first:label_last), stat=ierr, errmsg=msg)
-      if (ierr == BARUCH_OK) call doc%set_destination(def, destination, stat=ierr, errmsg=msg)
-      if (ierr == BARUCH_OK) call doc%set_title(def, title, stat=ierr, errmsg=msg)
-      if (ierr == BARUCH_OK) call doc%set_span(def, first_nonspace(p, k), p%tip_last(k + lines - 1_I4P), stat=ierr, &
-                                               errmsg=msg)
+      def = doc%new_node(NODE_LINK_REFERENCE_DEFINITION, stat=ierr)
+      if (ierr == BARUCH_OK) call doc%insert_before(para, def, stat=ierr)
+      if (ierr == BARUCH_OK) call doc%set_label(def, text(label_first:label_last), stat=ierr)
+      if (ierr == BARUCH_OK) call doc%set_destination(def, destination, stat=ierr)
+      if (ierr == BARUCH_OK) call doc%set_title(def, title, stat=ierr)
+      if (ierr == BARUCH_OK) call doc%set_span(def, first_nonspace(p, k), p%tip_last(k + lines - 1_I4P), stat=ierr)
       if (ierr /= BARUCH_OK) return
       k = k + lines
       pos = next
@@ -1084,10 +1088,10 @@ contains
    character(:), allocatable, intent(inout) :: msg    !< Message.
    integer(I4P)                             :: t      !< Text node.
 
-   t = doc%new_node(NODE_TEXT, stat=ierr, errmsg=msg)
-   if (ierr == BARUCH_OK) call doc%set_literal(t, text, stat=ierr, errmsg=msg)
-   if (ierr == BARUCH_OK) call doc%set_span(t, first, last, stat=ierr, errmsg=msg)
-   if (ierr == BARUCH_OK) call doc%append_child(parent, t, stat=ierr, errmsg=msg)
+   t = doc%new_node(NODE_TEXT, stat=ierr)
+   if (ierr == BARUCH_OK) call doc%set_literal(t, text, stat=ierr)
+   if (ierr == BARUCH_OK) call doc%set_span(t, first, last, stat=ierr)
+   if (ierr == BARUCH_OK) call doc%append_child(parent, t, stat=ierr)
    endsubroutine add_text_node
 
    function paragraph_text(p) result(text)
@@ -1238,6 +1242,20 @@ contains
       if (len(why) > 0) msg = msg//': '//why
    endif
    endfunction hook_message
+
+   pure function parse_message(msg, what) result(message)
+   !< Return the message of a failed parse: the parser's own (a hook's, a broken contract's), else, for a failure of
+   !< the document (the parser's calls of its setters pass no `errmsg`: only memory can fail them), one naming what was
+   !< being added to the tree.
+   character(:), allocatable, intent(in) :: msg     !< The parser's message (unallocated or empty: none).
+   character(*),              intent(in) :: what    !< What was being added to the tree.
+   character(:), allocatable             :: message !< Message.
+
+   message = 'markdown_options%parse: cannot add '//what//' to the tree'
+   if (allocated(msg)) then
+      if (len(msg) > 0) message = msg
+   endif
+   endfunction parse_message
 
    pure function istr(i) result(s)
    !< Return an integer as text.
