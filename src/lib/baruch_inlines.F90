@@ -153,8 +153,9 @@ contains
    !< Parse the inline content of every paragraph and heading of a document whose blocks are parsed (as
    !< `markdown_options%parse` leaves them), and of every block of an enabled extension whose `contains_inlines` is
    !< true, with the inline hooks of the enabled extensions of `slots`: each block's text node is replaced by its inline
-   !< nodes. The tree is compacted at the end, so it holds no tombstone. A nonzero status comes from an extension (a
-   !< hook failing or breaking the contract, two extensions declaring one delimiter) or from memory.
+   !< nodes. The tree is compacted at the end, the block parse's tombstones with the inlines' own, so it holds no
+   !< tombstone. A nonzero status comes from an extension (a hook failing or breaking the contract, two extensions
+   !< declaring one delimiter) or from memory.
    type(markdown_document),   intent(inout)         :: doc      !< Document.
    type(extension_slot),      intent(in)            :: slots(:) !< Extensions of the options.
    integer(I4P),              intent(out), optional :: stat   !< Status.
@@ -191,7 +192,9 @@ contains
       if (ierr /= BARUCH_OK) exit
       parsed = .true.
    enddo
-   if (ierr == BARUCH_OK .and. parsed) call doc%compact(stat=ierr, errmsg=msg)
+   ! the block parse's tombstones (setext headings, paragraphs of definitions only) are dropped here with the inlines'
+   if (ierr == BARUCH_OK .and. (parsed .or. doc%nodes_number() < doc%last_node())) &
+      call doc%compact(stat=ierr, errmsg=msg)
    if (ierr /= BARUCH_OK) call status_error(ierr, msg, stat, errmsg)
    endsubroutine parse_inlines
 

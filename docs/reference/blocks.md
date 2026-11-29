@@ -40,9 +40,10 @@ fails or breaks the hook contract, or memory runs out.
 - **No copies of the text per container.** The source is copied once; a line is a slice of it, and a container's
   marker is consumed by moving an offset and a column (tab stops of 4). A block's strings are built when it closes.
 - **No tombstones in a parsed tree.** A setext underline turns its paragraph into a heading and a paragraph of link
-  reference definitions only goes away; the tree is compacted once at the end of such a parse, so the handles of a
-  parsed document run from 1 to `nodes_number()` with no gap. They follow the order the nodes were created in, not
-  necessarily the document order (a heading made from a paragraph comes after the paragraph's text): walk the links.
+  reference definitions only goes away; the tree is compacted once, by the inline phase at the end of the parse (these
+  tombstones with its own), so the handles of a parsed document run from 1 to `nodes_number()` with no gap. They
+  follow the order the nodes were created in, not necessarily the document order (a heading made from a paragraph
+  comes after the paragraph's text): walk the links.
 
 ## Kinds and their fields
 

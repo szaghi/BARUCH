@@ -40,7 +40,8 @@ module baruch_blocks
 !< The source style is recorded in the slots of `baruch_kinds_nodes`: bullet character or ordered delimiter, ATX or
 !< setext and the closing `#`s, fence character and length, thematic break character. A setext underline turns the
 !< paragraph into a heading (a new node; the paragraph becomes a tombstone), and a paragraph made of definitions only
-!< goes: the tree is compacted once at the end of a parse that left tombstones, so a parsed document has none.
+!< goes. The tombstones stay until the inline parse: `parse_inlines` compacts the tree once at its end, these with its
+!< own, so a parsed document has none.
 !<
 !< **The hook contract**, checked here (`BARUCH_ERR_CONTRACT`, the parse stops, never loops): a claimed start returns a
 !< new detached block of an extension kind; it consumes `0 <= consumed <= ` what is left of the line, and at least one
@@ -97,7 +98,6 @@ contains
       if (ierr /= BARUCH_OK) exit
    enddo
    if (ierr == BARUCH_OK) call close_blocks(p, doc, slots, 2_I4P, ierr, msg)
-   if (ierr == BARUCH_OK .and. p%tombstones) call doc%compact(stat=ierr, errmsg=msg)
    if (ierr == BARUCH_OK) call doc%set_span(doc%root(), 1_I4P, len(p%src, kind=I4P))
    if (ierr /= BARUCH_OK) call status_error(ierr, msg, stat, errmsg)
    endsubroutine parse_blocks
@@ -404,7 +404,6 @@ contains
       p%tip_lines = p%tip_lines - taken
       if (p%tip_lines == 0_I4P) then
          call doc%unlink(paragraph)
-         p%tombstones = .true.
          p%open_last(cont - 1_I4P) = max(p%open_last(cont - 1_I4P), p%open_last(cont))
          p%depth = p%depth - 1_I4P
       else
@@ -653,7 +652,6 @@ contains
    if (ierr == BARUCH_OK) call add_text_node(doc, h, paragraph_text(p), first, p%tip_last(p%tip_lines), ierr, msg)
    if (ierr == BARUCH_OK) call doc%unlink(para, stat=ierr, errmsg=msg)
    if (ierr /= BARUCH_OK) return
-   p%tombstones = .true.
    p%tip_lines = 0_I4P
    p%depth = cont - 1_I4P
    p%open_last(p%depth) = max(p%open_last(p%depth), p%ll)
@@ -879,7 +877,6 @@ contains
    if (ierr /= BARUCH_OK) return
    if (p%tip_lines == 0_I4P) then
       call doc%unlink(n, stat=ierr, errmsg=msg)
-      p%tombstones = .true.
       return
    endif
    first = first_nonspace(p, 1_I4P)

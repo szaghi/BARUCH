@@ -107,6 +107,9 @@ per byte of Markdown, three copies of the input among them.
 - **`compact` is the one operation that renumbers.** The live nodes keep their order: a node's new handle is the
   number of live nodes up to it, so the root stays 1. Detached live nodes (created and never linked) are kept.
   Every handle the caller holds must go through `map`.
+- **A parse compacts once.** The block phase leaves its tombstones (a paragraph turned into a setext heading, a
+  paragraph of link reference definitions only) to the inline phase, which compacts the tree at its end, those with its
+  own; the extensions' `post_process` hooks compact again only if they unlinked nodes. A parsed tree has no tombstone.
 
 ## Spans
 

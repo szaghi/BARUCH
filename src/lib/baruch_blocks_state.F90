@@ -52,7 +52,6 @@ type :: block_parser
    integer(I4P)              :: indent = 0_I4P        !< Columns from `offset` to `nonspace`.
    logical                   :: blank = .true.        !< Nothing but spaces and tabs from `offset`.
    integer(I4P)              :: break_fail = 0_I4P    !< Where a thematic break scan failed on this line (0 none).
-   logical                   :: tombstones = .false.  !< The parse unlinked nodes: the tree is compacted at the end.
    integer(I4P)              :: depth = 0_I4P         !< Open blocks, the root included.
    integer(I4P), allocatable :: open_node(:)          !< Node of each open block, root first.
    integer(I4P), allocatable :: open_owner(:)         !< Its owner: 0 the core, else the slot of its extension.
