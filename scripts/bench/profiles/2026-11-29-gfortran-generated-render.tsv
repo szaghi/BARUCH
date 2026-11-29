@@ -1,0 +1,51 @@
+# mode: profile-gnu (GNU Fortran (GCC) 16.2.0)
+# corpus: generated, 10009780 bytes, sha256 903bb3011adc2f5f
+# stage: render (inside __baruch_options_MOD_render_html_character)
+# extensions: none
+# runtime: /opt/gcc/bin/16.2.0/lib64/libgfortran.so.5
+# profiler: valgrind-3.22.0
+# driver: stage render bytes 10009780 repeat 1 best  5.18917E+00 total  5.18917E+00 lines 230294 nodes 662040 texts 292550 text 6628509 output 11509814
+# tool: callgrind, event Ir, top 40 functions by exclusive Ir
+# total: 1310561520 Ir collected, 130.9 per input byte (10009780 bytes)
+function	object	exclusive	inclusive	calls	exclusive/byte	inclusive/byte	calls/byte
+__baruch_html_MOD_escape_html	baruch_bench	191334688	206543797	346535	19.11	20.63	0.03462
+__baruch_document_MOD_node_ok	baruch_bench	131085936	149292316	11096605	13.1	14.91	1.109
+_int_free	libc.so.6	92873993	93625416	8008029	9.278	9.353	0.8
+__baruch_walk_MOD_walk_step	baruch_bench	78034049	285451096	877337	7.796	28.52	0.08765
+__baruch_document_MOD_node_kind	baruch_bench	73823739	147647478	1800579	7.375	14.75	0.1799
+_gfortran_string_index	libgfortran.so.5.0.0	72858378	72858378	399870	7.279	7.279	0.03995
+malloc	libc.so.6	64489586	67895465	6713583	6.443	6.783	0.6707
+__baruch_html_MOD_render_core	baruch_bench	58736805	960074225	871304	5.868	95.91	0.08705
+__baruch_html_MOD_render_tree	baruch_bench	50074590	1309291173	1	5.003	130.8	9.99e-08
+free	libc.so.6	46175536	131970298	1876146	4.613	13.18	0.1874
+__baruch_html_MOD_put	baruch_bench	36242934	48488021	862927	3.621	4.844	0.08621
+go_to.1	baruch_bench	35849624	107677324	861953	3.581	10.76	0.08611
+__baruch_document_MOD_literal	baruch_bench	32892184	205192351	316271	3.286	20.5	0.0316
+__memcpy_avx_unaligned_erms	libc.so.6	32196439	32196439	3223889	3.216	3.216	0.3221
+__baruch_document_MOD_kind_ok	baruch_bench	30592652	48255698	809215	3.056	4.821	0.08084
+__baruch_html_MOD_escape_href	baruch_bench	30367610	105083228	41272	3.034	10.5	0.004123
+realloc	libc.so.6	29495984	72987344	796220	2.947	7.292	0.07954
+__baruch_document_MOD_next_sibling	baruch_bench	27143599	54287198	662039	2.712	5.423	0.06614
+__baruch_document_MOD_get_string	baruch_bench	23291485	47758749	809215	2.327	4.771	0.08084
+__memset_avx2_unaligned_erms	libc.so.6	21982054	21982054	23464	2.196	2.196	0.002344
+_int_realloc	libc.so.6	19837458	43491360	687115	1.982	4.345	0.06864
+__baruch_status_MOD_status_ok	baruch_bench	18206402	18206444	10690393	1.819	1.819	1.068
+__baruch_document_MOD_parent	baruch_bench	17934589	35869178	437429	1.792	3.583	0.0437
+_int_malloc	libc.so.6	16214256	17704838	345609	1.62	1.769	0.03453
+__baruch_document_MOD_is_node	baruch_bench	11405381	11405381	877337	1.139	1.139	0.08765
+__baruch_document_MOD_first_child	baruch_bench	8827136	17654272	215296	0.8819	1.764	0.02151
+__baruch_document_MOD_title	baruch_bench	7128592	40255868	70704	0.7122	4.022	0.007063
+__baruch_document_MOD_kind_ok.constprop.0	baruch_bench	6088128	9988335	95127	0.6082	0.9979	0.009503
+__baruch_document_MOD_root	baruch_bench	5264028	5264028	877338	0.5259	0.5259	0.08765
+_gfortran_concat_string	libgfortran.so.5.0.0	5257694	11720111	202219	0.5253	1.171	0.0202
+__baruch_html_MOD_in_tight_list	baruch_bench	5177384	38865848	79172	0.5172	3.883	0.007909
+__baruch_document_MOD_destination	baruch_bench	4251016	28877335	41272	0.4247	2.885	0.004123
+__baruch_document_MOD_list_tight	baruch_bench	3232242	9186372	56706	0.3229	0.9177	0.005665
+__baruch_document_MOD_list_type	baruch_bench	1766202	5019732	30986	0.1764	0.5015	0.003096
+malloc_consolidate	libc.so.6	1160160	1179750	4753	0.1159	0.1179	0.0004748
+__baruch_kinds_nodes_MOD_is_core_block_kind	baruch_bench	1147554	1147554	191259	0.1146	0.1146	0.01911
+data_transfer_init	libgfortran.so.5.0.0	922354	33617376	4686	0.09215	3.358	0.0004681
+formatted_transfer_scalar_write	libgfortran.so.5.0.0	912990	3146304	9389	0.09121	0.3143	0.000938
+0x00000000048668d0	???	818240	6546693	409127	0.08174	0.654	0.04087
+__baruch_html_MOD_cr	baruch_bench	641282	641282	64662	0.06407	0.06407	0.00646
+other (121 functions)	-	14826567	-	1166292	1.481	-	0.1165

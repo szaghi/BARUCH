@@ -73,6 +73,18 @@ class Table:
             raise DataError(f'{self.path.name}: no corpus size')
         return int(m.group(1))
 
+    def driver(self, key: str) -> int:
+        """A count of the driver's line in the header (`driver: stage ... KEY N ...`)."""
+        words = self.meta.get('driver', '').split()
+        for k, w in enumerate(words[:-1]):
+            if w == key:
+                return int(words[k + 1])
+        raise DataError(f'{self.path.name}: no {key} in the driver line')
+
+    def calls(self, name: str) -> int:
+        """The calls of a count row of a phases table."""
+        return int(self.row('count', name)['calls'])
+
     def row(self, kind: str, name: str) -> dict[str, str]:
         """The row of a phases table with this kind and name."""
         for r in self.rows:
@@ -327,6 +339,79 @@ def parse_check(data: Data) -> list[str]:
             if float(r['attributed']) < THRESHOLD]
 
 
+GROUPS = ('validation', 'accessors', 'runtime', 'libc', 'allocator', 'copies')
+
+
+def group_table(rows: list[dict[str, object]], first: tuple[str, ...] = ()) -> list[str]:
+    """The groups of each row as shares of its total (and the shares of the phases named in `first`)."""
+    names = first + GROUPS
+    out = ['| Corpus | Compiler | ' + ' | '.join(names) + ' |', '|---|---|' + '--:|' * len(names)]
+    for r in rows:
+        t = float(r['total'])
+        out.append(f'| {r["corpus"]} | {r["compiler"]} | ' + ' | '.join(f'{100 * r[p] / t:.1f} %' for p in names)
+                   + ' |')
+    return out
+
+
+# rendering (step 2.2): the phases of the render stage
+RENDER_PHASES = ('walk', 'nodes', 'escaping', 'buffer', 'hooks', 'document')
+RENDER_PARTS = ('walk (walk_step)', 'nodes (render_core)', 'escaping', 'buffer (put)', 'hooks', 'other (result, rest)')
+
+
+def render_rows(data: Data) -> list[dict[str, object]]:
+    """Per corpus and compiler: the instructions of each phase of the render, the counts, the attribution."""
+    rows = []
+    for corpus in CORPORA:
+        for compiler in COMPILERS:
+            t = data.get(compiler, corpus, 'render', 'phases')
+            phases = {p: t.ir('phase', p) for p in RENDER_PHASES}
+            named = sum(phases[p] for p in ('walk', 'nodes', 'escaping', 'buffer', 'hooks'))
+            rows.append({
+                'corpus': corpus, 'compiler': compiler, 'bytes': t.nbytes, 'total': t.total, **phases,
+                'other': t.total - named, 'attributed': 100.0 * named / t.total,
+                'output': t.driver('output'), 'nodes_n': t.driver('nodes'),
+                'allocations': t.calls('buffer_allocations'), 'events': t.calls('events'),
+                **{g: t.ir('group', g) for g in GROUPS},
+            })
+    return rows
+
+
+def render_figure(data: Data, colors: dict[str, str]) -> str:
+    """The render by phase, instructions per input byte, per corpus and compiler."""
+    bars = []
+    for r in render_rows(data):
+        n = float(r['bytes'])
+        bars.append(Bar(f'{r["corpus"]} · {r["compiler"]}',
+                        [r[p] / n for p in ('walk', 'nodes', 'escaping', 'buffer', 'hooks')] + [r['other'] / n]))
+    return stacked(colors, 'RENDERING (THE TREE TO HTML), BY PHASE: INSTRUCTIONS PER INPUT BYTE', 'The rendering of '
+                   'each corpus by phase, instructions per input byte, for gfortran, nvfortran and ifx: the walk, the '
+                   'per-node code, escaping, the output buffer, the extension hooks, other', list(RENDER_PARTS), bars,
+                   'Ir/B')
+
+
+def render_tables(data: Data) -> str:
+    """The tables of the section "Rendering"."""
+    rows = render_rows(data)
+    out = ['| Corpus | Compiler | Ir/B | walk | nodes | escaping | buffer | hooks | other | attributed | events/B | '
+           'Ir/event | buffer allocations | per MB of output |', '|---|---|' + '--:|' * 12]
+    for r in rows:
+        n = float(r['bytes'])
+        out.append(f'| {r["corpus"]} | {r["compiler"]} | {r["total"] / n:.1f} | ' + ' | '.join(
+            f'{r[p] / n:.1f}' for p in ('walk', 'nodes', 'escaping', 'buffer', 'hooks', 'other'))
+            + f' | {r["attributed"]:.2f} % | {r["events"] / n:.4f} | {r["total"] / r["events"]:.0f} | '
+              f'{r["allocations"]} | {r["allocations"] / (r["output"] / 1e6):.2f} |')
+    out += [''] + group_table(rows)
+    for compiler in COMPILERS:
+        out += ['', top_table(data, compiler, 'generated', 'render', 10)]
+    return '\n'.join(out)
+
+
+def render_check(data: Data) -> list[str]:
+    """The rows whose phases attribute less than the threshold."""
+    return [f'render {r["corpus"]} {r["compiler"]}: {r["attributed"]:.2f} %' for r in render_rows(data)
+            if float(r['attributed']) < THRESHOLD]
+
+
 @dataclass
 class Figure:
     """A figure: how to draw it, its tables and its attribution check."""
@@ -338,6 +423,7 @@ class Figure:
 
 FIGURES: dict[str, Figure] = {
     'perf-parse': Figure(parse_figure, parse_tables, parse_check),
+    'perf-render': Figure(render_figure, render_tables, render_check),
 }
 
 

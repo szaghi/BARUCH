@@ -13,6 +13,8 @@
 #   --stage STAGE    load, parse, render, write, stream or all: what is collected (see below).
 #   --tool TOOL      callgrind (default), cachegrind, dhat, massif, nsys, vtune or phases (see below).
 #   --repeat N       repetitions of the stage under a sampling profiler, nsys or vtune (default 10).
+#   --sink SINK      stream: write the report into its file (file, default) or into /dev/null (null: the summary's
+#                    corpus is report+null).
 #   --extension NAME register a built-in extension in the driver (repeatable), by the names of baruch_bench.
 #   --docs ROOT      make the docs corpus from ROOT/*/docs, as scripts/bench.sh --docs does.
 #   --exclude NAME   leave the repository ROOT/NAME out of the docs corpus (repeatable).
@@ -74,6 +76,7 @@ excludes=()
 top=40
 depth=40
 repeat=10
+sink=file
 save=0
 day=$(date +%F)
 build=1
@@ -90,6 +93,7 @@ while [[ $# -gt 0 ]]; do
     --depth ) [[ $# -ge 2 && "$2" =~ ^[1-9][0-9]*$ ]] || die '--depth needs a positive number'; depth=$2; shift 2 ;;
     --repeat ) [[ $# -ge 2 && "$2" =~ ^[1-9][0-9]*$ ]] || die '--repeat needs a positive number'; repeat=$2; shift 2 ;;
     --save ) save=1; shift ;;
+    --sink ) [[ $# -ge 2 && ( "$2" == file || "$2" == null ) ]] || die '--sink needs file or null'; sink=$2; shift 2 ;;
     --date ) [[ $# -ge 2 && "$2" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || die '--date needs YYYY-MM-DD'; day=$2; shift 2 ;;
     --no-build ) build=0; shift ;;
     -h | --help ) usage; exit 0 ;;
@@ -136,7 +140,9 @@ esac
 alt() { # alt MODULE PROCEDURE... : the symbols of the procedures, as one alternation
   local m=$1 p out=''
   shift
+  # gfortran's clones of a procedure (PROC.part.0, PROC.constprop.0, PROC.isra.0) are the procedure
   for p in "$@"; do out+="${out:+|}$(symbol "$m" "$p")"; done
+  [[ "$compiler" == gfortran ]] && out="($out)(\.\w+)*"
   printf '(%s)' "$out"
 }
 # the allocation entry points the compiled code calls: an allocation counted once, not again inside its wrapper
@@ -145,6 +151,13 @@ case "$compiler" in
   nvfortran ) alloc_rx='(pgf90_alloc([0-9]\S*)?|pgf90_auto_alloc\S*|malloc|realloc)' ;;
   ifx ) alloc_rx='(for_alloc\S*|for_realloc\S*|_mm_malloc|malloc|realloc)' ;;
 esac
+nested() { # nested MODULE HOST PROCEDURE : the symbol of an internal procedure, by compiler
+  case "$compiler" in
+    gfortran ) printf '(%s\\.[0-9]+)' "$3" ;;
+    nvfortran ) printf '(%s_%s_%s)' "$1" "$2" "$3" ;;
+    ifx ) printf '(%s%s_MP_%s_)' "$1" "$2" "$3" ;;
+  esac
+}
 phases_of() { # the --phase, --group and --count options of summarise.py for the stage
   local -a o=()
   case "$stage" in
@@ -167,6 +180,42 @@ phases_of() { # the --phase, --group and --count options of summarise.py for the
           --count "events=$(alt baruch_html render_tree)>$(alt baruch_html render_core)"
           --count "hook_calls=$(alt baruch_html render_tree)>($(alt 'baruch_ext_[a-z0-9_]+' '[a-z0-9_]*write_html')|$(alt \
                      baruch_extension write_html))") ;;
+    write )
+      o+=(--phase "traversal=$(alt baruch_writer write_markdown_document enter_block leave_block block_piece separate \
+                     write_inline_lines inline_content inline_pass enter_inline leave_inline write_heading \
+                     write_code_block write_code_span finish_link what_follows next_in next_in_range is_last_in_block)"
+          --phase "escaping=$(alt baruch_writer escape_text escape_markdown escape_string destination_text info_text \
+                     title_text fence_line bullets_break block_start_escape)"
+          --phase "read_back=$(alt baruch_writer emphasis_reads_back flipped ancestor_clash delimiter_clash \
+                     sibling_edge content_edge both_flanking run_after in_parent_run run_length first_written_child \
+                     written_first written_last starts_with_punctuation is_autolink defines tail_follows)"
+          --phase "output=$(alt baruch_writer put put_raw put_guarded emit_text emit_line ensure push pop last_char)"
+          --phase "style=$(alt baruch_writer prepass choose_list_marker written_setext written_indented break_char \
+                     break_line source_line source_indent line_indent raw_indent item_padding source_blank \
+                     needs_blank source_end column html_after glued_html lazy_after quote_closes glued_to_paragraph \
+                     ends_open_paragraph first_text_char ends_unclosed_html html_type)"
+          --phase "hooks=$(alt baruch_writer offer)|$(alt 'baruch_ext_[a-z0-9_]+' '[a-z0-9_]*write_markdown')"
+          --count "first_passes=$(alt baruch_writer inline_content)>$(alt baruch_writer inline_pass)"
+          --count "retries=$(nested baruch_writer inline_content attempt)>$(alt baruch_writer inline_pass)"
+          --count "escape_calls=\S+>$(alt baruch_writer escape_text)"
+          --count "read_back_calls=\S+>$(alt baruch_writer emphasis_reads_back)"
+          --count "buffer_allocations=$(alt baruch_writer put ensure)>$alloc_rx") ;;
+    stream )
+      o+=(--phase "heading=$(alt baruch_stream heading)" --phase "paragraph=$(alt baruch_stream paragraph)"
+          --phase "list=$(alt baruch_stream begin_list end_list begin_item end_item item)"
+          --phase "code_block=$(alt baruch_stream code_block)"
+          --phase "table=$(alt baruch_stream begin_table table_row end_table)"
+          --phase "flush=$(alt baruch_stream output)"
+          --phase "session=$(alt baruch_stream open_file open_unit start finish)"
+          --group "escaping=^$(alt baruch_stream text_escaped backslashes delimited ends_protected one_line is_raw) "
+          --group "lines=^$(alt baruch_stream emit emit_lines prefixes rstrip separate separation row_line) "
+          --group "buffer=^$(alt baruch_stream put) ")
+      local k
+      for k in heading paragraph begin_list begin_item item code_block table_row; do
+        o+=(--count "$k=$(alt baruch_bench_report write_report)>$(alt baruch_stream $k)")
+      done
+      o+=(--count "flushes=\S+>$(alt baruch_stream output)"
+          --count "buffer_allocations=$(alt baruch_stream put)>$alloc_rx") ;;
   esac
   # the groups, by the exclusive instructions of their functions
   o+=(--group "validation=^($(alt baruch_document node_ok kind_ok link_ok line_ok sibling_ok slot_ok)|$(alt \
@@ -191,6 +240,7 @@ phases_of() { # the --phase, --group and --count options of summarise.py for the
 if [[ "$stage" == stream ]]; then
   file=build/profile/out/$mode-report.md
   name=report
+  [[ "$sink" == file ]] || name+=+$sink
 elif [[ -f "$corpus" ]]; then
   file=$corpus
   name=$(basename "$corpus"); name=${name%.*}
@@ -238,7 +288,7 @@ stage_args() {
   for e in "${extensions[@]}"; do a+=(--extension "$e"); done
   case "$stage" in
     all ) a+=("$file") ;;
-    stream ) a+=(--stage stream --stream "$file") ;;
+    stream ) a+=(--stage stream --sink "$sink" --stream "$file") ;;
     * ) a+=(--stage "$stage" "$file") ;;
   esac
   printf '%s\n' "${a[@]}"

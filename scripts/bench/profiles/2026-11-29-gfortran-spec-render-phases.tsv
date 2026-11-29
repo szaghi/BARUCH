@@ -1,0 +1,27 @@
+# mode: profile-gnu (GNU Fortran (GCC) 16.2.0)
+# corpus: spec, 205025 bytes, sha256 257c41ad946f7a14
+# stage: render (inside __baruch_options_MOD_render_html_character)
+# extensions: none
+# runtime: /opt/gcc/bin/16.2.0/lib64/libgfortran.so.5
+# profiler: valgrind-3.22.0
+# driver: stage render bytes 205025 repeat 1 best  1.10389E-01 total  1.10389E-01 lines 9756 nodes 6465 texts 2831 text 96851 output 228446
+# tool: phases (callgrind --separate-callers=40), event Ir; the instructions of a function go to the innermost phase root on its chain of callers
+# total: 16245557 Ir collected, 79.24 per input byte (205025 bytes); 16244960 in the phases (100 %), 597 in no phase, 0 on truncated chains
+kind	name	Ir	share %	Ir/byte	calls	calls/byte	definition
+phase	walk	2594196	15.97	12.65	-	-	((__baruch_walk_MOD_walk_step)(\.\w+)*)
+phase	nodes	8806194	54.21	42.95	-	-	((__baruch_html_MOD_render_tree|__baruch_html_MOD_render_core|__baruch_html_MOD_code_block|__baruch_html_MOD_plain_text|__baruch_html_MOD_first_heading_text|__baruch_html_MOD_in_tight_list|__baruch_html_MOD_heading_level|__baruch_html_MOD_istr)(\.\w+)*)
+phase	escaping	4118458	25.35	20.09	-	-	((__baruch_html_MOD_escape_html|__baruch_html_MOD_escape_href)(\.\w+)*)
+phase	buffer	493177	3.036	2.405	-	-	((__baruch_html_MOD_put|__baruch_html_MOD_cr)(\.\w+)*)
+phase	hooks	0	0	0	-	-	((__baruch_ext_[a-z0-9_]+_MOD_[a-z0-9_]*write_html)(\.\w+)*)|((__baruch_extension_MOD_write_html)(\.\w+)*)
+phase	document	232935	1.434	1.136	-	-	((__baruch_html_MOD_render_html_document)(\.\w+)*)
+phase	rest	597	0.003675	0.002912	-	-	no phase root on the chain
+phase	truncated	0	0	0	-	-	chains cut at 40 frames with no root
+group	validation	1869210	11.51	9.117	-	-	^(((__baruch_document_MOD_node_ok|__baruch_document_MOD_kind_ok|__baruch_document_MOD_link_ok|__baruch_document_MOD_line_ok|__baruch_document_MOD_sibling_ok|__baruch_document_MOD_slot_ok)(\.\w+)*)|((__baruch_status_MOD_status_ok)(\.\w+)*)) 
+group	accessors	2167951	13.34	10.57	-	-	^((__baruch_document_MOD_is_node|__baruch_document_MOD_node_kind|__baruch_document_MOD_parent|__baruch_document_MOD_first_child|__baruch_document_MOD_last_child|__baruch_document_MOD_next_sibling|__baruch_document_MOD_prev_sibling|__baruch_document_MOD_children_number|__baruch_document_MOD_span_first|__baruch_document_MOD_span_last|__baruch_document_MOD_int_slot|__baruch_document_MOD_string_slot|__baruch_document_MOD_heading_level|__baruch_document_MOD_list_type|__baruch_document_MOD_list_start|__baruch_document_MOD_list_tight|__baruch_document_MOD_literal|__baruch_document_MOD_info|__baruch_document_MOD_destination|__baruch_document_MOD_title|__baruch_document_MOD_label|__baruch_document_MOD_attribute|__baruch_document_MOD_has_attribute|__baruch_document_MOD_attributes_number|__baruch_document_MOD_attribute_name|__baruch_document_MOD_attribute_value|__baruch_document_MOD_get_string|__baruch_document_MOD_string_equals|__baruch_document_MOD_line|__baruch_document_MOD_line_first|__baruch_document_MOD_line_last|__baruch_document_MOD_nth_attribute)(\.\w+)*) 
+group	runtime	593318	3.652	2.894	-	-	\[libgfortran
+group	libc	5011842	30.85	24.45	-	-	\[(libc\.so|libm\.so|ld-linux)
+group	allocator	3811897	23.46	18.59	-	-	^(malloc|free|realloc|calloc|cfree|_int_malloc|_int_free|_int_realloc|malloc_consolidate|unlink_chunk\S*|tcache\S*|sysmalloc|_mid_memalign|__libc_(malloc|free|realloc|calloc)|pgf90_alloc([0-9]\S*)?|pgf90_dealloc\S*|pgf90_auto_alloc\S*|pgf90_auto_dealloc\S*|__fort_\S*malloc\S*|__fort_\S*free\S*|for_allocate\S*|for_deallocate\S*|for_alloc\S*|for_dealloc\S*|_mm_malloc|_mm_free) 
+group	copies	1131180	6.963	5.517	-	-	^(__mem(cpy|move|set)\S*|mem(cpy|move|set)|__c_mcopy\S*|__c_mset\S*|__intel_\S*mem(cpy|move|set)\S*|_intel_fast_mem\S*) 
+count	buffer_allocations	-	-	-	0	0	((__baruch_html_MOD_put)(\.\w+)*)>(malloc|realloc|calloc)
+count	events	-	-	-	8360	0.04078	((__baruch_html_MOD_render_tree)(\.\w+)*)>((__baruch_html_MOD_render_core)(\.\w+)*)
+count	hook_calls	-	-	-	0	0	((__baruch_html_MOD_render_tree)(\.\w+)*)>(((__baruch_ext_[a-z0-9_]+_MOD_[a-z0-9_]*write_html)(\.\w+)*)|((__baruch_extension_MOD_write_html)(\.\w+)*))

@@ -187,13 +187,13 @@ The same instructions by group, as a share of the load and the parse together (t
 
 | Corpus | Compiler | sanitise | index_lines | validation | accessors | runtime | libc | allocator | copies |
 |---|---|--:|--:|--:|--:|--:|--:|--:|--:|
-| spec | gfortran | 4.6 % | 10.4 % | 11.8 % | 7.6 % | 23.4 % | 19.4 % | 12.2 % | 7.1 % |
+| spec | gfortran | 4.6 % | 10.4 % | 12.4 % | 7.6 % | 23.4 % | 19.4 % | 12.2 % | 7.1 % |
 | spec | nvfortran | 4.5 % | 8.8 % | 14.2 % | 6.0 % | 45.2 % | 8.5 % | 22.2 % | 1.2 % |
 | spec | ifx | 2.5 % | 9.9 % | 14.0 % | 6.0 % | 31.6 % | 13.3 % | 18.6 % | 4.8 % |
-| generated | gfortran | 2.4 % | 6.7 % | 12.2 % | 6.0 % | 19.4 % | 17.8 % | 14.4 % | 3.2 % |
+| generated | gfortran | 2.4 % | 6.7 % | 13.1 % | 6.0 % | 19.4 % | 17.8 % | 14.4 % | 3.2 % |
 | generated | nvfortran | 2.9 % | 5.1 % | 14.3 % | 4.6 % | 43.1 % | 9.5 % | 25.4 % | 1.6 % |
 | generated | ifx | 1.0 % | 6.1 % | 13.8 % | 4.5 % | 32.8 % | 11.6 % | 22.8 % | 2.1 % |
-| docs | gfortran | 20.2 % | 7.3 % | 9.4 % | 4.8 % | 21.3 % | 17.6 % | 11.1 % | 6.3 % |
+| docs | gfortran | 20.2 % | 7.3 % | 10.1 % | 4.8 % | 21.3 % | 17.6 % | 11.1 % | 6.3 % |
 | docs | nvfortran | 34.2 % | 4.6 % | 9.2 % | 3.2 % | 51.7 % | 6.0 % | 16.5 % | 1.0 % |
 | docs | ifx | 26.7 % | 6.1 % | 9.9 % | 3.4 % | 30.9 % | 8.7 % | 16.5 % | 2.0 % |
 
@@ -290,3 +290,118 @@ The compaction is the largest single function with gfortran (10 % of the parse i
 node and copies every string into a new pool after each phase that left tombstones, so its cost grows with the tree,
 not with the number of nodes removed. `grow_ints_2d` (3 % with gfortran, 42 calls) is the growth of the tree's integer arrays, copied at each
 doubling.
+
+## Rendering
+
+`render_html` walks the tree once (`walk_step`, the same iterator as [the walk](/reference/walk), events entering
+and leaving each node) and, for each event, offers it to the extensions' `write_html` hooks and otherwise writes the
+core's HTML (`render_core`, a `select case` on the node's kind), escaping texts with `escape_html` and destinations
+with `escape_href`, into an output buffer (`put`) whose capacity starts at twice the source and doubles when full;
+the result is then copied out of the buffer. The phases: `walk` (`walk_step`), `nodes` (`render_tree`,
+`render_core` and its helpers: `code_block`, `plain_text`, `in_tight_list`, `istr`...), `escaping`, `buffer` (`put`,
+`cr`), `hooks` (the extensions' `write_html`, none registered here) and `other` (the copy of the result and the
+stage's own instructions). The walk is `walk` and `nodes` together: the traversal, and the code that reads each node
+to write it.
+
+<figure class="baruch-figure wide">
+  <img class="baruch-day" :src="withBase('/infographics/perf-render.svg')" alt="The rendering of each corpus by phase, instructions per input byte, for gfortran, nvfortran and ifx: the walk, the per-node code, escaping, the output buffer, the extension hooks, other">
+  <img class="baruch-night" :src="withBase('/infographics/perf-render-dark.svg')" alt="The rendering of each corpus by phase, instructions per input byte, for gfortran, nvfortran and ifx: the walk, the per-node code, escaping, the output buffer, the extension hooks, other">
+</figure>
+
+Instructions per input byte by phase; `attributed` is the share of the walk, the escaping, the buffer and the hooks;
+an event is one call of `render_core` (a node entered or left, or a text), and the buffer allocations are those made
+by `put`:
+
+| Corpus | Compiler | Ir/B | walk | nodes | escaping | buffer | hooks | other | attributed | events/B | Ir/event | buffer allocations | per MB of output |
+|---|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| spec | gfortran | 79.2 | 12.7 | 43.0 | 20.1 | 2.4 | 0.0 | 1.1 | 98.56 % | 0.0408 | 1943 | 0 | 0.00 |
+| spec | nvfortran | 152.0 | 17.3 | 81.6 | 40.3 | 12.6 | 0.0 | 0.2 | 99.87 % | 0.0408 | 3728 | 0 | 0.00 |
+| spec | ifx | 119.0 | 18.3 | 60.5 | 35.4 | 3.6 | 0.0 | 1.1 | 99.04 % | 0.0408 | 2918 | 0 | 0.00 |
+| generated | gfortran | 130.9 | 28.5 | 66.2 | 31.1 | 4.9 | 0.0 | 0.1 | 99.90 % | 0.0870 | 1504 | 0 | 0.00 |
+| generated | nvfortran | 255.5 | 39.2 | 132.4 | 59.0 | 24.8 | 0.0 | 0.2 | 99.93 % | 0.0870 | 2936 | 0 | 0.00 |
+| generated | ifx | 285.2 | 41.2 | 100.4 | 136.3 | 7.1 | 0.0 | 0.1 | 99.96 % | 0.0870 | 3276 | 0 | 0.00 |
+| docs | gfortran | 120.6 | 18.9 | 71.5 | 26.8 | 3.3 | 0.0 | 0.1 | 99.89 % | 0.0590 | 2045 | 0 | 0.00 |
+| docs | nvfortran | 211.9 | 25.9 | 115.8 | 52.5 | 17.5 | 0.0 | 0.2 | 99.91 % | 0.0590 | 3594 | 0 | 0.00 |
+| docs | ifx | 200.9 | 27.4 | 87.9 | 80.6 | 4.9 | 0.0 | 0.1 | 99.93 % | 0.0590 | 3406 | 0 | 0.00 |
+
+The walk and the per-node code are 57-75 % of the rendering (ifx on the generated document: 50 %), the escaping
+22-48 %, the buffer 2-10 %; the copy of the result is under 1.5 %. An event costs 1500-2050 instructions with
+gfortran, 2900-3700 with nvfortran and ifx. The buffer never grows: its first
+capacity, twice the source, holds every HTML of the three corpora (1.11-1.18 bytes of HTML per input byte), so 0
+reallocations per MB of output on the three compilers. The hooks cost nothing here, no extension being registered
+(the section Extensions measures them).
+
+The groups, as shares of the rendering:
+
+| Corpus | Compiler | validation | accessors | runtime | libc | allocator | copies |
+|---|---|--:|--:|--:|--:|--:|--:|
+| spec | gfortran | 11.5 % | 13.3 % | 3.7 % | 30.9 % | 23.5 % | 7.0 % |
+| spec | nvfortran | 9.4 % | 9.6 % | 39.2 % | 10.1 % | 25.1 % | 0.4 % |
+| spec | ifx | 10.2 % | 9.5 % | 27.3 % | 13.1 % | 24.9 % | 2.9 % |
+| generated | gfortran | 14.2 % | 16.2 % | 6.7 % | 25.0 % | 20.7 % | 4.1 % |
+| generated | nvfortran | 11.5 % | 11.3 % | 39.8 % | 9.2 % | 24.5 % | 0.0 % |
+| generated | ifx | 8.8 % | 7.8 % | 45.5 % | 8.4 % | 17.4 % | 1.0 % |
+| docs | gfortran | 11.1 % | 12.8 % | 6.1 % | 34.6 % | 22.6 % | 10.9 % |
+| docs | nvfortran | 9.8 % | 10.1 % | 39.8 % | 10.4 % | 26.5 % | 0.1 % |
+| docs | ifx | 9.0 % | 8.3 % | 39.0 % | 10.9 % | 21.7 % | 1.7 % |
+
+Each event reads its node through the checked accessors: validation and accessors are 24-30 % of
+the rendering with gfortran, 19-23 % with nvfortran, 17-20 % with ifx; `node_ok` runs 1.1 times per input
+byte. Every string is copied before it is escaped: `literal`, `destination`, `title` return a new allocatable
+string, and `literal` alone is 15 % of the gfortran rendering of the generated document (inclusive); `escape_html`
+and `escape_href` allocate their result too. `istr`, the integer written
+into an ordered list's `start` or a heading's id through an internal `write`, costs about 9000 instructions a call.
+
+ifx renders the generated document with more instructions than nvfortran (285 against 256 per byte) because of one
+function: `escape_href` tests each byte of a destination against the letter and digit ranges (`c >= 'a' .and. c <=
+'z'`), and ifx compiles each comparison of two characters into a call of its runtime (`for_cpstr_le`,
+`for_cpstr_ge`: 0.6 calls each per input byte, 22 % of the stage). gfortran and nvfortran compare the bytes inline.
+
+The 10 functions of the rendering with the most exclusive instructions, generated document:
+
+| # | Function (gfortran) | Object | Exclusive | Ir/B | Calls/B |
+|--:|---|---|--:|--:|--:|
+| 1 | `__baruch_html_MOD_escape_html` | baruch_bench | 14.60 % | 19.11 | 0.0346 |
+| 2 | `__baruch_document_MOD_node_ok` | baruch_bench | 10.00 % | 13.1 | 1.11 |
+| 3 | `_int_free` | libc.so.6 | 7.09 % | 9.278 | 0.8 |
+| 4 | `__baruch_walk_MOD_walk_step` | baruch_bench | 5.95 % | 7.796 | 0.0877 |
+| 5 | `__baruch_document_MOD_node_kind` | baruch_bench | 5.63 % | 7.375 | 0.18 |
+| 6 | `_gfortran_string_index` | libgfortran.so.5.0.0 | 5.56 % | 7.279 | 0.0399 |
+| 7 | `malloc` | libc.so.6 | 4.92 % | 6.443 | 0.671 |
+| 8 | `__baruch_html_MOD_render_core` | baruch_bench | 4.48 % | 5.868 | 0.0871 |
+| 9 | `__baruch_html_MOD_render_tree` | baruch_bench | 3.82 % | 5.003 | 9.99e-08 |
+| 10 | `free` | libc.so.6 | 3.52 % | 4.613 | 0.187 |
+
+::: details nvfortran
+
+| # | Function (nvfortran) | Object | Exclusive | Ir/B | Calls/B |
+|--:|---|---|--:|--:|--:|
+| 1 | `pgf90_str_copy_klen` | libnvf.so | 15.64 % | 39.96 | 0.26 |
+| 2 | `baruch_html_escape_html_` | baruch_bench | 13.43 % | 34.31 | 0.0346 |
+| 3 | `pgf90_alloc04a_i8` | libnvf.so | 8.05 % | 20.57 | 0.804 |
+| 4 | `baruch_document_node_ok_` | baruch_bench | 6.83 % | 17.46 | 1.11 |
+| 5 | `_int_free` | libc.so.6 | 3.77 % | 9.625 | 0.851 |
+| 6 | `__builtin_va_gparg1` | libnvc.so | 3.73 % | 9.524 | 1.03 |
+| 7 | `pgf90_dealloc03a_i8` | libnvf.so | 3.61 % | 9.234 | 0.243 |
+| 8 | `baruch_document_node_kind_` | baruch_bench | 3.38 % | 8.634 | 0.18 |
+| 9 | `baruch_walk_walk_step_` | baruch_bench | 3.26 % | 8.339 | 0.0877 |
+| 10 | `malloc` | libc.so.6 | 3.14 % | 8.025 | 0.843 |
+
+:::
+
+::: details ifx
+
+| # | Function (ifx) | Object | Exclusive | Ir/B | Calls/B |
+|--:|---|---|--:|--:|--:|
+| 1 | `for_cpstr_le` | baruch_bench | 10.97 % | 31.27 | 0.601 |
+| 2 | `for_cpstr_ge` | baruch_bench | 10.90 % | 31.08 | 0.601 |
+| 3 | `for_index` | baruch_bench | 9.06 % | 25.84 | 0.222 |
+| 4 | `baruch_html_MP_escape_html_` | baruch_bench | 8.80 % | 25.09 | 0.0346 |
+| 5 | `baruch_html_MP_escape_href_` | baruch_bench | 4.72 % | 13.47 | 0.00412 |
+| 6 | `baruch_document_MP_node_ok_` | baruch_bench | 4.59 % | 13.1 | 1.12 |
+| 7 | `baruch_html_MP_render_core_` | baruch_bench | 4.30 % | 12.25 | 0.0871 |
+| 8 | `for_allocate_handle` | baruch_bench | 4.06 % | 11.58 | 0.801 |
+| 9 | `baruch_walk_MP_walk_step_` | baruch_bench | 3.78 % | 10.78 | 0.0877 |
+| 10 | `_int_free` | libc.so.6 | 3.20 % | 9.116 | 0.802 |
+
+:::

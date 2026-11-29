@@ -24,7 +24,9 @@ program baruch_bench
 !< `--stage STAGE` runs one stage alone, for a sampling profiler: what the stage needs is done first, untimed (load:
 !< nothing; parse: the load; render and write: the load and the parse; stream: the report's content), then the stage
 !< runs `N` times. Here `parse` is `markdown_options%parse` alone, the load left out. It prints `stage STAGE bytes B
-!< repeat N best S total S` (B the input's bytes, the report's for stream; seconds).
+!< repeat N best S total S` (B the input's bytes, the report's for stream; seconds), then the document's counts: `lines
+!< L` (load), and for parse, render and write `lines L nodes N texts T text X output O` (live nodes, text nodes, the
+!< bytes of their literals, the bytes of the HTML or Markdown written, 0 for the parse).
 !<
 !< `--stream REPORT` times the streaming writer (`markdown_writer`): a report of about 10 MB (`baruch_bench_report`:
 !< headings, paragraphs, nested lists, code blocks, a table of 100000 rows; the content made beforehand, untimed) is
@@ -231,9 +233,40 @@ contains
    else
       bytes = len(source)
    endif
-   write(*, '(A,A,A,I0,A,I0,2(A,ES12.5))') 'stage ', stage, ' bytes ', bytes, ' repeat ', repeat, ' best ', one, &
-                                            ' total ', total
+   write(*, '(A,A,A,I0,A,I0,2(A,ES12.5))', advance='no') 'stage ', stage, ' bytes ', bytes, ' repeat ', repeat, &
+                                                         ' best ', one, ' total ', total
+   select case(stage)
+   case('load', 'parse')
+      write(*, '(A,I0)', advance='no') ' lines ', doc%lines_number()
+      if (stage == 'parse') call counts(0)
+   case('render')
+      call counts(len(html))
+   case('write')
+      call counts(len(markdown))
+   endselect
+   write(*, '(A)') ''
    endsubroutine run_stage
+
+   subroutine counts(output)
+   !< Append the parsed document's counts to the stage line: its lines, live nodes, text nodes and their bytes, and
+   !< the bytes of the stage's output (0 for the parse): what a cost per line, per node or per text byte divides by.
+   integer, intent(in) :: output !< Bytes of the output.
+   integer(I4P)        :: n      !< Node.
+   integer(I8P)        :: texts  !< Text nodes.
+   integer(I8P)        :: tbytes !< Bytes of the text nodes' literals.
+
+   texts = 0_I8P
+   tbytes = 0_I8P
+   do n=1_I4P, doc%last_node()
+      if (doc%node_kind(n) == NODE_TEXT) then
+         texts = texts + 1_I8P
+         tbytes = tbytes + len(doc%literal(n), kind=I8P)
+      endif
+   enddo
+   if (stage /= 'parse') write(*, '(A,I0)', advance='no') ' lines ', doc%lines_number()
+   write(*, '(4(A,I0))', advance='no') ' nodes ', doc%nodes_number(), ' texts ', texts, ' text ', tbytes, &
+                                        ' output ', output
+   endsubroutine counts
 
    subroutine run_stream()
    !< Time the streaming writer into a file and into /dev/null, then read the file back and check its counts.
