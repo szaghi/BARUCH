@@ -1367,6 +1367,195 @@ def whatif_check(data: Data) -> list[str]:
     return bad
 
 
+# the backlog (step 3.3): each candidate, its measured bound (an experiment of 3.1) or, without an experiment, the
+# share of a stage its procedures own (the gain of removing them entirely, an upper bound); every procedure owning 3 %
+# or more of a stage (callers summaries, every corpus, stage and compiler) falls in one entry, or the check fails
+BACKLOG_FLOOR = 3.0
+
+
+@dataclass
+class Candidate:
+    """An entry of the backlog."""
+
+    key: str
+    title: str
+    procedures: str  # regex searched in the procedure key (module_procedure, lower case: summarise.py's match key)
+    experiment: str  # NN-NAME of scripts/bench/experiments, '' for none
+    api: str  # what the change touches: none, internal, public
+    risk: str
+    verdict: str  # 'candidate' or 'not worth it'
+
+
+BACKLOG = (
+    Candidate('status', 'No `errmsg = \'\'` on success', r'^baruch_status_status_ok$', '01-status-errmsg', 'public, or internal',
+              'none to conformance (652/652); status_ok leaving `errmsg` unallocated changes the documented contract '
+              '("an empty errmsg on success"), the alternative (the parser\'s 102 internal calls pass no `errmsg`) '
+              'does not', 'candidate'),
+    Candidate('trusted', 'Trusted reads inside the library', r'^baruch_document_(node_ok|kind_ok|link_ok|line_ok|sibling_ok|slot_ok|'
+              r'node_kind|next_sibling|prev_sibling|first_child|last_child|parent|is_node|root|line_first|line_last|'
+              r'list_tight|list_type|heading_level)$', '02-unchecked-handles', 'internal',
+              'a library defect would no longer be caught by the handle check (the public accessors keep it)',
+              'candidate'),
+    Candidate('one-alloc', 'One allocation per string accessor', r'^baruch_document_(literal|source_slice|get_string|destination|title|'
+              r'label|info|line|attribute_name|attribute_value|source)$', '03-accessor-one-alloc', 'none',
+              'none: the same results, one assignment fewer', 'candidate'),
+    Candidate('scan', 'Byte loops for the line and text scans', r'^baruch_input_index_lines$|^baruch_inlines_parse_inline$', '04-scan-loops', 'none',
+              'none to conformance (652/652); the gain differs by compiler (each runtime\'s `scan` costs differently)', 'candidate'),
+    Candidate('runs', 'The writer writes a plain run in one call', r'^baruch_writer_(escape_text|put_raw|put)$',
+              '05-writer-runs', 'none', 'the round trip is the guard (652/652 recorded): an escape missed in a run '
+              'would show there', 'candidate'),
+    Candidate('href', '`escape_href` compares integers', r'^baruch_html_(escape_href|is_alnum)$', '06-escape-href-bytes', 'none',
+              'none', 'candidate'),
+    Candidate('lto', 'Link-time optimisation in the release modes', r'^$', '07-link-time-optimisation', 'none (build)',
+              'fobos and the installer change; LTO objects are compiler-version specific (a library archive built '
+              'with -flto needs the same gfortran to link)', 'candidate'),
+    Candidate('compact', 'One compaction per parse', r'^baruch_document_compact$|copy_string$', '08-compact-once',
+              'internal', 'none to conformance (652/652): the block parser\'s tombstones wait for the inline parse\'s '
+              'compaction', 'candidate'),
+    Candidate('escape-html', '`escape_html` into the output buffer', r'^baruch_html_escape_html$', '', 'none',
+              'none: the escaped bytes written in place instead of an allocated result', 'candidate'),
+    Candidate('grow', 'The tree\'s arrays reserved from the input size', r'^baruch_document_(grow_ints_2d|grow_ints|'
+              r'reserve_nodes)$|^baruch_writer_(grow_matrix|grow|grow_logical|ensure)$', '', 'none', 'memory: a reservation too large for a small '
+              'document (the doubling stays as the fallback)', 'candidate'),
+    Candidate('istr', 'Integers written without an internal `write`', r'^baruch_(html|writer|document)_istr$', '', 'none', 'none', 'candidate'),
+    Candidate('build', 'Building the tree node by node', r'^baruch_document_(new_node|clear_node|append_child|set_span|'
+              r'set_literal|store_string|put_string|detach|unlink|set_int_slot)$|^baruch_inlines_(add_node|add_text_node|'
+              r'insert_emph)$|^baruch_blocks_state_set_flag$', '',
+              'internal', 'spread over many procedures, each a few instructions; the cost of each call is what the '
+              'trusted reads and LTO remove', 'not worth it'),
+    Candidate('inline-core', 'The inline algorithm itself', r'baruch_inlines(_scan)?_\w+$|baruch_references_\w+$', '',
+              'none', 'the CommonMark algorithm (delimiter runs, brackets, emphasis): no single cause', 'not worth it'),
+    Candidate('block-core', 'The block algorithm itself', r'baruch_blocks(_state|_scan|_definitions)?_\w+$', '', 'none',
+              'the CommonMark block structure, line by line: no single cause', 'not worth it'),
+    Candidate('render-core', 'The rendering walk itself', r'baruch_(html|walk)_\w+$|walk_step_go_to|^go_to$', '', 'none',
+              'one event per node, a `select case` on its kind: no single cause', 'not worth it'),
+    Candidate('writer-core', 'The tree writer\'s traversal and style', r'baruch_writer_\w+$', '', 'none',
+              'the round-trip guarantees (read-back, style) are what it computes: no single cause', 'not worth it'),
+    Candidate('load', 'The load: sanitising and the UTF-8 check', r'^baruch_input_sanitize$|^baruch_document_set_source$|^stringifor_\w+$', '',
+              'none (StringiFor for the check)', 'a valid input is checked once; the repair of an invalid one is '
+              'StringiFor\'s (one code point at a time)', 'not worth it'),
+    Candidate('stream', 'The streaming writer\'s escaping and lines', r'baruch_stream_\w+$|_escape_markdown$', '', 'none',
+              'shares the tree writer\'s escaping (`escape_markdown`)', 'candidate'),
+    Candidate('driver', 'The benchmark driver', r'baruch_bench\w*$', '', 'none', 'not the library', 'not worth it'),
+)
+
+
+def callers_cases() -> list[tuple[str, str]]:
+    """The (corpus, stage) of every callers summary of the analysis."""
+    return [(c, st) for c in CORPORA for st in MEM_STAGES] + [('report', 'stream')]
+
+
+def proc_key(symbol: str) -> str:
+    """The procedure key of a symbol (summarise.py's match key: module_procedure, lower case)."""
+    m = re.match(r'^__(?P<module>\w+?)_MOD_(?P<proc>\w+?)(\.\w+)*$', symbol)
+    if m:
+        return f'{m.group("module")}_{m.group("proc")}'.lower()
+    m = re.match(r'^(?P<module>\w+?)_MP_(?P<proc>\w+?)_$', symbol)
+    if m:
+        return f'{m.group("module")}_{m.group("proc")}'.lower()
+    base = re.sub(r'(\.\w+)+$', '', symbol)
+    return (base.rstrip('_') if base.endswith('_') else base).lower()
+
+
+def candidate_of(key: str) -> Candidate | None:
+    """The backlog entry a procedure falls in (the first that matches)."""
+    return next((c for c in BACKLOG if c.procedures != '^$' and re.search(c.procedures, key)), None)
+
+
+def owned_shares(data: Data) -> dict[str, dict[tuple[str, str, str], float]]:
+    """For each backlog entry, the share of each (compiler, corpus, stage) its procedures own (callers summaries)."""
+    out: dict[str, dict[tuple[str, str, str], float]] = {c.key: {} for c in BACKLOG}
+    for comp in COMPILERS:
+        for corpus, st in callers_cases():
+            t = data.get(comp, corpus, st, 'callers')
+            for r in t.rows:
+                if r['function'].startswith('other') or r['function'] == 'not owned':
+                    continue
+                cand = candidate_of(proc_key(r['function']))
+                if cand is not None:
+                    k = (comp, corpus, st)
+                    out[cand.key][k] = out[cand.key].get(k, 0.0) + float(r['own %'])
+    return out
+
+
+def pipeline_saving(rows: list[dict[str, str]], comp: str) -> float | None:
+    """The share of the parse (load included), the rendering and the tree writer's instructions an experiment saves on
+    the generated document, in %."""
+    ref = new = 0.0
+    for st in ('load+parse', 'render', 'write'):
+        r = whatif_cell(rows, 'Ir', comp, 'generated', st)
+        if r is None:
+            return None
+        ref += float(r['reference'])
+        new += float(r['patched'])
+    return 100.0 * (ref - new) / ref
+
+
+def backlog_rows(data: Data) -> list[dict[str, object]]:
+    """The backlog's entries with their bounds, ranked: the measured ones by their mean pipeline saving over the
+    compilers measured, then the unmeasured candidates by their largest owned share, then those not worth it."""
+    exps = {name: rows for name, _, rows in experiments(data)}
+    shares = owned_shares(data)
+    rows = []
+    for c in BACKLOG:
+        r: dict[str, object] = {'cand': c}
+        if c.experiment:
+            if c.experiment not in exps:
+                raise DataError(f'backlog {c.key}: no experiment {c.experiment}')
+            saving = {comp: pipeline_saving(exps[c.experiment], comp) for comp in COMPILERS}
+            r['saving'] = {k: v for k, v in saving.items() if v is not None}
+            r['rank'] = (0, -sum(r['saving'].values()) / max(len(r['saving']), 1))
+        else:
+            sh = shares[c.key]
+            best = max(sh.items(), key=lambda kv: kv[1]) if sh else None
+            r['bound'] = best
+            r['rank'] = (1 if c.verdict == 'candidate' else 2, -(best[1] if best else 0.0))
+        rows.append(r)
+    return sorted(rows, key=lambda r: r['rank'])
+
+
+def backlog_tables(data: Data) -> str:
+    """The table of the section "Backlog"."""
+    exps = {name: rows for name, _, rows in experiments(data)}
+    out = ['| Rank | Candidate | Measured by | Bound: instructions saved, parse + render + write (generated) | '
+           'Time, generated (the speedups the two rounds repeat) | API | Risk | Verdict |',
+           '|--:|---|---|---|---|---|---|---|']
+    for i, r in enumerate(backlog_rows(data), 1):
+        c = r['cand']
+        if 'saving' in r:
+            bound = ', '.join(f'{comp} {max(v, 0.0):.1f} %' for comp, v in r['saving'].items())
+            by = f'what-if {c.experiment[:2]}'
+            timed = []
+            for comp in r['saving']:
+                got = [f'{st.replace("load+", "")} {float(x["speedup"]):.2f}' for st in ('load+parse', 'render', 'write')
+                       if (x := whatif_cell(exps[c.experiment], 'time', comp, 'generated', st)) is not None
+                       and x['claim'] == 'yes']
+                timed.append(f'{comp}: {", ".join(got) if got else "none repeated"}')
+            time = '; '.join(timed)
+        else:
+            b = r['bound']
+            bound = (f'at most {b[1]:.1f} % of the {b[0][2]} ({b[0][0]}, {b[0][1]}): its procedures\' own share'
+                     if b else '-')
+            by = 'its share (no experiment)'
+            time = '-'
+        out.append(f'| {i} | {c.title} | {by} | {bound} | {time} | {c.api} | {c.risk} | {c.verdict} |')
+    return '\n'.join(out)
+
+
+def backlog_check(data: Data) -> list[str]:
+    """The procedures owning 3 % or more of a stage that fall in no backlog entry."""
+    missing = set()
+    for comp in COMPILERS:
+        for corpus, st in callers_cases():
+            t = data.get(comp, corpus, st, 'callers')
+            for r in t.rows:
+                if r['function'].startswith('other') or r['function'] == 'not owned':
+                    continue
+                if float(r['own %']) >= BACKLOG_FLOOR and candidate_of(proc_key(r['function'])) is None:
+                    missing.add(f'{r["function"]} ({comp} {corpus} {st} {float(r["own %"]):.1f} %)')
+    return [f'not in the backlog: {m}' for m in sorted(missing)]
+
+
 @dataclass
 class Figure:
     """A figure: how to draw it, its tables and its attribution check."""
@@ -1394,7 +1583,8 @@ FIGURES: dict[str, Figure] = {
                                             'Icicle chart of the call tree of the tree writer on the generated '
                                             'document, gfortran: each row the calls of the row above, widths the '
                                             'inclusive instructions'), icicle_tables('write'), lambda data: []),
-    'perf-whatif': Figure(whatif_figure, whatif_tables, whatif_check),
+    'perf-whatif': Figure(whatif_figure, lambda data: whatif_tables(data) + '\n\n' + backlog_tables(data),
+                          lambda data: whatif_check(data) + backlog_check(data)),
 }
 
 

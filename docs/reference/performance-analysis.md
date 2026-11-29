@@ -8,7 +8,7 @@ Where BARUCH spends its time and its memory: each stage (load, parse, render, tr
 extensions) broken down to the functions it runs, with gfortran 16.2, nvfortran 26.9 and ifx 2026.2, on the corpora
 of the [benchmark](/reference/performance#the-corpora); what removing each of the largest bottlenecks gains,
 measured on patched copies of the library ([What-if](#what-if)); and the optimisations ranked by that gain
-(Backlog). [Performance](/reference/performance) gives the throughput of each stage; this page gives the
+([Backlog](#backlog)). [Performance](/reference/performance) gives the throughput of each stage; this page gives the
 reasons behind it. Every number here comes from a summary committed under `scripts/bench/profiles/`, a baseline under
 `scripts/bench/baselines/` or an experiment under `scripts/bench/experiments/`, and the script that wrote it, so that
 the analysis can be run again and checked (`scripts/docs_perf_trace.py` finds each number of the page in them).
@@ -27,7 +27,7 @@ The findings, the largest first; each section below gives the measurements behin
    `node_ok` runs 0.97, 0.36 and 2.1-2.2 times per input byte in these three stages, and no compiler inlines it
    ([The parse](#the-parse), [Compilers](#compilers)). Without the checks and their dynamic dispatch the parse, the
    rendering and the writer together run 15.4 % fewer instructions with gfortran and 8.0 % fewer with nvfortran
-   (what-if 02, [What-if](#what-if)): the largest bound of the backlog.
+   (what-if 02, [What-if](#what-if)): the largest bound of the [backlog](#backlog).
 3. **One line makes 77 % of the parse's heap blocks.** `status_ok` sets the caller's optional `errmsg` to `''` on
    success, and the parser asks for it in its own calls: 0.446 blocks per input byte, 6.7 % of the gfortran parse,
    19.3 % of the nvfortran one and 16.7 % of the ifx one ([Memory](#memory)). Without it the load and the parse run
@@ -50,7 +50,7 @@ The findings, the largest first; each section below gives the measurements behin
    outgrows the 36 MiB last-level cache ([Scaling](#scaling)).
 8. **Six of the experiments together** (01-05 and 08, all on the library alone, conformance unchanged) make the load
    and the parse run 1.615 times fewer instructions with gfortran (1.625 with nvfortran), the rendering 1.278 (1.159)
-   and the tree writer 1.446 (1.322). In time, where the two rounds repeat within 5 %: gfortran's rendering 1.32 times faster and its tree writer 1.33 on the generated document, nvfortran's parse 1.31, rendering 1.29 and writer 1.29 on the docs corpus. The backlog ranks them, with the candidates no experiment
+   and the tree writer 1.446 (1.322). In time, where the two rounds repeat within 5 %: gfortran's rendering 1.32 times faster and its tree writer 1.33 on the generated document, nvfortran's parse 1.31, rendering 1.29 and writer 1.29 on the docs corpus. The [backlog](#backlog) ranks them, with the candidates no experiment
    measured yet.
 
 ## How it is measured
@@ -1539,7 +1539,7 @@ instructions per second than cmark, its many short calls (the checks, the alloca
 ## What-if
 
 What removing each of the largest bottlenecks of the sections above would gain, measured: the bound of each change
-of the backlog. An experiment is a patch of the library, `scripts/bench/experiments/NN-NAME.patch`,
+of the [backlog](#backlog). An experiment is a patch of the library, `scripts/bench/experiments/NN-NAME.patch`,
 applied to a copy of the repository (`cp -r`: the library of the working tree is never changed) by
 `scripts/bench/experiment.sh`, which then measures the copy as the sections above measure the library:
 
@@ -1673,3 +1673,53 @@ Reading the experiments, by their instructions (exact) and by their times where 
   [the call tree](#the-call-tree)); the one after the inlines (9.3 %) stays.
 - **09, together**: load and parse 1.615 and 1.625, rendering 1.278 and 1.159, tree writer 1.446 and 1.322,
   streaming writer 1.161 and 1.173. In time, gfortran's rendering ran 1.32 times faster and its tree writer 1.33 on the generated document, nvfortran's load and parse 1.31, rendering 1.29 and writer 1.29 on the docs corpus.
+
+## Backlog
+
+What to optimise, in which order, at what risk: the input of the follow-up plan. Each candidate has its bound: for
+the eight measured ones, the share of the instructions of the parse (load included), the rendering and the tree
+writer of the generated document that its what-if experiment saved, on each compiler measured; for the others, the
+largest share of a stage that its procedures own (on any corpus and compiler: the `callers` summaries of
+[Memory](#memory)), the gain of removing them entirely, an upper bound that no change reaches. The measured
+candidates come first, ranked by the mean of their savings over the compilers measured; then the unmeasured ones by
+their bound; then the causes spread over many procedures, each doing the work of the algorithm, marked "not worth
+it" as one change. The API column says what a change touches: none (the library's own code), internal (procedures
+the library does not export), public (a documented behaviour), or the build. Every procedure that owns 3 % or more of
+a stage, in any of the 39 `callers` summaries (three corpora and the streaming writer, every stage, three compilers),
+falls in one entry: `docs_perf_figures.py --check` fails otherwise (0 left out).
+
+| Rank | Candidate | Measured by | Bound: instructions saved, parse + render + write (generated) | Time, generated (the speedups the two rounds repeat) | API | Risk | Verdict |
+|--:|---|---|---|---|---|---|---|
+| 1 | Trusted reads inside the library | what-if 02 | gfortran 15.4 %, nvfortran 8.0 % | gfortran: none repeated; nvfortran: write 1.10 | internal | a library defect would no longer be caught by the handle check (the public accessors keep it) | candidate |
+| 2 | Link-time optimisation in the release modes | what-if 07 | gfortran 12.6 %, ifx 6.3 % | gfortran: write 1.16; ifx: parse 1.04 | none (build) | fobos and the installer change; LTO objects are compiler-version specific (a library archive built with -flto needs the same gfortran to link) | candidate |
+| 3 | No `errmsg = ''` on success | what-if 01 | gfortran 5.2 %, nvfortran 7.6 % | gfortran: parse 1.03; nvfortran: write 1.08 | public, or internal | none to conformance (652/652); status_ok leaving `errmsg` unallocated changes the documented contract ("an empty errmsg on success"), the alternative (the parser's 102 internal calls pass no `errmsg`) does not | candidate |
+| 4 | The writer writes a plain run in one call | what-if 05 | gfortran 4.9 %, nvfortran 6.0 % | gfortran: parse 1.01, write 1.05; nvfortran: parse 0.97, render 1.01, write 1.10 | none | the round trip is the guard (652/652 recorded): an escape missed in a run would show there | candidate |
+| 5 | One allocation per string accessor | what-if 03 | gfortran 3.6 %, nvfortran 5.4 % | gfortran: write 0.98; nvfortran: parse 1.03, write 1.11 | none | none: the same results, one assignment fewer | candidate |
+| 6 | Byte loops for the line and text scans | what-if 04 | gfortran 3.9 %, nvfortran 1.8 % | gfortran: parse 1.03, write 1.01; nvfortran: parse 1.10 | none | none to conformance (652/652); the gain differs by compiler (each runtime's `scan` costs differently) | candidate |
+| 7 | `escape_href` compares integers | what-if 06 | gfortran 0.0 %, nvfortran 0.1 %, ifx 3.3 % | gfortran: none repeated; nvfortran: parse 1.01, render 1.04, write 1.02; ifx: parse 0.98, write 1.00 | none | none | candidate |
+| 8 | One compaction per parse | what-if 08 | gfortran 0.7 %, nvfortran 0.3 % | gfortran: parse 1.03, write 0.99; nvfortran: parse 1.05, write 1.00 | internal | none to conformance (652/652): the block parser's tombstones wait for the inline parse's compaction | candidate |
+| 9 | The streaming writer's escaping and lines | its share (no experiment) | at most 40.0 % of the stream (gfortran, report): its procedures' own share | - | none | shares the tree writer's escaping (`escape_markdown`) | candidate |
+| 10 | `escape_html` into the output buffer | its share (no experiment) | at most 25.8 % of the render (nvfortran, spec): its procedures' own share | - | none | none: the escaped bytes written in place instead of an allocated result | candidate |
+| 11 | Integers written without an internal `write` | its share (no experiment) | at most 16.2 % of the render (gfortran, docs): its procedures' own share | - | none | none | candidate |
+| 12 | The tree's arrays reserved from the input size | its share (no experiment) | at most 5.5 % of the parse (gfortran, docs): its procedures' own share | - | none | memory: a reservation too large for a small document (the doubling stays as the fallback) | candidate |
+| 13 | The load: sanitising and the UTF-8 check | its share (no experiment) | at most 88.1 % of the load (nvfortran, docs): its procedures' own share | - | none (StringiFor for the check) | a valid input is checked once; the repair of an invalid one is StringiFor's (one code point at a time) | not worth it |
+| 14 | The tree writer's traversal and style | its share (no experiment) | at most 37.7 % of the write (nvfortran, spec): its procedures' own share | - | none | the round-trip guarantees (read-back, style) are what it computes: no single cause | not worth it |
+| 15 | The rendering walk itself | its share (no experiment) | at most 31.7 % of the render (ifx, spec): its procedures' own share | - | none | one event per node, a `select case` on its kind: no single cause | not worth it |
+| 16 | Building the tree node by node | its share (no experiment) | at most 18.6 % of the parse (ifx, generated): its procedures' own share | - | internal | spread over many procedures, each a few instructions; the cost of each call is what the trusted reads and LTO remove | not worth it |
+| 17 | The block algorithm itself | its share (no experiment) | at most 17.7 % of the parse (ifx, spec): its procedures' own share | - | none | the CommonMark block structure, line by line: no single cause | not worth it |
+| 18 | The inline algorithm itself | its share (no experiment) | at most 10.6 % of the parse (nvfortran, docs): its procedures' own share | - | none | the CommonMark algorithm (delimiter runs, brackets, emphasis): no single cause | not worth it |
+| 19 | The benchmark driver | its share (no experiment) | at most 0.6 % of the stream (gfortran, report): its procedures' own share | - | none | not the library | not worth it |
+
+The trusted reads (02) are the largest bound and touch only procedures the library does not export. Link-time
+optimisation (07) needs no change of code, but an archive of LTO objects links only with the compiler that wrote it,
+and much of what it gains with gfortran is the inlining of `status_ok` across modules
+([Cross-module optimisation](#cross-module-optimisation-a-what-if)), which 01 and 02 remove in the source. The status
+reset (01) is the largest bound of nvfortran's parse. The writer's runs (05), one allocation per accessor (03) and
+the byte loops (04) change no behaviour and no API; `escape_href` (06) helps ifx alone, one compaction (08) little.
+Of the candidates no experiment measured, the streaming writer's escaping, `escape_html` and `istr` own large shares
+of their stages and come with an experiment first. The follow-up plan takes them in three phases: the changes
+without an API (03, 04, 05, 06, 08), the internal API (02, then 01), and the build and the unmeasured candidates (07,
+`escape_html`, the reservation of the arrays, `istr`), each kept when it reaches half of its bound. No patch touches
+the workarounds of the compilers' known defects (szaghi/BARUCH#2 and #3: the assignments made in place of
+`move_alloc` for nvfortran, the order of the writer's reads under nvfortran's OpenMP); the conformance of the patched
+copies was run with gfortran, and a change of the follow-up plan passes it on the three compilers before it is kept.
