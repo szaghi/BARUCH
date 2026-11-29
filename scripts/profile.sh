@@ -8,8 +8,9 @@
 #   --mode MODE      profile-gnu, profile-nvf or profile-intel: the fobos mode that builds the benchmark driver
 #                    (src/tests/bench/baruch_bench.F90) with its compiler's release flags and debug information into
 #                    build/profile/MODE/.
-#   --corpus CORPUS  spec, generated, docs (needs --docs), as scripts/bench.sh makes them, or the path of a file.
-#   --stage STAGE    load, parse, render, write or all: what is collected (see below).
+#   --corpus CORPUS  spec, generated, docs (needs --docs), as scripts/bench.sh makes them, or the path of a file
+#                    (not with the stage stream, whose input is the driver's report).
+#   --stage STAGE    load, parse, render, write, stream or all: what is collected (see below).
 #   --tool TOOL      callgrind (default).
 #   --extension NAME register a built-in extension in the driver (repeatable), by the names of baruch_bench.
 #   --docs ROOT      make the docs corpus from ROOT/*/docs, as scripts/bench.sh --docs does.
@@ -20,13 +21,15 @@
 #   --no-build       use the driver already built in build/profile/MODE/.
 #   -h, --help       this text.
 #
-# The driver runs once (--repeat 1) under valgrind. Each stage is one procedure of the library, and the collection
-# runs only inside it (callgrind --toggle-collect, with --collect-atstart=no): load, `markdown_document%load` of the
-# bytes in memory (sanitising, line index); parse, `markdown_options%parse` (bytes indexed to tree: the benchmark's
-# parse column is load + parse); render, `render_html` into a `character`; write, `write_markdown` into a
-# `character`. all collects the whole run, the start of the process and the read of the file included. The
-# procedure's symbol depends on the compiler, hence a map per mode, checked against the driver with nm before the
-# run.
+# The driver runs the stage once (--stage STAGE --repeat 1, after the stage's untimed setup) under valgrind. Each
+# stage is one procedure, and the collection runs only inside it (callgrind --toggle-collect, with
+# --collect-atstart=no): load, `markdown_document%load` of the bytes in memory (sanitising, line index); parse,
+# `markdown_options%parse` (bytes indexed to tree: the benchmark's parse column is load + parse); render,
+# `render_html` into a `character`; write, `write_markdown` into a `character`; stream, the driver's
+# `write_report` (src/tests/bench/baruch_bench_report.F90: the streaming writer writing its 10 MB report into a
+# file, build/profile/out/MODE-report.md, the content made beforehand). all runs the whole driver (--repeat 1) and
+# collects all of it, the start of the process and the read of the file included. The procedure's symbol depends
+# on the compiler, hence a map per mode, checked against the driver with nm before the run.
 #
 # Outputs: the raw profile build/profile/out/MODE-CORPUS-STAGE.TOOL.out and its valgrind log (.log), the summary
 # build/profile/summaries/COMPILER-CORPUS-STAGE.tsv (scripts/profile/summarise.py: the top functions by exclusive
@@ -66,7 +69,12 @@ while [[ $# -gt 0 ]]; do
     * ) die "unknown argument $1 (--help)" ;;
   esac
 done
-[[ -n "$mode" && -n "$corpus" && -n "$stage" ]] || die '--mode, --corpus and --stage are required (--help)'
+[[ -n "$mode" && -n "$stage" ]] || die '--mode and --stage are required (--help)'
+if [[ "$stage" == stream ]]; then
+  [[ -z "$corpus" ]] || die 'the stage stream takes no --corpus (its input is the driver'"'"'s report)'
+else
+  [[ -n "$corpus" ]] || die "the stage $stage needs --corpus (--help)"
+fi
 case "$mode" in
   profile-gnu ) compiler=gfortran ;;
   profile-nvf ) compiler=nvfortran ;;
@@ -91,12 +99,16 @@ case "$stage" in
   parse ) toggle=$(symbol baruch_options parse) ;;
   render ) toggle=$(symbol baruch_options render_html_character) ;;
   write ) toggle=$(symbol baruch_options write_markdown_character) ;;
+  stream ) toggle=$(symbol baruch_bench_report write_report) ;;
   all ) toggle='' ;;
-  * ) die "unknown stage $stage (load, parse, render, write, all)" ;;
+  * ) die "unknown stage $stage (load, parse, render, write, stream, all)" ;;
 esac
 
 # the corpus
-if [[ -f "$corpus" ]]; then
+if [[ "$stage" == stream ]]; then
+  file=build/profile/out/$mode-report.md
+  name=report
+elif [[ -f "$corpus" ]]; then
   file=$corpus
   name=$(basename "$corpus"); name=${name%.*}
 else
@@ -113,8 +125,10 @@ else
   file=build/bench/corpus/$corpus.md
   name=$corpus
 fi
-bytes=$(wc -c < "$file")
-[[ $bytes -gt 0 ]] || die "$file is empty"
+if [[ "$stage" != stream ]]; then
+  bytes=$(wc -c < "$file")
+  [[ $bytes -gt 0 ]] || die "$file is empty"
+fi
 
 # the driver
 driver=build/profile/$mode/baruch_bench
@@ -134,13 +148,22 @@ stem=$mode-$name-$stage
 raw=$out/$stem.$tool.out
 args=(--repeat 1)
 for e in "${extensions[@]}"; do args+=(--extension "$e"); done
+case "$stage" in
+  all ) args+=("$file") ;;
+  stream ) args+=(--stage stream --stream "$file") ;;
+  * ) args+=(--stage "$stage" "$file") ;;
+esac
 case "$tool" in
   callgrind )
     vg=(--tool=callgrind "--callgrind-out-file=$raw")
     if [[ -n "$toggle" ]]; then vg+=(--collect-atstart=no "--toggle-collect=$toggle"); fi ;;
 esac
-valgrind "${vg[@]}" "$driver" "${args[@]}" "$file" > "$out/$stem.stdout" 2> "$out/$stem.log" || {
+valgrind "${vg[@]}" "$driver" "${args[@]}" > "$out/$stem.stdout" 2> "$out/$stem.log" || {
   tail -5 "$out/$stem.log" >&2; printf 'profile.sh: the run failed (%s)\n' "$out/$stem.log" >&2; exit 1; }
+if [[ "$stage" == stream ]]; then
+  bytes=$(wc -c < "$file")
+  [[ $bytes -gt 0 ]] || { printf 'profile.sh: the report %s is empty\n' "$file" >&2; exit 1; }
+fi
 
 # the summary
 version=$(case "$compiler" in gfortran ) gfortran --version | head -1 ;; nvfortran ) nvfortran --version | sed -n 2p ;;
@@ -151,6 +174,7 @@ python3 -I scripts/profile/summarise.py --tool "$tool" --bytes "$bytes" --top "$
   --meta "corpus=$name, $bytes bytes, sha256 $(sha256sum "$file" | cut -c1-16)" \
   --meta "stage=$stage${toggle:+ (collected inside $toggle)}" \
   --meta "extensions=${extensions[*]:-none}" \
+  --meta "runtime=$(ldd "$driver" | awk '/libgfortran|libnvf|libifcore|libimf/ {print $3}' | paste -sd' ' -)" \
   --meta "valgrind=$(valgrind --version)" \
   "$raw" "$summary" || exit 1
 if [[ $save -eq 1 ]]; then

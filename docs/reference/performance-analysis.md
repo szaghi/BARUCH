@@ -35,7 +35,8 @@ bash scripts/profile.sh --mode profile-intel --corpus generated --stage render -
 bash scripts/profile.sh --mode profile-nvf --corpus docs --docs ~/fortran --stage parse --extension table
 ```
 
-`profile.sh --help` prints every option. The driver runs once under
+`profile.sh --help` prints every option. The driver runs the stage once (`--stage STAGE --repeat 1`, after the
+untimed setup the stage needs: see [One stage alone](/reference/performance#one-stage-alone)) under
 [callgrind](https://valgrind.org/docs/manual/cl-manual.html), valgrind's tool that counts every instruction executed
 (Ir) and the calls between functions, in the program and in the shared libraries it calls (libgfortran, the
 nvfortran and ifx runtimes, libc). The counts are exact, so the same run counted twice gives the same totals,
@@ -49,11 +50,17 @@ while it runs (`--toggle-collect`):
 | `parse` | `markdown_options%parse` | the indexed source to the tree: blocks, inlines, references, post-process, compaction |
 | `render` | `markdown_options%render_html` | the tree to an HTML fragment, into a `character` |
 | `write` | `markdown_options%write_markdown` | the tree to Markdown in its recorded style, into a `character` |
+| `stream` | the driver's `write_report` | the [streaming writer](/reference/performance#the-streaming-writer) writing its 10 MB report into a file (no `--corpus`) |
 | `all` | the whole run | the start of the process and the read of the file included |
 
-The parse column of the benchmark is `load` followed by `parse`. A procedure's symbol depends on the compiler:
-`__baruch_options_MOD_parse` for gfortran, `baruch_options_parse_` for nvfortran, `baruch_options_MP_parse_` for
-ifx; `profile.sh` holds the map and checks the symbol in the driver (`nm`) before the run.
+The parse column of the benchmark is `load` followed by `parse`. The setup runs outside the collection, and the
+stage runs alone: a stage's profile holds no instruction of another, and a sampling profiler (which cannot toggle)
+sees the stage alone when the driver runs it many times (`baruch_bench --stage STAGE --repeat N`): on the generated
+document, the best times of `--stage load` and `--stage parse` add up to the benchmark's parse column within 10% (the
+ratio 1.005 with gfortran, 0.910 with nvfortran, 1.025 with ifx, 2026-11-28, best of 5 on one CPU). A procedure's
+symbol depends on the compiler: `__baruch_options_MOD_parse` for gfortran, `baruch_options_parse_` for nvfortran,
+`baruch_options_MP_parse_` for ifx; `profile.sh` holds the map and checks the symbol in the driver (`nm`) before the
+run.
 
 ### The summary
 

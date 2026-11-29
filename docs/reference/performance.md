@@ -21,6 +21,8 @@ bash scripts/bench.sh --docs ~/fortran --exclude NAME
 bash scripts/bench.sh --save
 # the results over a baseline
 bash scripts/bench.sh --compare scripts/bench/baselines/2026-11-28.tsv
+# every timed process on the logical CPU 2 alone (taskset)
+bash scripts/bench.sh --cpu 2
 ```
 
 `bench.sh --help` prints every option. The script builds the driver,
@@ -38,6 +40,7 @@ is its tables (`bench.sh --table DATE.tsv`), where gfortran, nvfortran and ifx n
 | Write | `write_markdown` of the parsed tree into a `character` (recorded style) | no command |
 | Parse + render | the sum of the two | `cmark --unsafe FILE` |
 | Parse + write | the sum of the two | `cmark --to commonmark FILE` |
+| Stream | the streaming writer (`markdown_writer`) writing a 10 MB report into a file, and into `/dev/null` | no counterpart |
 
 - **Time.** Wall clock, best of 5 (`--repeat`). BARUCH's is taken inside the driver (`system_clock`, 64-bit counts),
   the file already in memory. cmark's is the wall clock of its process minus that of cmark on an empty file (the
@@ -47,6 +50,36 @@ is its tables (`bench.sh --table DATE.tsv`), where gfortran, nvfortran and ifx n
 - **HTML = cmark.** Whether BARUCH's HTML is cmark's byte for byte: `yes`; `U+FFFD` when it is once each ill-formed
   UTF-8 sequence of cmark's output is replaced as BARUCH replaces it on input ([Input](/reference/input)), cmark
   passing such bytes through; `no` otherwise.
+- **The machine.** The header of a baseline records the load average before the runs and the CPU the processes
+  were bound to (`--cpu`, none by default): on a shared machine a time is compared with another only when a repeat
+  agrees with it (within 5% on the 6 to 10 MB corpora), and instruction counts
+  ([Performance analysis](/reference/performance-analysis)) carry the analysis.
+
+### The streaming writer
+
+The streaming writer writes no tree and reads no input: the driver's report
+([`src/tests/bench/baruch_bench_report.F90`](https://github.com/szaghi/BARUCH/blob/main/src/tests/bench/baruch_bench_report.F90))
+is made beforehand from a seed, the same bytes with every compiler: a title, 4600 sections (a heading, a plain
+paragraph, a paragraph composed with the inline helpers `md_text`, `md_strong`, `md_code`, `md_link`, `md_emph`, a
+bullet list of 4 items each holding a paragraph and an ordered list of 2 items, a fenced code block of 6 lines) and,
+in the middle, a table of 100000 rows and 4 columns. `bench.sh` times it written `N` times into a file
+(`build/bench/MODE/stream.md`, row `stream`) and into a unit open on `/dev/null` (row `stream-null`: the writer
+without the disk), rated by the report's bytes, in the Write column. The writer flushes after each block, every
+table row included, as [Streaming writer](/reference/stream) says. The driver then reads the file back with the GFM
+table extension and counts its headings, lists, items, code blocks and table rows against the content it wrote, and
+fails when one differs.
+
+The first measure, `scripts/bench/baselines/2026-11-28-2.tsv` (a machine at load 10, so the rates are low bounds):
+the report of 9.49 MB is written at 25.7 MB/s into a file and 27.6 MB/s into `/dev/null` by the gfortran build,
+14.5 and 16.3 MB/s by ifx's, 11.3 and 11.4 MB/s by nvfortran's. The disk costs little: the writer's own work, the
+escaping of every text above all, is the time ([Performance analysis](/reference/performance-analysis)).
+
+### One stage alone
+
+`baruch_bench --stage load|parse|render|write FILE` runs one stage `N` times (`--repeat`) after the untimed setup
+it needs (render and write: the load and the parse), and `--stage stream --stream REPORT` the streaming writer
+alone (`--sink null` for `/dev/null`): a sampling profiler then sees that stage only. There `parse` is
+`markdown_options%parse` alone; the benchmark's Parse column is the load and the parse together.
 
 ## The corpora
 

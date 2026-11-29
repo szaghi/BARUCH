@@ -2,9 +2,13 @@
 program baruch_bench
 !< BARUCH throughput driver: time the parse, the HTML rendering and the Markdown writing of one file, best of N.
 !<
-!< Run by `scripts/bench.sh` (plan szaghi/BARUCH#1, step 7.1; reference page docs/reference/performance.md):
+!< Run by `scripts/bench.sh` and `scripts/profile.sh` (plans szaghi/BARUCH#1, step 7.1, and #5, step 1.2; reference
+!< pages docs/reference/performance.md and performance-analysis.md):
 !<
 !<    baruch_bench [--extension NAME]... [--repeat N] [--html OUTPUT] FILE
+!<    baruch_bench [--extension NAME]... [--repeat N] --stage load|parse|render|write FILE
+!<    baruch_bench [--repeat N] --stream REPORT
+!<    baruch_bench [--repeat N] --stage stream [--sink file|null] --stream REPORT
 !<
 !< The driver reads `FILE` whole into memory (not timed), then times, with `system_clock` (wall clock), `N` times each
 !< (default 5) and keeps the best:
@@ -15,14 +19,29 @@ program baruch_bench
 !<
 !< It prints one line, `bytes B parse S render S write S html H markdown M` (seconds; `H` and `M` the bytes produced),
 !< and with `--html OUTPUT` writes the rendered HTML there (stream access, replaced), for a comparison with another
-!< implementation. `--extension NAME` registers a built-in extension, by the names of `baruch_spec_driver`. An error
-!< is reported on standard error with exit status 1; a misuse stops with status 2.
+!< implementation. `--extension NAME` registers a built-in extension, by the names of `baruch_spec_driver`.
+!<
+!< `--stage STAGE` runs one stage alone, for a sampling profiler: what the stage needs is done first, untimed (load:
+!< nothing; parse: the load; render and write: the load and the parse; stream: the report's content), then the stage
+!< runs `N` times. Here `parse` is `markdown_options%parse` alone, the load left out. It prints `stage STAGE bytes B
+!< repeat N best S total S` (B the input's bytes, the report's for stream; seconds).
+!<
+!< `--stream REPORT` times the streaming writer (`markdown_writer`): a report of about 10 MB (`baruch_bench_report`:
+!< headings, paragraphs, nested lists, code blocks, a table of 100000 rows; the content made beforehand, untimed) is
+!< written `N` times into the file `REPORT` (opened by the writer, replaced) and `N` times into a unit open on
+!< `/dev/null` (the writer without the disk), the best of each kept. The file is then read back with the GFM table
+!< extension and its headings, lists, items, code blocks and table rows counted against the content's. It prints
+!< `stream bytes B file S null S headings H lists L items I codes C rows R` and fails (status 1) when a count differs.
+!< With `--stage stream` the report is written `N` times into `REPORT`, or with `--sink null` into `/dev/null`.
+!<
+!< An error is reported on standard error with exit status 1; a misuse stops with status 2.
 !<
 !< With no argument the driver does nothing and exits 0: it lives in `src/tests/bench/`, so the test modes build it into
 !< `exe/` with every compiler, and `scripts/run_tests.sh` counts it as a test that builds and starts.
 use, intrinsic :: iso_fortran_env, only : error_unit, int64, real64
 use baruch
-use penf,                          only : I4P
+use baruch_bench_report,           only : report_content, make_report, write_report
+use penf,                          only : I4P, I8P
 implicit none
 character(:), allocatable :: arg      !< A command-line argument.
 character(:), allocatable :: path     !< The file timed.
@@ -31,6 +50,9 @@ character(:), allocatable :: source   !< The file's bytes.
 character(:), allocatable :: html     !< HTML rendered.
 character(:), allocatable :: markdown !< Markdown written.
 character(:), allocatable :: errmsg   !< Message.
+character(:), allocatable :: stage    !< The stage run alone ('' none).
+character(:), allocatable :: report   !< The streaming writer's report file ('' none).
+character(:), allocatable :: sink     !< The sink of `--stage stream`: file or null.
 integer                   :: a        !< Argument counter.
 integer                   :: r        !< Repetition counter.
 integer                   :: repeat   !< Repetitions.
@@ -41,10 +63,17 @@ real(real64)              :: best(3)  !< Best times: parse, render, write [s].
 real(real64)              :: t        !< One time [s].
 type(markdown_options)    :: options  !< Options: CommonMark, and the extensions named by `--extension`.
 type(markdown_document)   :: doc      !< Document.
+type(report_content)      :: content  !< The report's content.
+integer, parameter        :: REPORT_SECTIONS = 4600 !< Sections of the report.
+integer, parameter        :: REPORT_ROWS = 100000   !< Rows of the report's table.
+integer(I8P), parameter   :: REPORT_SEED = 20261128_I8P !< Seed of the report's content.
 
 if (command_argument_count() == 0) stop
 path = ''
 html_out = ''
+stage = ''
+report = ''
+sink = 'file'
 repeat = 5
 a = 1
 do while (a <= command_argument_count())
@@ -60,6 +89,24 @@ do while (a <= command_argument_count())
       if (a == command_argument_count()) call usage('--html needs a file')
       call get_argument(a + 1, html_out)
       a = a + 2
+   case('--stage')
+      if (a == command_argument_count()) call usage('--stage needs a stage')
+      call get_argument(a + 1, stage)
+      select case(stage)
+      case('load', 'parse', 'render', 'write', 'stream')
+      case default
+         call usage('unknown stage "'//stage//'"')
+      endselect
+      a = a + 2
+   case('--stream')
+      if (a == command_argument_count()) call usage('--stream needs a file')
+      call get_argument(a + 1, report)
+      a = a + 2
+   case('--sink')
+      if (a == command_argument_count()) call usage('--sink needs file or null')
+      call get_argument(a + 1, sink)
+      if (sink /= 'file' .and. sink /= 'null') call usage('--sink needs file or null')
+      a = a + 2
    case('--extension')
       if (a == command_argument_count()) call usage('--extension needs a name')
       call get_argument(a + 1, arg)
@@ -72,42 +119,207 @@ do while (a <= command_argument_count())
       a = a + 1
    endselect
 enddo
-if (len(path) == 0) call usage('no FILE given')
-
-call read_whole(path, source, stat, errmsg)
-if (stat /= BARUCH_OK) call fail('cannot read "'//path//'": '//errmsg)
-
-best = huge(1._real64)
-do r=1, repeat
-   t = now()
-   call doc%load(source, stat=stat, errmsg=errmsg)
-   if (stat == BARUCH_OK) call options%parse(doc, stat=stat, errmsg=errmsg)
-   best(1) = min(best(1), now() - t)
-   if (stat /= BARUCH_OK) call fail('cannot parse "'//path//'": '//errmsg)
-enddo
-do r=1, repeat
-   t = now()
-   call options%render_html(doc, html, stat=stat, errmsg=errmsg)
-   best(2) = min(best(2), now() - t)
-   if (stat /= BARUCH_OK) call fail('cannot render "'//path//'": '//errmsg)
-enddo
-do r=1, repeat
-   t = now()
-   call options%write_markdown(doc, markdown, stat=stat, errmsg=errmsg)
-   best(3) = min(best(3), now() - t)
-   if (stat /= BARUCH_OK) call fail('cannot write "'//path//'": '//errmsg)
-enddo
-
-if (len(html_out) > 0) then
-   open(newunit=u, file=html_out, access='stream', form='unformatted', action='write', status='replace', iostat=ios)
-   if (ios == 0) write(u, iostat=ios) html
-   if (ios == 0) close(u)
-   if (ios /= 0) call fail('cannot write "'//html_out//'"')
+if (len(report) > 0 .or. stage == 'stream') then
+   if (len(path) > 0) call usage('--stream takes no FILE')
+   if (len(report) == 0) call usage('--stage stream needs --stream REPORT')
+   call make_report(content, int(REPORT_SECTIONS, I4P), int(REPORT_ROWS, I4P), REPORT_SEED)
+   if (stage == 'stream') then
+      call run_stage
+   else
+      call run_stream
+   endif
+else
+   if (len(path) == 0) call usage('no FILE given')
+   call read_whole(path, source, stat, errmsg)
+   if (stat /= BARUCH_OK) call fail('cannot read "'//path//'": '//errmsg)
+   if (len(stage) > 0) then
+      call run_stage
+   else
+      call run_full
+   endif
 endif
-write(*, '(A,I0,3(A,ES12.5),2(A,I0))') 'bytes ', len(source), ' parse ', best(1), ' render ', best(2), &
-                                      ' write ', best(3), ' html ', len(html), ' markdown ', len(markdown)
 
 contains
+   subroutine run_full()
+   !< Time the parse, the rendering and the writing, best of `repeat` each; print them.
+
+   best = huge(1._real64)
+   do r=1, repeat
+      t = now()
+      call doc%load(source, stat=stat, errmsg=errmsg)
+      if (stat == BARUCH_OK) call options%parse(doc, stat=stat, errmsg=errmsg)
+      best(1) = min(best(1), now() - t)
+      if (stat /= BARUCH_OK) call fail('cannot parse "'//path//'": '//errmsg)
+   enddo
+   do r=1, repeat
+      t = now()
+      call options%render_html(doc, html, stat=stat, errmsg=errmsg)
+      best(2) = min(best(2), now() - t)
+      if (stat /= BARUCH_OK) call fail('cannot render "'//path//'": '//errmsg)
+   enddo
+   do r=1, repeat
+      t = now()
+      call options%write_markdown(doc, markdown, stat=stat, errmsg=errmsg)
+      best(3) = min(best(3), now() - t)
+      if (stat /= BARUCH_OK) call fail('cannot write "'//path//'": '//errmsg)
+   enddo
+
+   if (len(html_out) > 0) then
+      open(newunit=u, file=html_out, access='stream', form='unformatted', action='write', status='replace', iostat=ios)
+      if (ios == 0) write(u, iostat=ios) html
+      if (ios == 0) close(u)
+      if (ios /= 0) call fail('cannot write "'//html_out//'"')
+   endif
+   write(*, '(A,I0,3(A,ES12.5),2(A,I0))') 'bytes ', len(source), ' parse ', best(1), ' render ', best(2), &
+                                         ' write ', best(3), ' html ', len(html), ' markdown ', len(markdown)
+   endsubroutine run_full
+
+   subroutine run_stage()
+   !< Run one stage `repeat` times after its untimed setup; print the best and the total time.
+   real(real64) :: total !< Total time [s].
+   real(real64) :: one   !< Best time [s].
+   integer      :: nu    !< Unit on /dev/null.
+   integer      :: bytes !< Bytes of the input (of the report for stream).
+
+   bytes = 0
+   nu = -1
+   select case(stage)
+   case('parse', 'render', 'write')
+      call doc%load(source, stat=stat, errmsg=errmsg)
+      if (stat /= BARUCH_OK) call fail('cannot load "'//path//'": '//errmsg)
+      if (stage /= 'parse') then
+         call options%parse(doc, stat=stat, errmsg=errmsg)
+         if (stat /= BARUCH_OK) call fail('cannot parse "'//path//'": '//errmsg)
+      endif
+   case('stream')
+      if (sink == 'null') call open_null(nu)
+   endselect
+   total = 0._real64
+   one = huge(1._real64)
+   do r=1, repeat
+      t = now()
+      select case(stage)
+      case('load')
+         call doc%load(source, stat=stat, errmsg=errmsg)
+      case('parse')
+         call options%parse(doc, stat=stat, errmsg=errmsg)
+      case('render')
+         call options%render_html(doc, html, stat=stat, errmsg=errmsg)
+      case('write')
+         call options%write_markdown(doc, markdown, stat=stat, errmsg=errmsg)
+      case('stream')
+         if (nu == -1) then
+            call write_report(content, stat, errmsg, path=report)
+         else
+            call write_report(content, stat, errmsg, unit=nu)
+         endif
+      endselect
+      t = now() - t
+      total = total + t
+      one = min(one, t)
+      if (stat /= BARUCH_OK) call fail('stage '//stage//' failed: '//errmsg)
+   enddo
+   if (stage == 'stream') then
+      if (nu /= -1) close(nu)
+      bytes = file_size(report)
+      if (sink == 'null' .or. bytes <= 0) then
+         ! the report's size: written once into the file when the stage wrote it into /dev/null
+         call write_report(content, stat, errmsg, path=report)
+         if (stat /= BARUCH_OK) call fail('cannot write "'//report//'": '//errmsg)
+         bytes = file_size(report)
+      endif
+   else
+      bytes = len(source)
+   endif
+   write(*, '(A,A,A,I0,A,I0,2(A,ES12.5))') 'stage ', stage, ' bytes ', bytes, ' repeat ', repeat, ' best ', one, &
+                                            ' total ', total
+   endsubroutine run_stage
+
+   subroutine run_stream()
+   !< Time the streaming writer into a file and into /dev/null, then read the file back and check its counts.
+   real(real64)            :: tfile   !< Best time into the file [s].
+   real(real64)            :: tnull   !< Best time into /dev/null [s].
+   integer                 :: nu      !< Unit on /dev/null.
+   integer(I4P)            :: counts(5) !< Headings, lists, items, code blocks, table rows read back.
+   integer(I4P)            :: n       !< Node.
+   type(markdown_options)  :: gfm     !< Options with the GFM table extension.
+   type(markdown_document) :: back    !< The report read back.
+
+   tfile = huge(1._real64)
+   do r=1, repeat
+      t = now()
+      call write_report(content, stat, errmsg, path=report)
+      tfile = min(tfile, now() - t)
+      if (stat /= BARUCH_OK) call fail('cannot write "'//report//'": '//errmsg)
+   enddo
+   call open_null(nu)
+   tnull = huge(1._real64)
+   do r=1, repeat
+      t = now()
+      call write_report(content, stat, errmsg, unit=nu)
+      tnull = min(tnull, now() - t)
+      if (stat /= BARUCH_OK) call fail('cannot write into /dev/null: '//errmsg)
+   enddo
+   close(nu)
+   call read_whole(report, source, stat, errmsg)
+   if (stat /= BARUCH_OK) call fail('cannot read "'//report//'": '//errmsg)
+   call gfm%register(gfm_table_extension(), stat=stat, errmsg=errmsg)
+   if (stat == BARUCH_OK) call back%load(source, stat=stat, errmsg=errmsg)
+   if (stat == BARUCH_OK) call gfm%parse(back, stat=stat, errmsg=errmsg)
+   if (stat /= BARUCH_OK) call fail('cannot parse "'//report//'": '//errmsg)
+   counts = 0_I4P
+   do n=1, back%last_node()
+      select case(back%node_kind(n))
+      case(NODE_HEADING)
+         counts(1) = counts(1) + 1_I4P
+      case(NODE_LIST)
+         counts(2) = counts(2) + 1_I4P
+      case(NODE_ITEM)
+         counts(3) = counts(3) + 1_I4P
+      case(NODE_CODE_BLOCK)
+         counts(4) = counts(4) + 1_I4P
+      case(NODE_GFM_TABLE_ROW)
+         counts(5) = counts(5) + 1_I4P
+      endselect
+   enddo
+   counts(5) = counts(5) - 1_I4P ! the header row
+   write(*, '(A,I0,2(A,ES12.5),5(A,I0))') 'stream bytes ', len(source), ' file ', tfile, ' null ', tnull, &
+      ' headings ', counts(1), ' lists ', counts(2), ' items ', counts(3), ' codes ', counts(4), ' rows ', counts(5)
+   if (any(counts /= [content%headings, content%lists, content%items, content%codes, content%rows])) &
+      call fail('the report read back does not hold what was written: expected headings '// &
+                trim(str_of(content%headings))//' lists '//trim(str_of(content%lists))//' items '// &
+                trim(str_of(content%items))//' codes '//trim(str_of(content%codes))//' rows '// &
+                trim(str_of(content%rows)))
+   endsubroutine run_stream
+
+   subroutine open_null(u)
+   !< Open /dev/null for writing, an unformatted stream unit.
+   integer, intent(out) :: u   !< Unit.
+   integer              :: ios !< I/O status.
+
+   open(newunit=u, file='/dev/null', access='stream', form='unformatted', action='write', status='old', iostat=ios)
+   if (ios /= 0) call fail('cannot open /dev/null')
+   endsubroutine open_null
+
+   function file_size(name) result(bytes)
+   !< Return the size of a file in bytes, -1 if it cannot be known.
+   character(*), intent(in) :: name  !< File.
+   integer                  :: bytes !< Size.
+   logical                  :: there !< It exists.
+
+   bytes = -1
+   inquire(file=name, exist=there)
+   if (there) inquire(file=name, size=bytes)
+   endfunction file_size
+
+   pure function str_of(n) result(s)
+   !< Return an integer as decimal digits, left-adjusted.
+   integer(I4P), intent(in) :: n !< Integer.
+   character(16)            :: s !< Digits.
+
+   write(s, '(I0)') n
+   endfunction str_of
+
    function now() result(seconds)
    !< Return the wall clock [s], from `system_clock` with 64-bit counts.
    real(real64)   :: seconds !< Wall clock [s].
@@ -210,6 +422,8 @@ contains
 
    write(error_unit, '(A)') 'baruch_bench: '//message
    write(error_unit, '(A)') 'usage: baruch_bench [--extension NAME]... [--repeat N] [--html OUTPUT] FILE'
+   write(error_unit, '(A)') '       baruch_bench [--extension NAME]... [--repeat N] --stage load|parse|render|write FILE'
+   write(error_unit, '(A)') '       baruch_bench [--repeat N] [--stage stream [--sink file|null]] --stream REPORT'
    stop 2
    endsubroutine usage
 endprogram baruch_bench

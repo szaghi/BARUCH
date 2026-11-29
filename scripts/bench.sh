@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Throughput of BARUCH's parse, HTML rendering and Markdown writing, against cmark run locally (plan szaghi/BARUCH#1,
-# step 7.1; reference page docs/reference/performance.md).
+# Throughput of BARUCH's parse, HTML rendering and Markdown writing, against cmark run locally, and of its streaming
+# writer (plans szaghi/BARUCH#1, step 7.1, and #5, step 1.2; reference page docs/reference/performance.md).
 #
 # Usage: bash scripts/bench.sh [OPTIONS]
 #
@@ -12,6 +12,7 @@
 #                    lists them, concatenated in that order into one document.
 #   --exclude NAME   leave the repository ROOT/NAME out of the docs corpus entirely (repeatable): it is not even listed.
 #   --repeat N       times each measurement is taken, the best kept (default 5).
+#   --cpu N          run every timed process on the logical CPU N alone (taskset -c N), recorded in the header.
 #   --save           store the results as scripts/bench/baselines/DATE.tsv and DATE.md (DATE-2, DATE-3... when the
 #                    date is taken: a baseline is never overwritten).
 #   --compare FILE   print each result over the same row of a stored baseline (FILE.tsv): above 1 is faster.
@@ -28,8 +29,11 @@
 # column "= cmark" says whether BARUCH's HTML equals cmark's byte for byte: yes, U+FFFD (equal once each ill-formed
 # UTF-8 sequence of cmark's output is replaced as BARUCH replaces it on input), or no. The docs corpus also runs with
 # BARUCH's GFM and VitePress extensions (docs+ext, toc left out: see the extensions below), a row with no cmark
-# counterpart. Exit status: 0, 1 when a
-# driver fails, 2 on a usage or build error.
+# counterpart. The streaming writer has two rows, in the write column: stream, the driver's 10 MB report
+# (src/tests/bench/baruch_bench_report.F90) written by `markdown_writer` into a file (build/bench/MODE/stream.md),
+# rated by the report's bytes, and stream-null, the same into /dev/null; the driver also reads the file back and
+# checks what it holds. The header records the load average before the runs and the CPU they were bound to (--cpu).
+# Exit status: 0, 1 when a driver fails, 2 on a usage or build error.
 set -uo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$root" || exit 2
@@ -41,6 +45,8 @@ table() { # a results file as Markdown: its header lines as a list, then three t
   awk -F'\t' '
     function name(t) { sub(/^BARUCH tests-gnu$/, "gfortran", t); sub(/^BARUCH tests-nvf$/, "nvfortran", t)
                        sub(/^BARUCH tests-intel$/, "ifx", t); return t }
+    !/^#/ && $1 != "tool" && ($2 == "stream" || $2 == "stream-null") {
+      t = name($1); if (!(t in sseen)) { sseen[t] = 1; stools[++ns] = t }; sw[t, $2] = $6; next }
     !/^#/ && $1 != "tool" {
       t = name($1); n++; tool[n] = t; corpus[n] = $2
       if (!(t in seen)) { seen[t] = 1; tools[++nt] = t }
@@ -59,7 +65,10 @@ table() { # a results file as Markdown: its header lines as a list, then three t
           printf "| %s |", corpora[c]
           for (a = 1; a <= nt; a++) { v = (m == 1 ? pr[tools[a], corpora[c]] : pw[tools[a], corpora[c]]); printf " %s |", (v == "" ? "-" : v) }
           if (m == 1) printf " %s |", (corpora[c] in eq ? eq[corpora[c]] : "-")
-          printf "\n" } } }' "$1"
+          printf "\n" } }
+      if (ns > 0) {
+        printf "\nThe streaming writer, its 10 MB report (MB/s):\n\n| Built with | Into a file | Into /dev/null |\n|---|--:|--:|\n"
+        for (a = 1; a <= ns; a++) printf "| %s | %s | %s |\n", stools[a], sw[stools[a], "stream"], sw[stools[a], "stream-null"] } }' "$1"
 }
 
 modes=()
@@ -67,6 +76,7 @@ cmark=''
 docs=''
 excludes=()
 repeat=5
+cpu=''
 save=0
 compare=''
 tsv=''
@@ -77,6 +87,7 @@ while [[ $# -gt 0 ]]; do
     --docs ) [[ $# -ge 2 ]] || die '--docs needs a directory'; docs=$2; shift 2 ;;
     --exclude ) [[ $# -ge 2 ]] || die '--exclude needs a name'; excludes+=("$2"); shift 2 ;;
     --repeat ) [[ $# -ge 2 && "$2" =~ ^[1-9][0-9]*$ ]] || die '--repeat needs a positive number'; repeat=$2; shift 2 ;;
+    --cpu ) [[ $# -ge 2 && "$2" =~ ^[0-9]+$ ]] || die '--cpu needs a CPU number'; cpu=$2; shift 2 ;;
     --save ) save=1; shift ;;
     --compare ) [[ $# -ge 2 ]] || die '--compare needs a baseline file'; compare=$2; shift 2 ;;
     --table ) [[ $# -ge 2 && -f "$2" ]] || die '--table needs a results file'; tsv=$2; shift 2 ;;
@@ -117,6 +128,13 @@ fffd='import sys; sys.stdout.buffer.write(sys.stdin.buffer.read().decode("utf-8"
 results=build/bench/results.tsv
 : > "$results"
 status=0
+run=()
+if [[ -n "$cpu" ]]; then
+  command -v taskset > /dev/null || die '--cpu needs taskset'
+  taskset -c "$cpu" true 2> /dev/null || die "no CPU $cpu to bind to"
+  run=(taskset -c "$cpu")
+fi
+load=$(cut -d' ' -f1-3 /proc/loadavg 2> /dev/null)
 for mode in "${modes[@]}"; do
   out=build/bench/$mode
   log=$(fobis build --mode "$mode" --target src/tests/bench/baruch_bench.F90 --build-dir "$out/" 2>&1) || {
@@ -130,7 +148,7 @@ for mode in "${modes[@]}"; do
     else
       options+=(--html "$out/$corpus.html")
     fi
-    line=$("$out/baruch_bench" "${options[@]}" "$file") || { status=1; printf 'bench.sh: %s failed on %s\n' "$mode" \
+    line=$("${run[@]}" "$out/baruch_bench" "${options[@]}" "$file") || { status=1; printf 'bench.sh: %s failed on %s\n' "$mode" \
       "$corpus" >&2; continue; }
     equal='-'
     if [[ -n "$cmark" && "$corpus" != *+ext ]]; then
@@ -143,15 +161,22 @@ for mode in "${modes[@]}"; do
       printf "%s\t%s\t%d\t%.1f\t%.1f\t%.1f\t%.1f\t%.1f\t%s\n", tool, corpus, b, b/p/1e6, b/r/1e6, b/w/1e6, \
              b/(p+r)/1e6, b/(p+w)/1e6, equal }' <<< "$line" >> "$results"
   done
+  # the streaming writer: its report into a file and into /dev/null, read back and checked by the driver
+  line=$("${run[@]}" "$out/baruch_bench" --repeat "$repeat" --stream "$out/stream.md") || {
+    status=1; printf 'bench.sh: %s failed on the streaming writer\n' "$mode" >&2; continue; }
+  awk -v tool="BARUCH $mode" '{
+      b = $3; f = $5; z = $7
+      printf "%s\tstream\t%d\t-\t-\t%.1f\t-\t-\t-\n", tool, b, b/f/1e6
+      printf "%s\tstream-null\t%d\t-\t-\t%.1f\t-\t-\t-\n", tool, b, b/z/1e6 }' <<< "$line" >> "$results"
 done
 if [[ -n "$cmark" ]]; then
   : > "$dir/empty.md"
-  start=$(best_ns "$cmark" "$dir/empty.md")
+  start=$(best_ns "${run[@]}" "$cmark" "$dir/empty.md")
   for corpus in "${corpora[@]}"; do
     [[ "$corpus" == *+ext ]] && continue
     file=$dir/$corpus.md
-    html=$(best_ns "$cmark" --unsafe "$file")
-    md=$(best_ns "$cmark" --to commonmark "$file")
+    html=$(best_ns "${run[@]}" "$cmark" --unsafe "$file")
+    md=$(best_ns "${run[@]}" "$cmark" --to commonmark "$file")
     awk -v corpus="$corpus" -v b="$(wc -c < "$file")" -v h="$((html - start))" -v m="$((md - start))" 'BEGIN {
       if (h < 1) h = 1; if (m < 1) m = 1
       printf "cmark\t%s\t%d\t-\t-\t-\t%.1f\t%.1f\t-\n", corpus, b, b/h*1e3, b/m*1e3 }' >> "$results"
@@ -173,6 +198,7 @@ header() {
            "$(sha256sum "$dir/$corpus.md" | cut -c1-16)"
   done
   [[ -n "$docs" ]] && printf '# docs: %d pages\n' "$pages"
+  printf '# load: %s (1, 5, 15 min, before the runs); bound to CPU: %s\n' "${load:-?}" "${cpu:-none}"
   printf '# repeat: best of %d; MB/s, MB = 10⁶ bytes of input\n' "$repeat"
   printf 'tool\tcorpus\tbytes\tparse\trender\twrite\tparse+render\tparse+write\t= cmark\n'
 }
