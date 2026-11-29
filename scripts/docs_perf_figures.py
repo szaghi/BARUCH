@@ -611,13 +611,16 @@ def extensions_tables(data: Data) -> str:
         out.append(f'| {c} | {sp / n:.1f} Ir/B | {together["parse"] / n:.1f} Ir/B | {(together["parse"] - sp) / n:+.1f} '
                    f'Ir/B | {sr / n:.1f} Ir/B | {together["render"] / n:.1f} Ir/B | '
                    f'{(together["render"] - sr) / n:+.1f} Ir/B |')
-    out += ['', '| Corpus | Compiler | per line (blocks) | per trigger (inlines) | per rendered event | parse over none | '
-            'render over none |', '|---|---|--:|--:|--:|--:|--:|']
+    out += ['', '| Corpus | Compiler | per line | per block_start call | per trigger | per rendered event | blocks + inlines '
+            '/ parse delta | parse over none | render over none |', '|---|---|' + '--:|' * 7]
     for r in dispatch_rows(data):
+        p0 = data.get(r['compiler'], r['corpus'], 'parse', 'phases').total
+        r0 = data.get(r['compiler'], r['corpus'], 'render', 'phases').total
         out.append(f'| {r["corpus"]} | {r["compiler"]} | {r["blocks"] / r["lines"]:.1f} | '
+                   f'{r["blocks"] / r["block_starts"]:.1f} | '
                    + (f'{r["inlines"] / r["triggers"]:.1f}' if r['triggers'] else '-')
-                   + f' | {r["render"] / r["events"]:.1f} | {100 * r["parse"] / data.get(r["compiler"], r["corpus"], "parse", "phases").total:+.2f} % | '
-                     f'{100 * r["render"] / data.get(r["compiler"], r["corpus"], "render", "phases").total:+.2f} % |')
+                   + f' | {r["render"] / r["events"]:.1f} | {100 * (r["blocks"] + r["inlines"]) / r["parse"]:.1f} % | '
+                     f'{100 * r["parse"] / p0:+.2f} % | {100 * r["render"] / r0:+.2f} % |')
     return '\n'.join(out)
 
 
@@ -645,6 +648,7 @@ FIGURES: dict[str, Figure] = {
     'perf-render': Figure(render_figure, render_tables, render_check),
     'perf-write': Figure(write_figure, write_tables, write_check),
     'perf-stream': Figure(stream_figure, lambda data: '(tables: perf-write)', lambda data: []),
+    'perf-extensions': Figure(extensions_figure, extensions_tables, extensions_check),
 }
 
 

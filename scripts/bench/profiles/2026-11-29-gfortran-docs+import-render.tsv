@@ -1,0 +1,51 @@
+# mode: profile-gnu (GNU Fortran (GCC) 16.2.0)
+# corpus: docs+import, 6330965 bytes, sha256 5d648f0c4f0aa7dc
+# stage: render (inside __baruch_options_MOD_render_html_character)
+# extensions: import
+# runtime: /opt/gcc/bin/16.2.0/lib64/libgfortran.so.5
+# profiler: valgrind-3.22.0
+# driver: stage render bytes 6330965 repeat 1 best  4.73057E+00 total  4.73057E+00 lines 111958 nodes 309875 texts 147100 text 4191266 output 7569569
+# tool: callgrind, event Ir, top 40 functions by exclusive Ir
+# total: 894614153 Ir collected, 141.3 per input byte (6330965 bytes)
+function	object	exclusive	inclusive	calls	exclusive/byte	inclusive/byte	calls/byte
+__baruch_html_MOD_escape_html	baruch_bench	139345116	148781951	215070	22.01	23.5	0.03397
+_int_free	libc.so.6	82912308	84784421	4613661	13.1	13.39	0.7287
+__baruch_document_MOD_node_ok	baruch_bench	69625332	79295517	5003056	11	12.53	0.7903
+__memset_avx2_unaligned_erms	libc.so.6	63734689	63734689	67931	10.07	10.07	0.01073
+malloc	libc.so.6	59872309	69561288	3772343	9.457	10.99	0.5959
+__baruch_document_MOD_node_kind	baruch_bench	45679412	91358824	1114132	7.215	14.43	0.176
+free	libc.so.6	43610528	124040748	1673667	6.888	19.59	0.2644
+__baruch_html_MOD_render_tree	baruch_bench	39238114	893775781	1	6.198	141.2	1.58e-07
+__baruch_walk_MOD_walk_step	baruch_bench	32867488	118157485	370642	5.192	18.66	0.05854
+__baruch_html_MOD_render_core	baruch_bench	27898806	604054152	363142	4.407	95.41	0.05736
+__baruch_document_MOD_literal	baruch_bench	21882432	135726126	210408	3.456	21.44	0.03323
+__memcpy_avx_unaligned_erms	libc.so.6	21387743	21387743	1963144	3.378	3.378	0.3101
+__baruch_ext_import_MOD_import_write_html	baruch_bench	18934557	94833526	370056	2.991	14.98	0.05845
+realloc	libc.so.6	17142680	41694795	489369	2.708	6.586	0.0773
+__baruch_document_MOD_kind_ok	baruch_bench	17089809	26493405	472537	2.699	4.185	0.07464
+go_to.1	baruch_bench	15222243	45667729	363673	2.404	7.213	0.05744
+_int_malloc	libc.so.6	15107881	18664569	196369	2.386	2.948	0.03102
+__baruch_html_MOD_put	baruch_bench	15105551	20437061	360726	2.386	3.228	0.05698
+__baruch_document_MOD_next_sibling	baruch_bench	12704834	25409668	309874	2.007	4.014	0.04895
+__baruch_document_MOD_get_string	baruch_bench	12649014	26359801	478056	1.998	4.164	0.07551
+_gfortran_string_index	libgfortran.so.5.0.0	12473784	12473784	88334	1.97	1.97	0.01395
+_int_realloc	libc.so.6	11211046	24552115	376005	1.771	3.878	0.05939
+__baruch_status_MOD_status_ok	baruch_bench	9670207	9670249	4857744	1.527	1.527	0.7673
+__baruch_html_MOD_escape_href	baruch_bench	7922391	20783535	8638	1.251	3.283	0.001364
+__baruch_document_MOD_parent	baruch_bench	6916126	13832252	168686	1.092	2.185	0.02664
+_gfortran_concat_string	libgfortran.so.5.0.0	5472896	12586877	210496	0.8645	1.988	0.03325
+__baruch_document_MOD_is_node	baruch_bench	4818346	4818346	370642	0.7611	0.7611	0.05854
+malloc_consolidate	libc.so.6	3030539	3056369	14094	0.4787	0.4828	0.002226
+data_transfer_init	libgfortran.so.5.0.0	2674275	97221615	13579	0.4224	15.36	0.002145
+formatted_transfer_scalar_write	libgfortran.so.5.0.0	2647125	9122400	27175	0.4181	1.441	0.004292
+__baruch_document_MOD_first_child	baruch_bench	2491406	4982812	60766	0.3935	0.7871	0.009598
+__baruch_html_MOD_in_tight_list	baruch_bench	2242848	15724832	38296	0.3543	2.484	0.006049
+__baruch_document_MOD_root	baruch_bench	2223858	2223858	370643	0.3513	0.3513	0.05854
+__baruch_document_MOD_kind_ok.constprop.0	baruch_bench	2213632	3631740	34588	0.3497	0.5736	0.005463
+next_char	libgfortran.so.5.0.0	1832625	2240800	67926	0.2895	0.3539	0.01073
+pthread_rwlock_unlock@@GLIBC_2.34	libc.so.6	1724068	1724068	40745	0.2723	0.2723	0.006436
+write_decimal	libgfortran.so.5.0.0	1561125	3855300	13582	0.2466	0.609	0.002145
+pthread_rwlock_wrlock@@GLIBC_2.34	libc.so.6	1452566	1452566	27160	0.2294	0.2294	0.00429
+__baruch_document_MOD_attribute	baruch_bench	1368575	7081312	16635	0.2162	1.119	0.002628
+format_lex.part.0	libgfortran.so.5.0.0	1330350	3653461	54321	0.2101	0.5771	0.00858
+other (131 functions)	-	37325519	-	2655369	5.896	-	0.4194

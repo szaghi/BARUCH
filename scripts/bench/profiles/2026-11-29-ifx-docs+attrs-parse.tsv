@@ -1,0 +1,51 @@
+# mode: profile-intel (ifx (IFX) 2026.2.0 20261001)
+# corpus: docs+attrs, 6330965 bytes, sha256 5d648f0c4f0aa7dc
+# stage: parse (inside baruch_options_MP_parse_)
+# extensions: attrs
+# runtime: /opt/intel/oneapi/compiler/2026.2/lib/libimf.so
+# profiler: valgrind-3.22.0
+# driver: stage parse bytes 6330965 repeat 1 best  1.59954E+01 total  1.59954E+01 lines 111958 nodes 315475 texts 149993 text 4321134 output 0
+# tool: callgrind, event Ir, top 40 functions by exclusive Ir
+# total: 3336078937 Ir collected, 526.9 per input byte (6330965 bytes)
+function	object	exclusive	inclusive	calls	exclusive/byte	inclusive/byte	calls/byte
+baruch_document_MP_node_ok_	baruch_bench	208300351	647778003	5953176	32.9	102.3	0.9403
+for_f90_scan	baruch_bench	208063388	208063388	182834	32.86	32.86	0.02888
+for_allocate_handle	baruch_bench	200858034	446521270	3361016	31.73	70.53	0.5309
+baruch_document_MP_compact_	baruch_bench	192418923	252393277	3	30.39	39.87	4.739e-07
+baruch_status_MP_status_ok_	baruch_bench	172799901	476175753	7103716	27.29	75.21	1.122
+_int_free	libc.so.6	157158570	157531035	3361013	24.82	24.88	0.5309
+malloc	libc.so.6	130991589	132134782	3361017	20.69	20.87	0.5309
+for_deallocate_handle	baruch_bench	110617468	407874411	3360977	17.47	64.43	0.5309
+free	libc.so.6	90240586	247770181	3360985	14.25	39.14	0.5309
+baruch_document_MP_node_kind_	baruch_bench	85133152	211682432	2300896	13.45	33.44	0.3634
+baruch_document_MP_grow_ints_2d_	baruch_bench	81785418	81825374	39	12.92	12.92	6.16e-06
+_mm_malloc	baruch_bench	81507608	213642390	3361017	12.87	33.75	0.5309
+for_cpstr_eq	baruch_bench	80238695	80238695	2744894	12.67	12.67	0.4336
+baruch_inlines_MP_add_node_	baruch_bench	71331974	685956699	282565	11.27	108.3	0.04463
+unset_signal_ops	baruch_bench	64041692	64041692	6722002	10.12	10.12	1.062
+baruch_ext_attrs_MP_attrs_post_process_	baruch_bench	55199621	403521053	1	8.719	63.74	1.58e-07
+baruch_document_MP_kind_ok_	baruch_bench	52617631	134418550	651701	8.311	21.23	0.1029
+for_index	baruch_bench	52047821	52047821	230227	8.221	8.221	0.03637
+baruch_document_MP_clear_node_	baruch_bench	46677359	46677359	436238	7.373	7.373	0.06891
+__memcpy_avx_unaligned_erms	libc.so.6	46352960	46352960	2027697	7.322	7.322	0.3203
+baruch_blocks_MP_incorporate_line_	baruch_bench	40660233	658202827	111958	6.422	104	0.01768
+for_cpystr	baruch_bench	40422680	86632968	2147410	6.385	13.68	0.3392
+baruch_blocks_MP_try_extension_starts_	baruch_bench	39470065	46744981	201743	6.234	7.384	0.03187
+baruch_documentcompact_MP_copy_string_	baruch_bench	39312067	57958033	2109170	6.209	9.155	0.3332
+baruch_inlines_MP_parse_inline_	baruch_bench	32779697	1397884005	339077	5.178	220.8	0.05356
+baruch_inlines_MP_merge_texts_	baruch_bench	31089476	161598957	29261	4.911	25.53	0.004622
+baruch_document_MP_line_ok_	baruch_bench	30018222	49260672	769698	4.741	7.781	0.1216
+baruch_document_MP_literal_	baruch_bench	29473794	248885159	200502	4.655	39.31	0.03167
+baruch_blocks_MP_add_text_	baruch_bench	29246171	262438200	109544	4.62	41.45	0.0173
+baruch_document_MP_append_child_	baruch_bench	27972462	356761562	374002	4.418	56.35	0.05908
+baruch_document_MP_set_span_	baruch_bench	27208100	157963237	401246	4.298	24.95	0.06338
+baruch_document_MP_link_ok_	baruch_bench	27203148	266094536	377269	4.297	42.03	0.05959
+baruch_blocks_MP_try_core_starts_	baruch_bench	26173908	213656975	110226	4.134	33.75	0.01741
+__intel_avx_rep_memcpy	baruch_bench	25617037	25617037	140763	4.046	4.046	0.02223
+baruch_document_MP_next_sibling_	baruch_bench	25438869	63253404	687537	4.018	9.991	0.1086
+baruch_document_MP_new_node_	baruch_bench	25408839	294242045	375855	4.013	46.48	0.05937
+baruch_inlines_MP_map_lines_	baruch_bench	23911606	115163995	29261	3.777	18.19	0.004622
+baruch_document_MP_line_first_	baruch_bench	22795922	62226706	616106	3.601	9.829	0.09732
+__intel_avx_rep_memset	baruch_bench	21901969	21901969	5719	3.459	3.459	0.0009033
+baruch_document_MP_put_string_	baruch_bench	21181565	54683844	295623	3.346	8.638	0.04669
+other (239 functions)	-	560410366	-	19620021	88.52	-	3.099

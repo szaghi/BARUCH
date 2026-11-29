@@ -329,7 +329,7 @@ The walk and the per-node code are 57-75 % of the rendering (ifx on the generate
 gfortran, 2900-3700 with nvfortran and ifx. The buffer never grows: its first
 capacity, twice the source, holds every HTML of the three corpora (1.11-1.18 bytes of HTML per input byte), so 0
 reallocations per MB of output on the three compilers. The hooks cost nothing here, no extension being registered
-(the section Extensions measures them).
+([Extensions](#extensions) measures them).
 
 The groups, as shares of the rendering:
 
@@ -578,3 +578,93 @@ same instructions (within 0.03 %): what the disk costs is in the kernel, which c
 does: the report is written at 25.7 MB/s into a file and 27.6 MB/s into `/dev/null` by the gfortran build, 11.3 and
 11.4 MB/s by nvfortran's, 14.5 and 16.3 MB/s by ifx's (`scripts/bench/baselines/2026-11-28-2.tsv`, a machine at load
 10): the disk is 1-11 % of the time.
+
+## Extensions
+
+Each of the 15 built-in extensions registered alone on the docs corpus, all 15 together, and `noop`, the driver's own
+extension (`src/tests/bench/baruch_bench_noop.F90`, `baruch_bench --extension noop`) whose every hook answers "not
+mine": it parses and renders the same tree and the same HTML as no extension, so what it adds is the interface
+alone, the parser offering each line to `block_start` and each trigger byte to `inline_start` (it declares `|`, `$`
+and `~`), the renderer each event to `write_html`. callgrind totals of the parse (the load excluded) and of the
+rendering, over the same stage without extensions:
+
+<figure class="baruch-figure wide">
+  <img class="baruch-day" :src="withBase('/infographics/perf-extensions.svg')" alt="The cost of each extension registered alone on the docs corpus, all 15 together and the no-op extension, gfortran: parse and render instructions per input byte over the run without extensions">
+  <img class="baruch-night" :src="withBase('/infographics/perf-extensions-dark.svg')" alt="The cost of each extension registered alone on the docs corpus, all 15 together and the no-op extension, gfortran: parse and render instructions per input byte over the run without extensions">
+</figure>
+
+The instructions of each stage over the same stage without extensions, docs corpus:
+
+| Extension | gfortran parse | gfortran render | nvfortran parse | nvfortran render | ifx parse | ifx render |
+|---|--:|--:|--:|--:|--:|--:|
+| table | +59.3 % | +51.2 % | +60.1 % | +57.2 % | +57.2 % | +44.0 % |
+| strikethrough | +2.0 % | +14.9 % | +1.9 % | +19.4 % | +1.6 % | +15.5 % |
+| tasklist | +3.3 % | +14.8 % | +3.4 % | +19.1 % | +3.7 % | +15.5 % |
+| autolink | +29.8 % | +9.6 % | +37.8 % | +16.0 % | +33.6 % | +12.8 % |
+| alert | +10.8 % | +14.8 % | +7.0 % | +19.1 % | +5.5 % | +15.3 % |
+| footnote | +7.0 % | +15.5 % | +6.5 % | +20.2 % | +7.1 % | +16.2 % |
+| container | +11.7 % | +109.5 % | +8.0 % | +114.9 % | +10.0 % | +103.2 % |
+| math | +4.7 % | +18.4 % | +4.4 % | +23.9 % | +4.4 % | +19.0 % |
+| frontmatter | +1.0 % | +14.5 % | +1.2 % | +19.3 % | +1.3 % | +15.4 % |
+| anchor | +12.8 % | +15.0 % | +9.0 % | +19.6 % | +7.7 % | +15.8 % |
+| attrs | +22.8 % | +36.2 % | +22.1 % | +36.6 % | +19.8 % | +33.2 % |
+| import | +2.1 % | +17.2 % | +6.1 % | +22.1 % | +4.6 % | +16.7 % |
+| toc | +1.3 % | +905.0 % | +2.9 % | +949.4 % | +3.9 % | +745.0 % |
+| fence_title | +4.8 % | +24.0 % | +7.0 % | +34.2 % | +7.5 % | +28.6 % |
+| underline | +13.6 % | +14.9 % | +9.5 % | +19.4 % | +8.3 % | +15.5 % |
+| all 15 | +148.5 % | +1339.1 % | +163.0 % | +1432.9 % | +160.5 % | +1164.9 % |
+| noop | +5.1 % | +9.5 % | +4.4 % | +15.9 % | +4.7 % | +12.5 % |
+
+Every extension with a `write_html` of its own costs the rendering at least 14.5 % with gfortran (19 % with
+nvfortran, 15 % with ifx), whatever it parses: its hook is offered every event and tests the node's kind (the no-op's
+dispatch alone is 9.5 %); the autolink, which has none and keeps the interface's default, costs 10-16 %. The parse
+is cheaper to extend: 1-14 % for most, attrs 20-23 %, the autolink 30-38 %, the GFM table 57-60 % (with one more
+compaction of the tree, 364 M instructions with gfortran: the paragraphs it turns into tables leave tombstones). Two
+numbers are not the extensions' own cost:
+
+- **toc, +745 to +949 % of the rendering**, is the concatenation: each `[[toc]]` of the corpus's pages lists every
+  heading of the whole 6.3 MB document, as a page's would list its own (`toc_write_html`, with `slugify` and `link`
+  per heading: 89 % of the rendering). The work is proportional to the HTML written, not quadratic.
+- **container, +103 to +115 % of the rendering**, is a defect: each `::: code-group` numbers its tabs by walking the
+  document from the root up to itself (`tabs`, 45 % of the rendering in 8 calls), so the rendering is quadratic in the
+  number of groups (100 groups in twice the bytes of 50: 3.94 times the overhead). Drafted as a bug report, not fixed
+  here (D5).
+
+The 15 overheads added one by one against the 15 together:
+
+| Compiler | sum of the 15 alone, parse | all 15 together, parse | difference | sum alone, render | together, render | difference |
+|---|--:|--:|--:|--:|--:|--:|
+| gfortran | 652.8 Ir/B | 518.4 Ir/B | -134.3 Ir/B | 1538.6 Ir/B | 1615.2 Ir/B | +76.6 Ir/B |
+| nvfortran | 1022.1 Ir/B | 891.6 Ir/B | -130.5 Ir/B | 2946.8 Ir/B | 3036.9 Ir/B | +90.1 Ir/B |
+| ifx | 776.1 Ir/B | 706.1 Ir/B | -70.1 Ir/B | 2233.4 Ir/B | 2340.4 Ir/B | +106.9 Ir/B |
+
+Together the parse costs 70-134 instructions per byte less than the sum: the extensions whose post-process leaves
+tombstones (alert, anchor, attrs, table, underline) each add a third compaction of the tree when alone (212 M
+instructions with gfortran, 364 M for the table, which also removes paragraphs), and the 15 together add one, which
+accounts for the whole gfortran difference (193 against 59 instructions per byte of compaction). The rendering costs
+77-107 per byte more together: the nodes of one extension are offered to the hooks of the others registered before
+it, which a run with that extension alone does not do.
+
+The no-op extension against none, by phase (the parse's extra instructions all fall in block and inline parsing: the
+column `blocks + inlines`); per line divides the block phase's extra by the lines of the source, per `block_start`
+call by the calls the no-op received, per trigger the inline phase's extra by the `inline_start` calls (none on the
+specification and the generated document, which hold no `|`, `$` or `~` in inline content), per rendered event the
+rendering's extra by the `write_html` calls:
+
+| Corpus | Compiler | per line | per block_start call | per trigger | per rendered event | blocks + inlines / parse delta | parse over none | render over none |
+|---|---|--:|--:|--:|--:|--:|--:|--:|
+| spec | gfortran | 97.9 | 191.3 | - | 196.0 | 100.0 % | +3.89 % | +10.09 % |
+| spec | nvfortran | 161.6 | 315.7 | - | 569.6 | 100.1 % | +3.22 % | +15.28 % |
+| spec | ifx | 133.2 | 260.2 | - | 425.0 | 100.0 % | +2.81 % | +14.57 % |
+| generated | gfortran | 208.7 | 198.9 | - | 195.6 | 100.0 % | +3.02 % | +13.00 % |
+| generated | nvfortran | 339.0 | 323.1 | - | 570.1 | 100.0 % | +2.28 % | +19.42 % |
+| generated | ifx | 281.4 | 268.2 | - | 425.0 | 100.0 % | +2.01 % | +12.97 % |
+| docs | gfortran | 190.8 | 193.8 | 989.3 | 194.3 | 100.0 % | +5.15 % | +9.50 % |
+| docs | nvfortran | 312.3 | 317.3 | 1268.0 | 571.5 | 100.0 % | +4.43 % | +15.90 % |
+| docs | ifx | 259.5 | 263.6 | 1077.3 | 425.2 | 100.0 % | +4.65 % | +12.48 % |
+
+The dispatch costs about 195 instructions per `block_start` offered with gfortran (260-270 with ifx, 315-325 with
+nvfortran), 990-1270 per trigger byte (the text run is cut there and resumed after the hook declines), and 195 per
+rendered event with gfortran, 425 with ifx and 570 with nvfortran: a polymorphic call with its arguments, and the
+hook's assignment of its empty result. With no extension
+the loops run zero times; one extension that claims nothing adds 2-5 % to the parse and 9.5-19 % to the rendering.

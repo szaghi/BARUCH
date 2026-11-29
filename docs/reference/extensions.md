@@ -70,6 +70,17 @@ hook that can fail has `stat` (`intent(inout)`, 0 on entry: leave it so unless t
 | `interrupts_paragraph(kind)` | false | **live**: by `write_markdown`, for a block of the kind after a paragraph | true: the block, written on the line after an open paragraph, is read as itself (it interrupts a paragraph, or takes its last lines as a table its header); the writer then puts no blank line between them where one would change the tree, in a tight list ([Tree writer](/reference/writer#extensions)) |
 | `walk_event(doc, node, entering, event, handled)` | not mine | **live**: by `walk` (and the renderer), for the extension kinds | the walk event a node is reported as ([Walk](/reference/walk#extensions)) |
 
+### The cost of a hook
+
+A hook is a polymorphic call, made whether the extension claims anything or not: the parser offers every position
+where a block can start to each enabled extension's `block_start`, every trigger byte to `inline_start`, and the
+renderer every event to `write_html`. Measured with an extension that claims nothing (the benchmark's `noop`), one
+offer costs about 195 instructions to `block_start` and to `write_html` with gfortran (up to 570 with nvfortran),
+1000 at a trigger byte: 2-5 % more parse and 10-19 % more rendering per extension enabled, before it does any work
+of its own. An extension that declares no trigger bytes is never offered inline positions, and one that is disabled
+(`disable`) costs only the test of its flag. Each built-in extension's cost is in
+[Performance analysis](/reference/performance-analysis#extensions).
+
 ### Opening a block
 
 The parser offers each position of a line to the enabled extensions' `block_start`, in registration order, before

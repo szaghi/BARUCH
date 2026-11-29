@@ -1,0 +1,51 @@
+# mode: profile-nvf (nvfortran 26.9-0 64-bit target on x86-64 Linux -tp alderlake )
+# corpus: docs+table+strikethrough+tasklist+autolink+alert+footnote+container+math+frontmatter+anchor+attrs+import+toc+fence_title+underline, 6330965 bytes, sha256 5d648f0c4f0aa7dc
+# stage: parse (inside baruch_options_parse_)
+# extensions: table strikethrough tasklist autolink alert footnote container math frontmatter anchor attrs import toc fence_title underline
+# runtime: /opt/nvidia/hpc_sdk/Linux_x86_64/26.9/compilers/lib/libnvf.so
+# profiler: valgrind-3.22.0
+# driver: stage parse bytes 6330965 repeat 1 best  3.43060E+01 total  3.43060E+01 lines 111958 nodes 373725 texts 149230 text 3857970 output 0
+# tool: callgrind, event Ir, top 40 functions by exclusive Ir
+# total: 9106812312 Ir collected, 1438 per input byte (6330965 bytes)
+function	object	exclusive	inclusive	calls	exclusive/byte	inclusive/byte	calls/byte
+pgf90_str_copy_klen	libnvf.so	972771023	1130703484	3700474	153.7	178.6	0.5845
+baruch_document_node_ok_	baruch_bench	787621789	1879145670	16463878	124.4	296.8	2.601
+pgf90_alloc04a_i8	libnvf.so	781128320	1183902562	6830956	123.4	187	1.079
+baruch_status_status_ok_	baruch_bench	497591796	1133070024	18584828	78.6	179	2.936
+baruch_document_node_kind_	baruch_bench	399770016	999425040	8328542	63.15	157.9	1.316
+_int_free	libc.so.6	349494861	349707334	6920411	55.2	55.24	1.093
+pgf90_dealloc03a_i8	libnvf.so	345479915	936106173	6579913	54.57	147.9	1.039
+baruch_document_compact_	baruch_bench	334866200	556048932	3	52.89	87.83	4.739e-07
+malloc	libc.so.6	291257105	291910278	6920424	46.01	46.11	1.093
+pgf90_scana	libnvf.so	289002389	292015049	167370	45.65	46.12	0.02644
+pgf90_str_index_klen	libnvf.so	246425707	246425707	843276	38.92	38.92	0.1332
+baruch_blocks_try_extension_starts_	baruch_bench	229064124	1390413710	201464	36.18	219.6	0.03182
+free	libc.so.6	200644575	550350181	6920398	31.69	86.93	1.093
+pgf90_alloc04_chka_i8	libnvf.so	182202832	1307939526	6521060	28.78	206.6	1.03
+__builtin_va_gparg1	libnvc.so	157920033	157920033	19815758	24.94	24.94	3.13
+__fort_gmalloc_without_abort	libnvf.so	114928758	402899906	6832951	18.15	63.64	1.079
+baruch_document_ext_index_	baruch_bench	109397020	109397020	976988	17.28	17.28	0.1543
+pgf90_allocated_i8	libnvf.so	107313910	107313910	22059739	16.95	16.95	3.484
+baruch_document_literal_	baruch_bench	92955084	998452538	513564	14.68	157.7	0.08112
+baruch_document_reserve_nodes_	baruch_bench	84192304	118754962	553429	13.3	18.76	0.08742
+baruch_document_line_ok_	baruch_bench	80470156	153202797	1547503	12.71	24.2	0.2444
+baruch_document_next_sibling_	baruch_bench	78485760	196214400	1635120	12.4	30.99	0.2583
+baruch_document_is_node_	baruch_bench	76799792	76799792	4799987	12.13	12.13	0.7582
+baruch_document_kind_ok_	baruch_bench	73157707	236882776	1014451	11.56	37.42	0.1602
+baruch_ext_table_parse_row_	baruch_bench	72074521	181537480	50314	11.38	28.67	0.007947
+baruch_document_link_ok_	baruch_bench	69057010	640288109	643162	10.91	101.1	0.1016
+baruch_document_line_first_	baruch_bench	67750464	207485796	1411468	10.7	32.77	0.2229
+baruch_document_clear_node_	baruch_bench	63782745	97141154	733136	10.07	15.34	0.1158
+pgf90_str_free	libnvf.so	63699759	63917268	21898115	10.06	10.1	3.459
+baruch_document_append_child_	baruch_bench	62060205	789015410	622957	9.803	124.6	0.0984
+__c_mset4_avx	libnvc.so	61936661	63684848	3124408	9.783	10.06	0.4935
+baruch_document_first_child_	baruch_bench	60357360	150893400	1257445	9.534	23.83	0.1986
+__fort_gfree	libnvf.so	57464388	600379221	6832924	9.077	94.83	1.079
+baruch_document_new_node_	baruch_bench	53117836	577061430	553429	8.39	91.15	0.08742
+baruch_document_get_string_	baruch_bench	50007710	310576572	681245	7.899	49.06	0.1076
+baruch_document_compact_copy_string	baruch_bench	45601386	202722433	2854960	7.203	32.02	0.451
+baruch_extension_block_start_	baruch_bench	44356100	59437174	887122	7.006	9.388	0.1401
+baruch_document_parent_	baruch_bench	42920256	107300640	894172	6.779	16.95	0.1412
+baruch_document_set_span_	baruch_bench	41667621	222381549	564739	6.582	35.13	0.0892
+baruch_ext_autolink_split_text_	baruch_bench	40417486	959191641	283304	6.384	151.5	0.04475
+other (397 functions)	-	1327599628	-	43481748	209.7	-	6.868

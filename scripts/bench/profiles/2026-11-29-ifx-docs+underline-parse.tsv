@@ -1,0 +1,51 @@
+# mode: profile-intel (ifx (IFX) 2026.2.0 20261001)
+# corpus: docs+underline, 6330965 bytes, sha256 5d648f0c4f0aa7dc
+# stage: parse (inside baruch_options_MP_parse_)
+# extensions: underline
+# runtime: /opt/intel/oneapi/compiler/2026.2/lib/libimf.so
+# profiler: valgrind-3.22.0
+# driver: stage parse bytes 6330965 repeat 1 best  1.05492E+01 total  1.05492E+01 lines 111958 nodes 313203 texts 150427 text 4346165 output 0
+# tool: callgrind, event Ir, top 40 functions by exclusive Ir
+# total: 3017279443 Ir collected, 476.6 per input byte (6330965 bytes)
+function	object	exclusive	inclusive	calls	exclusive/byte	inclusive/byte	calls/byte
+for_f90_scan	baruch_bench	207621516	207621516	180126	32.79	32.79	0.02845
+baruch_document_MP_compact_	baruch_bench	191577002	250962593	3	30.26	39.64	4.739e-07
+baruch_document_MP_node_ok_	baruch_bench	181267510	604158202	5202518	28.63	95.43	0.8218
+for_allocate_handle	baruch_bench	169736757	377489373	2911285	26.81	59.63	0.4598
+baruch_status_MP_status_ok_	baruch_bench	158097274	459330466	6345405	24.97	72.55	1.002
+_int_free	libc.so.6	132803367	133168042	2911280	20.98	21.03	0.4598
+malloc	libc.so.6	110695173	111814449	2911286	17.48	17.66	0.4598
+for_deallocate_handle	baruch_bench	93478214	344722868	2911246	14.77	54.45	0.4598
+baruch_document_MP_grow_ints_2d_	baruch_bench	81785418	81825374	39	12.92	12.92	6.16e-06
+for_cpstr_eq	baruch_bench	80067265	80067265	2739476	12.65	12.65	0.4327
+free	libc.so.6	76258563	209425453	2911254	12.05	33.08	0.4598
+baruch_inlines_MP_add_node_	baruch_bench	71331974	685956699	282565	11.27	108.3	0.04463
+_mm_malloc	baruch_bench	68878684	180693133	2911286	10.88	28.54	0.4598
+baruch_document_MP_node_kind_	baruch_bench	67001339	166597924	1810847	10.58	26.31	0.286
+unset_signal_ops	baruch_bench	54118966	54118966	5822540	8.548	8.548	0.9197
+for_index	baruch_bench	50530922	50530922	210336	7.982	7.982	0.03322
+baruch_document_MP_clear_node_	baruch_bench	46347799	46347799	433158	7.321	7.321	0.06842
+baruch_document_MP_kind_ok_	baruch_bench	41584577	117553571	546100	6.568	18.57	0.08626
+baruch_blocks_MP_incorporate_line_	baruch_bench	40660233	658202773	111958	6.422	104	0.01768
+baruch_blocks_MP_try_extension_starts_	baruch_bench	39470065	46744981	201743	6.234	7.384	0.03187
+__memcpy_avx_unaligned_erms	libc.so.6	39328026	39328026	1690557	6.212	6.212	0.267
+baruch_documentcompact_MP_copy_string_	baruch_bench	38926682	57371335	2096934	6.149	9.062	0.3312
+for_cpystr	baruch_bench	32807646	72135661	1801594	5.182	11.39	0.2846
+baruch_inlines_MP_parse_inline_	baruch_bench	32779697	1397884017	339077	5.178	220.8	0.05356
+baruch_inlines_MP_merge_texts_	baruch_bench	31089476	161598945	29261	4.911	25.53	0.004622
+baruch_document_MP_line_ok_	baruch_bench	30018222	49260672	769698	4.741	7.781	0.1216
+baruch_blocks_MP_add_text_	baruch_bench	29246171	262438184	109544	4.62	41.45	0.0173
+baruch_document_MP_append_child_	baruch_bench	27975687	356803271	374045	4.419	56.36	0.05908
+baruch_document_MP_link_ok_	baruch_bench	26981403	263833323	374635	4.262	41.67	0.05918
+baruch_document_MP_set_span_	baruch_bench	26959940	157466917	396734	4.258	24.87	0.06267
+baruch_blocks_MP_try_core_starts_	baruch_bench	26173908	213656937	110226	4.134	33.75	0.01741
+baruch_document_MP_new_node_	baruch_bench	25216167	292700648	373179	3.983	46.23	0.05895
+baruch_inlines_MP_map_lines_	baruch_bench	23911606	115163995	29261	3.777	18.19	0.004622
+baruch_ext_underline_MP_underline_post_process_	baruch_bench	23069464	86152309	1	3.644	13.61	1.58e-07
+baruch_document_MP_line_first_	baruch_bench	22795922	62226706	616106	3.601	9.829	0.09732
+baruch_document_MP_next_sibling_	baruch_bench	22489451	55919716	607823	3.552	8.833	0.09601
+__intel_avx_rep_memcpy	baruch_bench	22413903	22413903	59185	3.54	3.54	0.009348
+baruch_document_MP_put_string_	baruch_bench	20538111	48184940	285223	3.244	7.611	0.04505
+__intel_avx_rep_memset	baruch_bench	19989907	19989907	273	3.157	3.157	4.312e-05
+baruch_document_MP_set_literal_	baruch_bench	19216442	253056937	274759	3.035	39.97	0.0434
+other (216 functions)	-	512038994	-	17287176	80.88	-	2.731

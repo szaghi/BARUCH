@@ -1,0 +1,51 @@
+# mode: profile-gnu (GNU Fortran (GCC) 16.2.0)
+# corpus: docs+fence_title, 6330965 bytes, sha256 5d648f0c4f0aa7dc
+# stage: render (inside __baruch_options_MOD_render_html_character)
+# extensions: fence_title
+# runtime: /opt/gcc/bin/16.2.0/lib64/libgfortran.so.5
+# profiler: valgrind-3.22.0
+# driver: stage render bytes 6330965 repeat 1 best  4.85153E+00 total  4.85153E+00 lines 111958 nodes 313202 texts 150427 text 4346165 output 7468929
+# tool: callgrind, event Ir, top 40 functions by exclusive Ir
+# total: 946947134 Ir collected, 149.6 per input byte (6330965 bytes)
+function	object	exclusive	inclusive	calls	exclusive/byte	inclusive/byte	calls/byte
+__baruch_html_MOD_escape_html	baruch_bench	139533242	148877051	212878	22.04	23.52	0.03362
+_int_free	libc.so.6	98220529	100163902	4942617	15.51	15.82	0.7807
+malloc	libc.so.6	72201361	81717044	4120516	11.4	12.91	0.6509
+__baruch_document_MOD_node_ok	baruch_bench	71070588	80941503	5443244	11.23	12.79	0.8598
+__memset_avx2_unaligned_erms	libc.so.6	63734689	63734689	67931	10.07	10.07	0.01073
+free	libc.so.6	52813875	149160005	1978918	8.342	23.56	0.3126
+__baruch_document_MOD_node_kind	baruch_bench	46507161	93014322	1134321	7.346	14.69	0.1792
+__baruch_html_MOD_render_tree	baruch_bench	39618206	946122685	1	6.258	149.4	1.58e-07
+__baruch_walk_MOD_walk_step	baruch_bench	33210074	119631496	373968	5.246	18.9	0.05907
+__baruch_html_MOD_render_core	baruch_bench	28538283	615019707	373352	4.508	97.14	0.05897
+__baruch_document_MOD_literal	baruch_bench	22228440	138346747	213735	3.511	21.85	0.03376
+__memcpy_avx_unaligned_erms	libc.so.6	19482513	19482513	1872906	3.077	3.077	0.2958
+__baruch_ext_fence_title_MOD_fence_title_write_html	baruch_bench	19420394	134440987	373382	3.068	21.24	0.05898
+__baruch_document_MOD_kind_ok	baruch_bench	17550548	27226712	487554	2.772	4.301	0.07701
+__baruch_ext_fence_title_MOD_titled	baruch_bench	17451050	67450025	373382	2.756	10.65	0.05898
+realloc	libc.so.6	16064683	38412064	482001	2.537	6.067	0.07613
+go_to.1	baruch_bench	15345834	46210452	370326	2.424	7.299	0.05849
+__baruch_html_MOD_put	baruch_bench	15284529	20695584	363922	2.414	3.269	0.05748
+_int_malloc	libc.so.6	14418822	17710669	196152	2.278	2.797	0.03098
+_gfortran_string_index	libgfortran.so.5.0.0	13046836	13046836	95006	2.061	2.061	0.01501
+__baruch_document_MOD_next_sibling	baruch_bench	12841241	25682482	313201	2.028	4.057	0.04947
+__baruch_document_MOD_get_string	baruch_bench	12708195	26482407	487554	2.007	4.183	0.07701
+_int_realloc	libc.so.6	10461583	22347381	374452	1.652	3.53	0.05915
+__baruch_status_MOD_status_ok	baruch_bench	9870937	9870979	5250437	1.559	1.559	0.8293
+__baruch_html_MOD_escape_href	baruch_bench	7922391	20783535	8638	1.251	3.283	0.001364
+__baruch_document_MOD_parent	baruch_bench	7870688	15741376	191968	1.243	2.486	0.03032
+__baruch_document_MOD_is_node	baruch_bench	4861584	4861584	373968	0.7679	0.7679	0.05907
+_gfortran_concat_string	libgfortran.so.5.0.0	4579612	10415515	176147	0.7234	1.645	0.02782
+malloc_consolidate	libc.so.6	2810095	2810854	14160	0.4439	0.444	0.002237
+data_transfer_init	libgfortran.so.5.0.0	2674275	97052344	13579	0.4224	15.33	0.002145
+formatted_transfer_scalar_write	libgfortran.so.5.0.0	2647125	9122400	27175	0.4181	1.441	0.004292
+__baruch_html_MOD_in_tight_list	baruch_bench	2568796	17687172	44948	0.4058	2.794	0.0071
+__baruch_document_MOD_first_child	baruch_bench	2491365	4982730	60765	0.3935	0.787	0.009598
+__baruch_document_MOD_root	baruch_bench	2243814	2243814	373969	0.3544	0.3544	0.05907
+__baruch_document_MOD_kind_ok.constprop.0	baruch_bench	2213632	3631740	34588	0.3497	0.5736	0.005463
+next_char	libgfortran.so.5.0.0	1832625	2240800	67926	0.2895	0.3539	0.01073
+pthread_rwlock_unlock@@GLIBC_2.34	libc.so.6	1724068	1724068	40745	0.2723	0.2723	0.006436
+write_decimal	libgfortran.so.5.0.0	1561125	3855300	13582	0.2466	0.609	0.002145
+pthread_rwlock_wrlock@@GLIBC_2.34	libc.so.6	1452566	1452566	27160	0.2294	0.2294	0.00429
+format_lex.part.0	libgfortran.so.5.0.0	1330350	3653461	54321	0.2101	0.5771	0.00858
+other (122 functions)	-	34539410	-	2378064	5.456	-	0.3756

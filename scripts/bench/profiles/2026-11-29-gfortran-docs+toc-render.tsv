@@ -1,0 +1,51 @@
+# mode: profile-gnu (GNU Fortran (GCC) 16.2.0)
+# corpus: docs+toc, 6330965 bytes, sha256 5d648f0c4f0aa7dc
+# stage: render (inside __baruch_options_MOD_render_html_character)
+# extensions: toc
+# runtime: /opt/gcc/bin/16.2.0/lib64/libgfortran.so.5
+# profiler: valgrind-3.22.0
+# driver: stage render bytes 6330965 repeat 1 best  3.57724E+01 total  3.57724E+01 lines 111958 nodes 313176 texts 150401 text 4345983 output 17143711
+# tool: callgrind, event Ir, top 40 functions by exclusive Ir
+# total: 7674394536 Ir collected, 1212 per input byte (6330965 bytes)
+function	object	exclusive	inclusive	calls	exclusive/byte	inclusive/byte	calls/byte
+_gfortran_string_index	libgfortran.so.5.0.0	1294367904	1294367904	3123080	204.5	204.5	0.4933
+__baruch_document_MOD_node_ok	baruch_bench	1051529760	1197575560	32320071	166.1	189.2	5.105
+_int_free	libc.so.6	560554981	564216799	13084158	88.54	89.12	2.067
+malloc	libc.so.6	436087961	447100572	12394793	68.88	70.62	1.958
+__baruch_document_MOD_node_kind	baruch_bench	387527121	775054242	9451881	61.21	122.4	1.493
+__memcpy_avx_unaligned_erms	libc.so.6	385756759	385756759	20440342	60.93	60.93	3.229
+__baruch_ext_toc_MOD_slugify	baruch_bench	363860744	3290399815	143234	57.47	519.7	0.02262
+__baruch_document_MOD_next_sibling	baruch_bench	354973941	709947882	8657901	56.07	112.1	1.368
+__baruch_document_MOD_first_child	baruch_bench	349590559	699181118	8526599	55.22	110.4	1.347
+__baruch_ext_toc_MOD_next_node	baruch_bench	337579736	1794697268	8142576	53.32	283.5	1.286
+free	libc.so.6	309455099	858611229	10255791	48.88	135.6	1.62
+__baruch_html_MOD_escape_html	baruch_bench	218823362	235334318	374208	34.56	37.17	0.05911
+realloc	libc.so.6	217537379	367253399	3920858	34.36	58.01	0.6193
+__baruch_ext_toc_MOD_toc_write_html	baruch_bench	183262654	6847156253	373356	28.95	1082	0.05897
+_gfortran_compare_string	libgfortran.so.5.0.0	150077330	212148170	5172570	23.71	33.51	0.817
+__baruch_status_MOD_status_ok	baruch_bench	146045822	146045864	32167914	23.07	23.07	5.081
+_gfortran_concat_string	libgfortran.so.5.0.0	105719458	246823080	4066133	16.7	38.99	0.6423
+_int_realloc	libc.so.6	94723973	149715999	1773626	14.96	23.65	0.2802
+__baruch_document_MOD_parent	baruch_bench	74803762	149607524	1824482	11.82	23.63	0.2882
+__memset_avx2_unaligned_erms	libc.so.6	63734689	63734689	67931	10.07	10.07	0.01073
+__baruch_ext_toc_MOD_special	baruch_bench	57681338	1339575458	3036618	9.111	211.6	0.4796
+__memcmp_avx2_movbe	libc.so.6	51725700	51725700	5190298	8.17	8.17	0.8198
+__baruch_html_MOD_render_tree	baruch_bench	39615362	7672910949	1	6.257	1212	1.58e-07
+__baruch_document_MOD_literal	baruch_bench	39006760	234938401	375065	6.161	37.11	0.05924
+__baruch_ext_toc_MOD_heading_title	baruch_bench	35444162	439846971	143234	5.599	69.48	0.02262
+_int_malloc	libc.so.6	33229046	37036337	377255	5.249	5.85	0.05959
+__baruch_walk_MOD_walk_step	baruch_bench	33207396	119619874	373942	5.245	18.89	0.05907
+__baruch_ext_toc_MOD_link	baruch_bench	30508842	3999283122	143234	4.819	631.7	0.02262
+__baruch_document_MOD_kind_ok	baruch_bench	28670243	44824776	643687	4.529	7.08	0.1017
+__baruch_html_MOD_render_core	baruch_bench	28534670	615884171	373304	4.507	97.28	0.05896
+__baruch_document_MOD_get_string	baruch_bench	21401604	44164287	643687	3.38	6.976	0.1017
+0x00000000048668d0	???	16291682	141347972	8145968	2.573	22.33	1.287
+go_to.1	baruch_bench	15344820	46206110	370274	2.424	7.298	0.05849
+__baruch_html_MOD_put	baruch_bench	15283352	33926142	363896	2.414	5.359	0.05748
+__baruch_document_MOD_kind_ok.constprop.0	baruch_bench	13507200	22160250	211050	2.134	3.5	0.03334
+__baruch_document_MOD_heading_level	baruch_bench	10832052	30785832	190036	1.711	4.863	0.03002
+0x0000000004866190	???	10345140	62070840	5190298	1.634	9.804	0.8198
+__baruch_document_MOD_attribute	baruch_bench	9883146	24349780	143234	1.561	3.846	0.02262
+__baruch_ext_toc_MOD_put	baruch_bench	9640488	61623642	267306	1.523	9.734	0.04222
+__baruch_ext_toc_MOD_trim_both	baruch_bench	8880508	25079170	143234	1.403	3.961	0.02262
+other (139 functions)	-	79348031	-	3709775	12.53	-	0.586

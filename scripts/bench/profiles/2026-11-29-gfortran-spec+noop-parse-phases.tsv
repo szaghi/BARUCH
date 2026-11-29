@@ -1,0 +1,26 @@
+# mode: profile-gnu (GNU Fortran (GCC) 16.2.0)
+# corpus: spec+noop, 205025 bytes, sha256 257c41ad946f7a14
+# stage: parse (inside __baruch_options_MOD_parse)
+# extensions: noop
+# runtime: /opt/gcc/bin/16.2.0/lib64/libgfortran.so.5
+# profiler: valgrind-3.22.0
+# driver: stage parse bytes 205025 repeat 1 best  4.40528E-01 total  4.40528E-01 lines 9756 nodes 6465 texts 2831 text 96851 output 0
+# tool: phases (callgrind --separate-callers=40), event Ir; the instructions of a function go to the innermost phase root on its chain of callers
+# total: 64398422 Ir collected, 314.1 per input byte (205025 bytes); 64397692 in the phases (100 %), 730 in no phase, 0 on truncated chains
+kind	name	Ir	share %	Ir/byte	calls	calls/byte	definition
+phase	blocks	28830800	44.77	140.6	-	-	((__baruch_blocks_MOD_parse_blocks)(\.\w+)*)
+phase	inlines	30697626	47.67	149.7	-	-	((__baruch_inlines_MOD_parse_inlines)(\.\w+)*)
+phase	references	293651	0.456	1.432	-	-	((__baruch_references_MOD_build|__baruch_references_MOD_lookup)(\.\w+)*)
+phase	post_process	84	0.0001304	0.0004097	-	-	((__baruch_options_MOD_post_process)(\.\w+)*)
+phase	compaction	4570800	7.098	22.29	-	-	((__baruch_document_MOD_compact)(\.\w+)*)
+phase	setup	4731	0.007346	0.02308	-	-	((__baruch_document_MOD_initialize)(\.\w+)*)|((__baruch_options_MOD_register_kinds)(\.\w+)*)
+phase	rest	730	0.001134	0.003561	-	-	no phase root on the chain
+phase	truncated	0	0	0	-	-	chains cut at 40 frames with no root
+group	validation	9081044	14.1	44.29	-	-	^(((__baruch_document_MOD_node_ok|__baruch_document_MOD_kind_ok|__baruch_document_MOD_link_ok|__baruch_document_MOD_line_ok|__baruch_document_MOD_sibling_ok|__baruch_document_MOD_slot_ok)(\.\w+)*)|((__baruch_status_MOD_status_ok)(\.\w+)*)) 
+group	accessors	5543046	8.607	27.04	-	-	^((__baruch_document_MOD_is_node|__baruch_document_MOD_node_kind|__baruch_document_MOD_parent|__baruch_document_MOD_first_child|__baruch_document_MOD_last_child|__baruch_document_MOD_next_sibling|__baruch_document_MOD_prev_sibling|__baruch_document_MOD_children_number|__baruch_document_MOD_span_first|__baruch_document_MOD_span_last|__baruch_document_MOD_int_slot|__baruch_document_MOD_string_slot|__baruch_document_MOD_heading_level|__baruch_document_MOD_list_type|__baruch_document_MOD_list_start|__baruch_document_MOD_list_tight|__baruch_document_MOD_literal|__baruch_document_MOD_info|__baruch_document_MOD_destination|__baruch_document_MOD_title|__baruch_document_MOD_label|__baruch_document_MOD_attribute|__baruch_document_MOD_has_attribute|__baruch_document_MOD_attributes_number|__baruch_document_MOD_attribute_name|__baruch_document_MOD_attribute_value|__baruch_document_MOD_get_string|__baruch_document_MOD_string_equals|__baruch_document_MOD_line|__baruch_document_MOD_line_first|__baruch_document_MOD_line_last|__baruch_document_MOD_nth_attribute)(\.\w+)*) 
+group	runtime	8944992	13.89	43.63	-	-	\[libgfortran
+group	libc	13150752	20.42	64.14	-	-	\[(libc\.so|libm\.so|ld-linux)
+group	allocator	8932420	13.87	43.57	-	-	^(malloc|free|realloc|calloc|cfree|_int_malloc|_int_free|_int_realloc|malloc_consolidate|unlink_chunk\S*|tcache\S*|sysmalloc|_mid_memalign|__libc_(malloc|free|realloc|calloc)|pgf90_alloc([0-9]\S*)?|pgf90_dealloc\S*|pgf90_auto_alloc\S*|pgf90_auto_dealloc\S*|__fort_\S*malloc\S*|__fort_\S*free\S*|for_allocate\S*|for_deallocate\S*|for_alloc\S*|for_dealloc\S*|_mm_malloc|_mm_free) 
+group	copies	4167453	6.471	20.33	-	-	^(__mem(cpy|move|set)\S*|mem(cpy|move|set)|__c_mcopy\S*|__c_mset\S*|__intel_\S*mem(cpy|move|set)\S*|_intel_fast_mem\S*) 
+count	block_start_calls	-	-	-	4993	0.02435	\S+>(((__baruch_ext_[a-z0-9_]+_MOD_([a-z0-9_]+_)?block_start)(\.\w+)*)|((__baruch_bench_noop_MOD_([a-z0-9_]+_)?block_start)(\.\w+)*)|((__baruch_extension_MOD_([a-z0-9_]+_)?block_start)(\.\w+)*))
+count	inline_start_calls	-	-	-	0	0	\S+>(((__baruch_ext_[a-z0-9_]+_MOD_([a-z0-9_]+_)?inline_start)(\.\w+)*)|((__baruch_bench_noop_MOD_([a-z0-9_]+_)?inline_start)(\.\w+)*)|((__baruch_extension_MOD_([a-z0-9_]+_)?inline_start)(\.\w+)*))

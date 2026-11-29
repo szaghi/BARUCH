@@ -19,7 +19,8 @@ program baruch_bench
 !<
 !< It prints one line, `bytes B parse S render S write S html H markdown M` (seconds; `H` and `M` the bytes produced),
 !< and with `--html OUTPUT` writes the rendered HTML there (stream access, replaced), for a comparison with another
-!< implementation. `--extension NAME` registers a built-in extension, by the names of `baruch_spec_driver`.
+!< implementation. `--extension NAME` registers a built-in extension, by the names of `baruch_spec_driver`, or `noop`:
+!< the driver's own extension whose every hook answers "not mine" (`baruch_bench_noop`), what the hook dispatch costs.
 !<
 !< `--stage STAGE` runs one stage alone, for a sampling profiler: what the stage needs is done first, untimed (load:
 !< nothing; parse: the load; render and write: the load and the parse; stream: the report's content), then the stage
@@ -42,6 +43,7 @@ program baruch_bench
 !< `exe/` with every compiler, and `scripts/run_tests.sh` counts it as a test that builds and starts.
 use, intrinsic :: iso_fortran_env, only : error_unit, int64, real64
 use baruch
+use baruch_bench_noop,             only : noop_extension
 use baruch_bench_report,           only : report_content, make_report, write_report
 use penf,                          only : I4P, I8P
 implicit none
@@ -400,6 +402,8 @@ contains
       call options%register(vp_fence_title_extension(), stat=stat, errmsg=errmsg)
    case('underline')
       call options%register(md4c_underline_extension(), stat=stat, errmsg=errmsg)
+   case('noop')
+      call options%register(noop_extension(), stat=stat, errmsg=errmsg)
    case default
       call usage('unknown extension "'//name//'"')
    endselect

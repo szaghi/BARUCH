@@ -1,0 +1,51 @@
+# mode: profile-gnu (GNU Fortran (GCC) 16.2.0)
+# corpus: docs+container, 6330965 bytes, sha256 5d648f0c4f0aa7dc
+# stage: render (inside __baruch_options_MOD_render_html_character)
+# extensions: container
+# runtime: /opt/gcc/bin/16.2.0/lib64/libgfortran.so.5
+# profiler: valgrind-3.22.0
+# driver: stage render bytes 6330965 repeat 1 best  7.12813E+00 total  7.12813E+00 lines 111958 nodes 312846 texts 150102 text 4342563 output 7488161
+# tool: callgrind, event Ir, top 40 functions by exclusive Ir
+# total: 1599936306 Ir collected, 252.7 per input byte (6330965 bytes)
+function	object	exclusive	inclusive	calls	exclusive/byte	inclusive/byte	calls/byte
+__baruch_document_MOD_node_ok	baruch_bench	239943672	273269182	9823084	37.9	43.16	1.552
+_int_free	libc.so.6	140495807	142638361	5406877	22.19	22.53	0.854
+__baruch_html_MOD_escape_html	baruch_bench	139429176	148760548	212568	22.02	23.5	0.03358
+__baruch_document_MOD_node_kind	baruch_bench	138229450	276458900	3371450	21.83	43.67	0.5325
+malloc	libc.so.6	104853873	114838862	4892483	16.56	18.14	0.7728
+free	libc.so.6	76898166	215479980	2754162	12.15	34.04	0.435
+__memset_avx2_unaligned_erms	libc.so.6	63945964	63945964	68156	10.1	10.1	0.01077
+__baruch_document_MOD_next_sibling	baruch_bench	58553084	117106168	1428124	9.249	18.5	0.2256
+__baruch_ext_container_MOD_next_preorder	baruch_bench	58273495	257506927	1115295	9.205	40.67	0.1762
+__baruch_document_MOD_first_child	baruch_bench	48288611	96577222	1177771	7.627	15.25	0.186
+__baruch_ext_container_MOD_tab_title	baruch_bench	47777422	227066702	1115287	7.547	35.87	0.1762
+__baruch_ext_container_MOD_tabs	baruch_bench	42426696	722227848	8	6.701	114.1	1.264e-06
+__baruch_html_MOD_render_tree	baruch_bench	39633284	1599107675	1	6.26	252.6	1.58e-07
+_gfortran_string_index	libgfortran.so.5.0.0	38236420	38236420	136085	6.04	6.04	0.0215
+__baruch_status_MOD_status_ok	baruch_bench	33325532	33325574	9633122	5.264	5.264	1.522
+__baruch_walk_MOD_walk_step	baruch_bench	33229951	119851724	374151	5.249	18.93	0.0591
+__baruch_html_MOD_render_core	baruch_bench	28486228	615166949	372455	4.5	97.17	0.05883
+__baruch_document_MOD_literal	baruch_bench	22578608	141899444	217102	3.566	22.41	0.03429
+__memcpy_avx_unaligned_erms	libc.so.6	20842554	20842554	1918732	3.292	3.292	0.3031
+__baruch_document_MOD_kind_ok	baruch_bench	18033131	27945783	491575	2.848	4.414	0.07765
+__baruch_ext_container_MOD_container_write_html	baruch_bench	17649851	786965939	373565	2.788	124.3	0.05901
+realloc	libc.so.6	16875088	40916663	490410	2.665	6.463	0.07746
+__baruch_document_MOD_parent	baruch_bench	16549117	33098234	403637	2.614	5.228	0.06376
+_int_malloc	libc.so.6	15520118	19031122	200855	2.451	3.006	0.03173
+go_to.1	baruch_bench	15411792	46349220	370509	2.434	7.321	0.05852
+__baruch_html_MOD_put	baruch_bench	15292410	20703409	364105	2.415	3.27	0.05751
+__baruch_document_MOD_get_string	baruch_bench	13023234	27392539	491575	2.057	4.327	0.07765
+_int_realloc	libc.so.6	11087800	24041575	381407	1.751	3.797	0.06024
+__baruch_document_MOD_root	baruch_bench	8936496	8936496	1489416	1.412	1.412	0.2353
+__baruch_html_MOD_escape_href	baruch_bench	7922391	20783535	8638	1.251	3.283	0.001364
+__baruch_document_MOD_is_node	baruch_bench	4863963	4863963	374151	0.7683	0.7683	0.0591
+_gfortran_concat_string	libgfortran.so.5.0.0	4621890	10530125	177772	0.73	1.663	0.02808
+malloc_consolidate	libc.so.6	2938913	2960636	14398	0.4642	0.4676	0.002274
+data_transfer_init	libgfortran.so.5.0.0	2683140	97700761	13624	0.4238	15.43	0.002152
+formatted_transfer_scalar_write	libgfortran.so.5.0.0	2655900	9152820	27265	0.4195	1.446	0.004307
+__baruch_html_MOD_in_tight_list	baruch_bench	2573784	17733160	44916	0.4065	2.801	0.007095
+__baruch_document_MOD_kind_ok.constprop.0	baruch_bench	2213632	3631740	34588	0.3497	0.5736	0.005463
+next_char	libgfortran.so.5.0.0	1838700	2248225	68151	0.2904	0.3551	0.01076
+pthread_rwlock_unlock@@GLIBC_2.34	libc.so.6	1729783	1729783	40880	0.2732	0.2732	0.006457
+write_decimal	libgfortran.so.5.0.0	1566300	3868260	13627	0.2474	0.611	0.002152
+other (139 functions)	-	40500880	-	2589292	6.397	-	0.409
