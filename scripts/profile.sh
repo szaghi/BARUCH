@@ -26,9 +26,14 @@
 #   --top K          functions listed before "other" in the summary (default 40).
 #   --depth D        phases, tree: the chain of callers kept for each function (callgrind --separate-callers, default
 #                    40).
-#   --save           also store the summary as scripts/bench/profiles/DATE-COMPILER-CORPUS-STAGE[-TOOL].tsv (DATE-2,
-#                    DATE-3... when the name is taken: a summary is never overwritten).
-#   --date DATE      the date in the name of a saved summary (default today: a sweep crossing midnight keeps one).
+#   --save           also store the summary as scripts/bench/profiles/DATE-COMPILER-CORPUS-STAGE[-TOOL].tsv, or DATE-N
+#                    with N one more than the latest of that DATE (DATE-2, DATE-3...: never a free number below it).
+#                    The summaries of a name rank by date, then by N (scripts/docs_perf_figures.py and --all take the
+#                    last one), so a new summary ranks after every one saved before it; a summary is never
+#                    overwritten, by a parallel run either (the file is created exclusively, or the next N is taken).
+#   --date DATE      the date in the name of a saved summary (default today: a sweep crossing midnight keeps one). A
+#                    DATE before that of the latest summary of the same name is refused before the run (exit 2): the
+#                    summary would rank below an older one.
 #   --no-build       use the driver already built in build/profile/MODE/.
 #   --cmark CMARK    profile cmark instead of BARUCH (the summary's compiler is cmark): CMARK is its executable, built
 #                    with -O2 -g (the stages: parse = cmark_parser_feed and cmark_parser_finish, which its command line
@@ -83,9 +88,13 @@
 #               copies, and the cost per call that scripts/profile/summarise.py --match compares across compilers.
 #
 # Outputs: the raw profile build/profile/out/MODE-CORPUS-STAGE.TOOL.out (dhat: and .dhat-1.out, the run once; nsys:
-# and the .nsys-rep; vtune: the result directory .vtune) with its log (.TOOL.log), the summary
-# build/profile/summaries/COMPILER-CORPUS-STAGE.tsv for callgrind (D3), COMPILER-CORPUS-STAGE-TOOL.tsv for the
-# others. The last line printed is the summary's total: `total TOOL MODE CORPUS STAGE ...`. Exit status: 0, 1 when
+# and the .nsys-rep; vtune: the result directory .vtune) with its log (.TOOL.log) and the driver's output
+# (.TOOL.stdout), the summary build/profile/summaries/COMPILER-CORPUS-STAGE.tsv for callgrind (D3),
+# COMPILER-CORPUS-STAGE-TOOL.tsv for the others. A run writes all of them into a directory of its own
+# (build/profile/out/.run-*, removed at its end) and moves them to these names when it is complete, so that runs in
+# parallel never write into the same file (the last one to finish leaves its outputs). Two things are shared, one
+# run at a time: the driver's build, and the report of the stage stream, build/profile/out/MODE-report.md (its path is
+# part of what is measured: the runs of the stage wait for each other). The last line printed is the summary's total: `total TOOL MODE CORPUS STAGE ...`. Exit status: 0, 1 when
 # the run or the summary fails, 2 on a usage or build error.
 set -uo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
@@ -93,6 +102,48 @@ cd "$root" || exit 2
 
 usage() { sed -n '2,/^$/{s/^# \{0,1\}//;p}' "${BASH_SOURCE[0]}"; }
 die() { printf 'profile.sh: %s\n' "$1" >&2; exit 2; }
+build_driver() { # build_driver MODE : fobis build, one run at a time (parallel runs share the build directory)
+  local log
+  mkdir -p build/profile || die 'cannot create build/profile'
+  log=$( { if command -v flock > /dev/null; then flock 9; fi; fobis build --mode "$1" 2>&1; } 9> "build/profile/.build-$1.lock" ) \
+    || { printf '%s\n' "$log" >&2; die "the driver does not build with --mode $1"; }
+}
+# the summaries saved under scripts/bench/profiles rank by date, then by N (DATE-LABEL.tsv is N = 1, DATE-LABEL-N.tsv),
+# as scripts/docs_perf_figures.py and --all read them
+latest_saved() { # latest_saved LABEL : "DATE N" of the latest summary saved as LABEL, nothing when there is none
+  local f b d rest n best_d='' best_n=0
+  for f in scripts/bench/profiles/????-??-??-"$1"*.tsv; do
+    [[ -e "$f" ]] || continue
+    b=${f##*/}; d=${b:0:10}; rest=${b:11}; rest=${rest%.tsv}
+    [[ "$d" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || continue
+    if [[ "$rest" == "$1" ]]; then n=1
+    elif [[ "${rest:0:${#1}+1}" == "$1-" && "${rest:${#1}+1}" =~ ^[0-9]+$ ]]; then n=$((10#${rest:${#1}+1}))
+    else continue; fi  # another label sharing the prefix (LABEL-TOOL)
+    if [[ "$d" > "$best_d" || ( "$d" == "$best_d" && $n -gt $best_n ) ]]; then best_d=$d; best_n=$n; fi
+  done
+  [[ -z "$best_d" ]] || printf '%s %s\n' "$best_d" "$best_n"
+}
+check_date() { # check_date LABEL : refuse a --date before that of the latest summary saved as LABEL
+  local d n
+  read -r d n <<< "$(latest_saved "$1")"
+  [[ -z "$d" || ! "$day" < "$d" ]] || die "--date $day is before the latest saved $1 ($d): it would rank below it"
+}
+save_summary() { # save_summary SUMMARY LABEL : SUMMARY saved as the latest of LABEL, never overwriting one
+  local d n keep
+  mkdir -p scripts/bench/profiles || die 'cannot create scripts/bench/profiles'
+  while :; do
+    read -r d n <<< "$(latest_saved "$2")"
+    if [[ -z "$d" || "$day" > "$d" ]]; then n=1
+    elif [[ "$day" == "$d" ]]; then n=$((n + 1))
+    else die "--date $day is before the latest saved $2 ($d): it would rank below it"; fi
+    keep=scripts/bench/profiles/$day-$2
+    [[ $n -eq 1 ]] || keep+=-$n
+    # created exclusively: a parallel run saving the same label first makes this one take the next N
+    if ( set -o noclobber; cat "$1" > "$keep.tsv" ) 2> /dev/null; then break; fi
+    [[ -e "$keep.tsv" ]] || die "cannot write $keep.tsv"
+  done
+  printf 'saved %s\n' "$keep.tsv"
+}
 
 mode=''
 cmark=''
@@ -139,9 +190,7 @@ if [[ $all -eq 1 ]]; then
   [[ -n "$mode" && -z "$stage" && -z "$corpus" ]] || die '--all takes --mode and no --stage or --corpus'
   case "$mode" in profile-gnu ) compiler=gfortran ;; profile-nvf ) compiler=nvfortran ;; profile-intel ) compiler=ifx ;;
                   * ) die "unknown mode $mode" ;; esac
-  if [[ $build -eq 1 ]]; then
-    log=$(fobis build --mode "$mode" 2>&1) || { printf '%s\n' "$log" >&2; die "the driver does not build with --mode $mode"; }
-  fi
+  [[ $build -eq 0 ]] || build_driver "$mode"
   # the corpora once, before the parallel runs (docs: --docs ROOT, or the corpus already in build/bench/corpus)
   source scripts/bench/corpora.sh
   make_corpora build/bench/corpus "$docs" "${excludes[@]}" > /dev/null || die 'the corpora cannot be made'
@@ -396,6 +445,10 @@ else
 fi
 # the extensions registered are part of the name: docs+table, docs+table+math...
 for e in "${extensions[@]}"; do name+="+$e"; done
+# the summary's name: COMPILER-CORPUS-STAGE for callgrind (D3), with -TOOL for the others, match-CORPUS-STAGE
+if [[ $match -eq 1 ]]; then label=match-$name-$stage; else label=$compiler-$name-$stage; fi
+[[ $match -eq 1 || "$tool" == callgrind ]] || label=$label-$tool
+[[ $save -eq 0 ]] || check_date "$label"  # before the run, not after it
 if [[ "$stage" != stream ]]; then
   bytes=$(wc -c < "$file")
   [[ $bytes -gt 0 ]] || die "$file is empty"
@@ -410,20 +463,14 @@ if [[ $match -eq 1 ]]; then
   done
   [[ "$stage" != stream ]] || bytes=$(wc -c < "$file")
   mkdir -p build/profile/summaries || die 'cannot create build/profile/summaries'
-  summary=build/profile/summaries/match-$name-$stage.tsv
+  summary=build/profile/summaries/$label.tsv
   python3 -I scripts/profile/summarise.py --tool match --bytes "$bytes" --top "$top" \
     --label gfortran --label nvfortran --label ifx \
     --meta "mode=profile-gnu ($(gfortran --version | head -1)), profile-nvf ($(nvfortran --version | sed -n 2p)), profile-intel ($(ifx --version | head -1))" \
     --meta "corpus=$name, $bytes bytes, sha256 $(sha256sum "$file" | cut -c1-16)" \
     --meta "stage=$stage" --meta "extensions=${extensions[*]:-none}" --meta "profiler=$(valgrind --version)" \
     "${raws[@]}" "$summary" || exit 1
-  if [[ $save -eq 1 ]]; then
-    base=scripts/bench/profiles/$day-match-$name-$stage
-    n=1; keep=$base
-    while [[ -e "$keep.tsv" ]]; do n=$((n + 1)); keep=$base-$n; done
-    cp "$summary" "$keep.tsv" || die "cannot write $keep.tsv"
-    printf 'saved %s.tsv\n' "$keep"
-  fi
+  [[ $save -eq 0 ]] || save_summary "$summary" "$label"
   printf 'total match %s %s %s\n' "$name" "$stage" "$(sed -n 's/^# gap: //p' "$summary")"
   exit 0
 fi
@@ -431,20 +478,38 @@ fi
 # the driver
 driver=build/profile/$mode/baruch_bench
 [[ "$compiler" != cmark ]] || { driver=$cmark; build=0; }
-if [[ $build -eq 1 ]]; then
-  log=$(fobis build --mode "$mode" 2>&1) || { printf '%s\n' "$log" >&2; die "the driver does not build with --mode $mode"; }
-fi
+[[ $build -eq 0 ]] || build_driver "$mode"
 [[ -x "$driver" ]] || die "no driver $driver"
 for t in ${toggle:+"$toggle"} "${toggles[@]}"; do
   nm "$driver" | grep " [Tt] $t\$" > /dev/null || die "the stage $stage has no symbol $t in $driver"
 done
 
-# the run
+# the run: every output goes into a directory of this run alone, then is moved to its name in build/profile/out when
+# the run is complete, so that runs in parallel never write into the same file (the driver's output, the raw profile
+# and its parts); the stage stream's report is the exception (below)
 out=build/profile/out
 sums=build/profile/summaries
 mkdir -p "$out" "$sums" || die 'cannot create build/profile'
 stem=$mode-$name-$stage
-raw=$out/$stem.$tool.out
+work=$(mktemp -d "$out/.run-XXXXXX") || die "cannot create a directory in $out"
+trap 'rm -rf "$work"' EXIT
+raw=$work/$stem.$tool.out
+log=$work/$stem.$tool.log
+stdout=$work/$stem.$tool.stdout
+if [[ "$stage" == stream ]]; then
+  # the report's path is part of what is measured (a report written elsewhere counts other totals, 0.1 % apart), so it
+  # stays build/profile/out/MODE-report.md, the path of the committed summaries: the runs of the stage take it one at a
+  # time, holding its lock until they exit
+  exec 8> "$file.lock" || die "cannot create $file.lock"
+  if command -v flock > /dev/null; then flock 8; fi
+fi
+publish() { # publish NAME... : move the outputs NAME of the run's directory to build/profile/out (those it has)
+  local f
+  for f in "$@"; do
+    [[ -e "$work/$f" ]] || continue
+    rm -rf "${out:?}/$f" && mv "$work/$f" "$out/$f" || die "cannot move $f to $out"
+  done
+}
 # the driver's arguments for N repetitions of the stage
 stage_args() {
   if [[ "$compiler" == cmark ]]; then  # cmark's command line: parse and render in one run, write in another
@@ -467,9 +532,11 @@ if [[ "$stage" == stream && "$sink" == null ]]; then
   # written first, outside the profiler, so that the run collects the writes into /dev/null alone
   "$driver" --repeat 1 --stage stream --sink file --stream "$file" > /dev/null || die "the report $file cannot be written"
 fi
-failed() { tail -5 "$1" >&2; printf 'profile.sh: the run failed (%s)\n' "$1" >&2; exit 1; }
+failed() { # the log and the driver's output kept in build/profile/out
+  publish "$stem.$tool.log" "$stem.$tool.stdout"
+  tail -5 "$out/$stem.$tool.log" >&2; printf 'profile.sh: the run failed (%s)\n' "$out/$stem.$tool.log" >&2; exit 1
+}
 extra=()  # summarise.py options of the tool
-rm -f "$out/$stem.stdout"  # the driver's line of this run only (the sampling tools leave it in their log)
 case "$tool" in
   callgrind | cachegrind | phases | callers | tree )
     vg=(--tool=callgrind)
@@ -481,9 +548,8 @@ case "$tool" in
       # the stage's procedure runs once: its counters are zeroed when it is entered and dumped when it returns, so that
       # the dump holds its instructions and its calls alone (a --toggle-collect restricts the instructions, but the
       # call counts of the functions it shares with the setup keep the calls made before it: plan szaghi/BARUCH#5, 2.5)
-      rm -f "$raw" "$raw".part "$raw".part.*
       vg+=("--callgrind-out-file=$raw.part" "--dump-before=$toggle" "--dump-after=$toggle")
-      valgrind "${vg[@]}" "$driver" "${once[@]}" > "$out/$stem.stdout" 2> "$out/$stem.$tool.log" || failed "$out/$stem.$tool.log"
+      valgrind "${vg[@]}" "$driver" "${once[@]}" > "$stdout" 2> "$log" || failed
       parts=$(grep -l -- "^desc: Trigger: --dump-after=$toggle\$" "$raw".part.* 2> /dev/null)
       [[ -n "$parts" && "$parts" != *$'\n'* ]] || { printf 'profile.sh: not one dump of the stage in %s.part.*\n' "$raw" >&2; exit 1; }
       mv "$parts" "$raw" && rm -f "$raw".part "$raw".part.*
@@ -495,15 +561,14 @@ case "$tool" in
         vg+=(--collect-atstart=no "--toggle-collect=$toggle")
         for t in "${toggles[@]}"; do vg+=("--toggle-collect=$t"); done
       fi
-      valgrind "${vg[@]}" "$driver" "${once[@]}" > "$out/$stem.stdout" 2> "$out/$stem.$tool.log" || failed "$out/$stem.$tool.log"
+      valgrind "${vg[@]}" "$driver" "${once[@]}" > "$stdout" 2> "$log" || failed
     fi ;;
   dhat )
     # DHAT cannot restrict itself to a procedure: two runs, the stage once and twice, and the summary is their
     # difference (one repetition, the setup cancelled out); all is one run
     dh=(--tool=dhat "--dhat-out-file=$raw")
     [[ "$compiler" != cmark ]] || dh+=(--num-callers=50)
-    valgrind "${dh[@]}" "$driver" "${once[@]}" > "$out/$stem.stdout" 2> "$out/$stem.$tool.log" \
-      || failed "$out/$stem.$tool.log"
+    valgrind "${dh[@]}" "$driver" "${once[@]}" > "$stdout" 2> "$log" || failed
     if [[ "$compiler" == cmark ]]; then
       # cmark runs a stage once: the blocks allocated with one of the stage's functions on their stack
       # (with the functions they tail-call: a jump leaves no frame of the caller on the stack DHAT records)
@@ -515,22 +580,21 @@ case "$tool" in
       extra=(--within "($within)")
     elif [[ "$stage" != all ]]; then
       mapfile -t twice < <(stage_args 2)
-      mv "$raw" "$out/$stem.dhat-1.out" || die 'cannot keep the first DHAT run'
-      valgrind --tool=dhat "--dhat-out-file=$raw" "$driver" "${twice[@]}" > "$out/$stem.stdout" \
-        2> "$out/$stem.$tool.log" || failed "$out/$stem.$tool.log"
-      extra=(--minus "$out/$stem.dhat-1.out")
+      mv "$raw" "$work/$stem.dhat-1.out" || die 'cannot keep the first DHAT run'
+      valgrind --tool=dhat "--dhat-out-file=$raw" "$driver" "${twice[@]}" > "$stdout" 2> "$log" || failed
+      extra=(--minus "$work/$stem.dhat-1.out")
     fi ;;
   massif )
-    valgrind --tool=massif --threshold=0.1 "--massif-out-file=$raw" "$driver" "${once[@]}" > "$out/$stem.stdout" \
-      2> "$out/$stem.$tool.log" || failed "$out/$stem.$tool.log" ;;
+    valgrind --tool=massif --threshold=0.1 "--massif-out-file=$raw" "$driver" "${once[@]}" > "$stdout" 2> "$log" \
+      || failed ;;
   vtune )
     command -v vtune > /dev/null || die 'no vtune on PATH (source /opt/intel/oneapi/vtune/latest/env/vars.sh)'
     mapfile -t many < <(stage_args "$repeat")
-    rm -rf "$out/$stem.vtune"
-    vtune -collect hotspots -knob sampling-mode=sw -result-dir "$out/$stem.vtune" -- "$driver" "${many[@]}" \
-      > "$out/$stem.$tool.log" 2>&1 && \
-    vtune -report hotspots -result-dir "$out/$stem.vtune" -format csv -csv-delimiter tab -report-output "$raw" \
-      >> "$out/$stem.$tool.log" 2>&1 || {
+    vtune -collect hotspots -knob sampling-mode=sw -result-dir "$work/$stem.vtune" -- "$driver" "${many[@]}" \
+      > "$log" 2>&1 && \
+    vtune -report hotspots -result-dir "$work/$stem.vtune" -format csv -csv-delimiter tab -report-output "$raw" \
+      >> "$log" 2>&1 || {
+      publish "$stem.$tool.log"
       grep -i 'error' "$out/$stem.$tool.log" | head -3 >&2
       printf 'profile.sh: vtune failed (%s); --tool nsys samples without it\n' "$out/$stem.$tool.log" >&2; exit 1; } ;;
   nsys )
@@ -538,9 +602,9 @@ case "$tool" in
     mapfile -t many < <(stage_args "$repeat")
     # no debuginfod download: the symbols are the local ELF ones
     DEBUGINFOD_URLS='' nsys profile --sample=cpu --trace=none --cpuctxsw=none --force-overwrite=true \
-      -o "$out/$stem" "$driver" "${many[@]}" > "$out/$stem.$tool.log" 2>&1 && \
-    nsys export --type sqlite --force-overwrite=true -o "$raw" "$out/$stem.nsys-rep" >> "$out/$stem.$tool.log" 2>&1 \
-      || failed "$out/$stem.$tool.log"
+      -o "$work/$stem" "$driver" "${many[@]}" > "$log" 2>&1 && \
+    nsys export --type sqlite --force-overwrite=true -o "$raw" "$work/$stem.nsys-rep" >> "$log" 2>&1 \
+      || failed
     [[ -n "$toggle" ]] && extra=(--within "$toggle") ;;
 esac
 if [[ "$stage" == stream ]]; then
@@ -548,12 +612,9 @@ if [[ "$stage" == stream ]]; then
   [[ $bytes -gt 0 ]] || { printf 'profile.sh: the report %s is empty\n' "$file" >&2; exit 1; }
 fi
 
-# the summary: COMPILER-CORPUS-STAGE.tsv for callgrind (D3), with -TOOL for the others
+# the summary (its name, label, is set with the corpus), written into the run's directory first
 version=$(case "$compiler" in gfortran ) gfortran --version | head -1 ;; nvfortran ) nvfortran --version | sed -n 2p ;;
                               ifx ) ifx --version | head -1 ;; cmark ) "$cmark" --version | head -1 ;; esac)
-label=$compiler-$name-$stage
-[[ "$tool" == callgrind ]] || label=$label-$tool
-summary=$sums/$label.tsv
 case "$tool" in
   vtune ) toolversion=$(vtune --version 2> /dev/null | head -1) ;;
   nsys ) toolversion=$(nsys --version 2> /dev/null | head -1) ;;
@@ -566,14 +627,11 @@ python3 -I scripts/profile/summarise.py --tool "$tool" --bytes "$bytes" --top "$
   --meta "extensions=${extensions[*]:-none}" \
   --meta "runtime=$(ldd "$driver" | awk '/libgfortran|libnvf|libifcore|libimf/ {print $3}' | paste -sd' ' -)" \
   --meta "profiler=$toolversion" \
-  --meta "driver=$(head -1 "$out/$stem.stdout" 2> /dev/null)" \
-  "$raw" "$summary" || exit 1
-if [[ $save -eq 1 ]]; then
-  mkdir -p scripts/bench/profiles || die 'cannot create scripts/bench/profiles'
-  base=scripts/bench/profiles/$day-$label
-  n=1; keep=$base
-  while [[ -e "$keep.tsv" ]]; do n=$((n + 1)); keep=$base-$n; done
-  cp "$summary" "$keep.tsv" || die "cannot write $keep.tsv"
-  printf 'saved %s.tsv\n' "$keep"
-fi
+  --meta "driver=$(head -1 "$stdout" 2> /dev/null)" \
+  "$raw" "$work/$label.tsv" || failed
+# the run is complete: its outputs under their names (the last of parallel runs of one name leaves its own)
+publish "$stem.$tool.out" "$stem.$tool.log" "$stem.$tool.stdout" "$stem.dhat-1.out" "$stem.nsys-rep" "$stem.vtune"
+summary=$sums/$label.tsv
+mv "$work/$label.tsv" "$summary" || die "cannot write $summary"
+[[ $save -eq 0 ]] || save_summary "$summary" "$label"
 printf 'total %s %s %s %s %s\n' "$tool" "$mode" "$name" "$stage" "$(sed -n 's/^# total: //p' "$summary")"
