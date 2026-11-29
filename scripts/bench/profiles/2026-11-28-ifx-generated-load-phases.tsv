@@ -1,0 +1,20 @@
+# mode: profile-intel (ifx (IFX) 2026.2.0 20261001)
+# corpus: generated, 10009780 bytes, sha256 903bb3011adc2f5f
+# stage: load (inside baruch_document_MP_load_character_)
+# extensions: none
+# runtime: /opt/intel/oneapi/compiler/2026.2/lib/libimf.so
+# profiler: valgrind-3.22.0
+# tool: phases (callgrind --separate-callers=40), event Ir; the instructions of a function go to the innermost phase root on its chain of callers
+# total: 473824123 Ir collected, 47.34 per input byte (10009780 bytes); 473823933 in the phases (100 %), 190 in no phase, 0 on truncated chains
+kind	name	Ir	share %	Ir/byte	calls	calls/byte	definition
+phase	sanitize	68847886	14.53	6.878	-	-	(baruch_input_MP_sanitize_)
+phase	index_lines	403863204	85.23	40.35	-	-	(baruch_input_MP_index_lines_)
+phase	store	1112843	0.2349	0.1112	-	-	(baruch_document_MP_set_source_)
+phase	rest	190	4.01e-05	1.898e-05	-	-	no phase root on the chain
+phase	truncated	0	0	0	-	-	chains cut at 40 frames with no root
+group	validation	63	1.33e-05	6.294e-06	-	-	^((baruch_document_MP_node_ok_|baruch_document_MP_kind_ok_|baruch_document_MP_link_ok_|baruch_document_MP_line_ok_|baruch_document_MP_sibling_ok_|baruch_document_MP_slot_ok_)|(baruch_status_MP_status_ok_)) 
+group	accessors	0	0	0	-	-	^(baruch_document_MP_is_node_|baruch_document_MP_node_kind_|baruch_document_MP_parent_|baruch_document_MP_first_child_|baruch_document_MP_last_child_|baruch_document_MP_next_sibling_|baruch_document_MP_prev_sibling_|baruch_document_MP_children_number_|baruch_document_MP_span_first_|baruch_document_MP_span_last_|baruch_document_MP_int_slot_|baruch_document_MP_string_slot_|baruch_document_MP_heading_level_|baruch_document_MP_list_type_|baruch_document_MP_list_start_|baruch_document_MP_list_tight_|baruch_document_MP_literal_|baruch_document_MP_info_|baruch_document_MP_destination_|baruch_document_MP_title_|baruch_document_MP_label_|baruch_document_MP_attribute_|baruch_document_MP_has_attribute_|baruch_document_MP_attributes_number_|baruch_document_MP_attribute_name_|baruch_document_MP_attribute_value_|baruch_document_MP_get_string_|baruch_document_MP_string_equals_|baruch_document_MP_line_|baruch_document_MP_line_first_|baruch_document_MP_line_last_|baruch_document_MP_nth_attribute_) 
+group	runtime	450110221	95	44.97	-	-	^(for_\S*|_mm_malloc|_mm_free|unset_signal_ops|__intel_\S*|_intel_\S*|cvt_\S*|__libirc\S*) \[baruch_bench\]|\[lib(imf|ifcore|ifport|intlc|svml|irng)\.so
+group	libc	5514667	1.164	0.5509	-	-	\[(libc\.so|libm\.so|ld-linux)
+group	allocator	11224	0.002369	0.001121	-	-	^(malloc|free|realloc|calloc|cfree|_int_malloc|_int_free|_int_realloc|malloc_consolidate|unlink_chunk\S*|tcache\S*|sysmalloc|_mid_memalign|__libc_(malloc|free|realloc|calloc)|pgf90_alloc\S*|pgf90_dealloc\S*|pgf90_auto_alloc\S*|pgf90_auto_dealloc\S*|__fort_\S*malloc\S*|__fort_\S*free\S*|for_allocate\S*|for_deallocate\S*|for_alloc\S*|for_dealloc\S*|_mm_malloc|_mm_free) 
+group	copies	5505953	1.162	0.5501	-	-	^(__mem(cpy|move|set)\S*|mem(cpy|move|set)|__c_mcopy\S*|__c_mset\S*|__intel_\S*mem(cpy|move|set)\S*|_intel_fast_mem\S*) 

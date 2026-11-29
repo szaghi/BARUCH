@@ -1,5 +1,9 @@
 # Performance analysis
 
+<script setup>
+import { withBase } from 'vitepress'
+</script>
+
 Where BARUCH spends its time and its memory: each stage (load, parse, render, tree writer, streaming writer,
 extensions) broken down to the functions it runs, with gfortran 16.2, nvfortran 26.9 and ifx 2026.2, on the corpora
 of the [benchmark](/reference/performance#the-corpora). [Performance](/reference/performance) gives the throughput of
@@ -77,13 +81,18 @@ run.
 | `massif` | the heap at its peak, and the allocation sites holding it | valgrind's massif (threshold 0.1%) on one run of the stage | a peak inside the stage alone: the peak is the run's, the setup's data included (a tree being rendered is on the heap) |
 | `nsys` | wall time, as CPU samples by function, self and inclusive | NVIDIA Nsight Systems CPU sampling (user mode) of the stage repeated N times (`--repeat`, default 10), exported to SQLite; only the samples with the stage's procedure on their stack count | functions too short to be sampled often (about 1 sample per ms); the kernel |
 | `vtune` | CPU time by function | Intel VTune hotspots, user-mode sampling | nothing here: it does not start under WSL2, where `kernel.yama.ptrace_scope` is 1 (VTune 2026.6 asks for 0) |
+| `phases` | instructions by phase of the stage, and by group of functions | callgrind with `--separate-callers=40`: each function is counted apart for each chain of its callers, and its instructions go to the phase of the innermost phase root on the chain | what callgrind cannot see; a chain deeper than 40 frames with no root on it (counted apart, `truncated`: 0 in every run of this page) |
 
 The allocation site of `dhat` and `massif` is the first frame of a stack that is neither an allocator nor a compiler's
 runtime (`malloc`, libgfortran's `_gfortran_*`, nvfortran's `pgf90*`, ifx's `for_*`): the line of BARUCH that
 allocates, whatever runtime routine it goes through.
 
 Instructions, cache misses and allocations are exact counts: the same run counted twice gives the same numbers on
-the same build. Sampled time is not, and it is there to check that the instruction counts rank the functions as the
+the same build, in the same environment. The size of the environment moves the stack, and with it the alignment of a
+few copies inside libc: the parse of the specification counts 61988383 instructions with a short environment and
+61988404 with 5000 more bytes of it, a difference of 3 in 10<sup>7</sup>. Between two shells the totals of this page
+moved by at most 7 in 10<sup>6</sup> (the nvfortran parse of the generated document, 7623028468 and 7622978552
+instructions), far below any difference the page reads. Sampled time is not, and it is there to check that the instruction counts rank the functions as the
 clock does.
 
 ### The summary
@@ -115,3 +124,169 @@ once in the inclusive column; a cycle of functions calling each other counts its
 | `dhat` | allocation sites, by bytes | blocks, bytes, mean size, mean lifetime (instructions), blocks of short-lived sites (mean lifetime under 500 instructions, DHAT's threshold), per input byte |
 | `massif` | allocation sites at the peak, by bytes | bytes, share of the peak, per input byte; the sites under the threshold in one row |
 | `nsys` | functions, by self samples | self samples and share, inclusive samples and share |
+| `phases` | the phases of the stage (their roots listed in `profile.sh`), a row `rest` (no root on the chain) and a row `truncated`; then the groups and the counted calls | instructions, share of the stage, per input byte; for a counted call, the calls and the calls per input byte |
+
+The phases of a stage are given by their root procedures, and a function's instructions go to the innermost root on
+its chain of callers: a root called from inside another phase counts for its own phase (the reference lookup made
+while parsing inlines is the phase `references`, not `inlines`). The phase rows and `rest` add up to the stage's
+total (the script checks it). A group sums the exclusive instructions of the functions whose name and object match
+it, whatever their phase: `validation` (the handle checks `node_ok`, `kind_ok`, `link_ok`, `line_ok`, `sibling_ok`,
+`slot_ok` and the status reset `status_ok`), `accessors` (the typed accessors of the tree: `node_kind`, `parent`,
+`next_sibling`, `literal`... without the checks they call), `runtime` (the compiler's library: libgfortran,
+nvfortran's libnvf and libnvc, ifx's `for_*` routines), `libc`, `allocator` (`malloc`, `free`, `realloc` and the
+compilers' wrappers around them) and `copies` (`memcpy`, `memmove`, `memset` and the compilers' versions). The
+groups overlap: the allocator is in libc, its wrappers in the runtime; the copies are in libc or the runtime.
+
+## The parse
+
+The benchmark's parse column is two stages: `load` (the bytes sanitised into valid UTF-8 with one kind of line
+ending, then indexed by line) and `parse` (the indexed source to the tree). The `phases` tool splits each into the
+procedures that do its work: `sanitize`, `index_lines` and `set_source` for the load; for the parse, block parsing
+(`parse_blocks`), inline parsing (`parse_inlines`), the link references (`build` and `lookup`), the extensions'
+post-process and the compaction of the tree (`compact`, which removes the nodes a phase left as tombstones: run once
+after the blocks when they left any, once after the inlines). The figure stacks them, in instructions per input
+byte, for each corpus and compiler, without extensions:
+
+<figure class="baruch-figure wide">
+  <img class="baruch-day" :src="withBase('/infographics/perf-parse.svg')" alt="The parse of each corpus by phase, instructions per input byte, for gfortran, nvfortran and ifx: load, block parsing, inline parsing, references, compaction, other">
+  <img class="baruch-night" :src="withBase('/infographics/perf-parse-dark.svg')" alt="The parse of each corpus by phase, instructions per input byte, for gfortran, nvfortran and ifx: load, block parsing, inline parsing, references, compaction, other">
+</figure>
+
+Instructions per input byte, load and parse together (Ir/B), then by phase; `attributed` is the share of the two
+stages' instructions the named phases hold (the rest is the parse procedure's own setup, a few thousand
+instructions):
+
+| Corpus | Compiler | Ir/B | load | blocks | inlines | references | post-process | compaction | attributed |
+|---|---|--:|--:|--:|--:|--:|--:|--:|--:|
+| spec | gfortran | 357.2 | 54.8 | 136.0 | 142.6 | 1.4 | 0.0 | 22.3 | 99.99 % |
+| spec | nvfortran | 528.1 | 70.8 | 197.8 | 237.1 | 2.0 | 0.0 | 20.3 | 99.98 % |
+| spec | ifx | 433.5 | 54.5 | 174.3 | 190.3 | 1.9 | 0.0 | 12.2 | 99.99 % |
+| generated | gfortran | 528.6 | 48.6 | 126.7 | 286.6 | 12.2 | 0.0 | 54.6 | 100.00 % |
+| generated | nvfortran | 827.5 | 66.0 | 192.2 | 493.2 | 27.2 | 0.0 | 48.9 | 100.00 % |
+| generated | ifx | 664.5 | 47.3 | 170.2 | 398.7 | 19.6 | 0.0 | 28.6 | 100.00 % |
+| docs | gfortran | 481.6 | 132.5 | 72.5 | 229.3 | 5.8 | 0.0 | 41.5 | 100.00 % |
+| docs | nvfortran | 894.6 | 347.8 | 113.3 | 387.5 | 8.9 | 0.0 | 37.2 | 100.00 % |
+| docs | ifx | 655.0 | 215.1 | 99.7 | 310.4 | 7.9 | 0.0 | 21.9 | 100.00 % |
+
+Inline parsing is the largest phase everywhere: 40-45 % of the load and parse on the specification, 54-60 % on the
+generated document, whose paragraphs are dense with emphasis, links and code spans, 43-48 % on the docs corpus. Block
+parsing is 13-40 %, the compaction 3-10 %, and the post-process nothing, as no extension is registered. The
+references stay under 3.3 %.
+
+The load costs 47-71 instructions per byte when the input is valid UTF-8 (spec, generated), and 2.7 times more
+(gfortran; 5.3 times with nvfortran, 4.5 with ifx) on the docs corpus, which is not: one page of the corpus holds
+Latin-1 bytes (`Caff\xe8`, 11 invalid bytes at offset 168129 of 6.3 MB). One invalid byte sends the whole document
+through StringiFor's repair (`to_valid_utf8`), which walks it a code point at a time: two calls of `utf8_unit_len`
+per byte, and one copy of one character per byte (`memcpy` with gfortran, `pgf90_str_copy_klen` with nvfortran,
+`for_cpystr` with ifx): the phase `sanitize` costs 97 instructions per byte with gfortran, 306 with nvfortran and 175
+with ifx, against 13 for the check alone on valid input (gfortran, generated). On valid input the load is `index_lines`: libgfortran's `scan` over each remaining slice for the next
+line ending (34 instructions per byte) and one `index` over the whole text (12).
+
+The same instructions by group, as a share of the load and the parse together (the groups overlap: see
+[The summary](#the-summary)):
+
+| Corpus | Compiler | sanitise | index_lines | validation | accessors | runtime | libc | allocator | copies |
+|---|---|--:|--:|--:|--:|--:|--:|--:|--:|
+| spec | gfortran | 4.6 % | 10.4 % | 11.8 % | 7.6 % | 23.4 % | 19.4 % | 12.2 % | 7.1 % |
+| spec | nvfortran | 4.5 % | 8.8 % | 14.2 % | 6.0 % | 45.2 % | 8.5 % | 22.2 % | 1.2 % |
+| spec | ifx | 2.5 % | 9.9 % | 14.0 % | 6.0 % | 31.6 % | 13.3 % | 18.6 % | 4.8 % |
+| generated | gfortran | 2.4 % | 6.7 % | 12.2 % | 6.0 % | 19.4 % | 17.8 % | 14.4 % | 3.2 % |
+| generated | nvfortran | 2.9 % | 5.1 % | 14.3 % | 4.6 % | 43.1 % | 9.5 % | 25.4 % | 1.6 % |
+| generated | ifx | 1.0 % | 6.1 % | 13.8 % | 4.5 % | 32.8 % | 11.6 % | 22.8 % | 2.1 % |
+| docs | gfortran | 20.2 % | 7.3 % | 9.4 % | 4.8 % | 21.3 % | 17.6 % | 11.1 % | 6.3 % |
+| docs | nvfortran | 34.2 % | 4.6 % | 9.2 % | 3.2 % | 51.7 % | 6.0 % | 16.5 % | 1.0 % |
+| docs | ifx | 26.7 % | 6.1 % | 9.9 % | 3.4 % | 30.9 % | 8.7 % | 16.5 % | 2.0 % |
+
+The validation of handles and statuses (`node_ok` and `status_ok` above all) is 9-14 % of the instructions, and the
+typed accessors that call it 3-8 % more: together 12-20 %, the library reading its own tree through the public
+checks. `node_ok` runs about once per input byte (0.97-0.98 calls per byte on the generated document, on all three
+compilers: none inlines it), `status_ok` 1.2 times. The compiler's runtime is 19-23 % with gfortran (`scan` and
+`index` for the most) and 43-52 % with nvfortran, whose allocation (`pgf90_alloc04a_i8` alone is 9 % of the parse),
+string copies and `allocated` inquiries go through libnvf; the allocator is 11-14 % with gfortran, 17-25 % with
+nvfortran and 17-23 % with ifx. The number of blocks allocated is nearly the same on every compiler: the
+cost of each is what differs (`malloc` is called 0.55-0.59 times per byte in the parse stage).
+
+The 20 functions of the parse stage (load excluded) with the most exclusive instructions, on the generated document,
+with their share of the stage, their instructions and calls per input byte:
+
+| # | Function (gfortran) | Object | Exclusive | Ir/B | Calls/B |
+|--:|---|---|--:|--:|--:|
+| 1 | `__baruch_document_MOD_compact` | baruch_bench | 10.35 % | 49.71 | 2e-07 |
+| 2 | `_gfortran_string_scan` | libgfortran.so.5.0.0 | 7.97 % | 38.24 | 0.0373 |
+| 3 | `__baruch_document_MOD_node_ok` | baruch_bench | 7.41 % | 35.58 | 0.968 |
+| 4 | `_int_free` | libc.so.6 | 6.41 % | 30.75 | 0.567 |
+| 5 | `malloc` | libc.so.6 | 4.89 % | 23.49 | 0.557 |
+| 6 | `free` | libc.so.6 | 3.60 % | 17.26 | 0.557 |
+| 7 | `__baruch_document_MOD_grow_ints_2d` | baruch_bench | 3.28 % | 15.77 | 4.2e-06 |
+| 8 | `__baruch_status_MOD_status_ok` | baruch_bench | 2.82 % | 13.54 | 1.19 |
+| 9 | `__baruch_document_MOD_node_kind` | baruch_bench | 2.81 % | 13.5 | 0.329 |
+| 10 | `_gfortran_string_index` | libgfortran.so.5.0.0 | 2.25 % | 10.81 | 0.0217 |
+| 11 | `__baruch_inlines_MOD_add_node` | baruch_bench | 2.25 % | 10.8 | 0.0605 |
+| 12 | `__baruch_blocks_MOD_incorporate_line` | baruch_bench | 2.19 % | 10.53 | 0.023 |
+| 13 | `__memset_avx2_unaligned_erms` | libc.so.6 | 2.12 % | 10.17 | 0.529 |
+| 14 | `__baruch_document_MOD_clear_node` | baruch_bench | 1.71 % | 8.196 | 0.106 |
+| 15 | `__baruch_document_MOD_link_ok` | baruch_bench | 1.64 % | 7.858 | 0.0863 |
+| 16 | `__baruch_blocks_state_MOD_find_nonspace` | baruch_bench | 1.57 % | 7.523 | 0.116 |
+| 17 | `__baruch_document_MOD_new_node` | baruch_bench | 1.47 % | 7.076 | 0.0863 |
+| 18 | `__baruch_document_MOD_line_ok` | baruch_bench | 1.41 % | 6.761 | 0.138 |
+| 19 | `__memcpy_avx_unaligned_erms` | libc.so.6 | 1.33 % | 6.393 | 0.258 |
+| 20 | `__baruch_document_MOD_append_child` | baruch_bench | 1.29 % | 6.211 | 0.0851 |
+
+::: details nvfortran
+
+| # | Function (nvfortran) | Object | Exclusive | Ir/B | Calls/B |
+|--:|---|---|--:|--:|--:|
+| 1 | `pgf90_alloc04a_i8` | libnvf.so | 9.17 % | 69.8 | 0.575 |
+| 2 | `pgf90_str_copy_klen` | libnvf.so | 8.03 % | 61.16 | 0.276 |
+| 3 | `baruch_document_node_ok_` | baruch_bench | 6.54 % | 49.83 | 0.966 |
+| 4 | `baruch_status_status_ok_` | baruch_bench | 5.80 % | 44.16 | 1.19 |
+| 5 | `pgf90_scana` | libnvf.so | 5.37 % | 40.88 | 0.0373 |
+| 6 | `_int_free` | libc.so.6 | 4.15 % | 31.58 | 0.585 |
+| 7 | `pgf90_dealloc03a_i8` | libnvf.so | 4.13 % | 31.48 | 0.572 |
+| 8 | `baruch_document_compact_` | baruch_bench | 3.78 % | 28.75 | 2e-07 |
+| 9 | `malloc` | libc.so.6 | 3.46 % | 26.31 | 0.585 |
+| 10 | `free` | libc.so.6 | 2.38 % | 18.13 | 0.585 |
+| 11 | `pgf90_alloc04_chka_i8` | libnvf.so | 2.16 % | 16.45 | 0.548 |
+| 12 | `baruch_document_reserve_nodes_` | baruch_bench | 2.14 % | 16.31 | 0.0863 |
+| 13 | `baruch_document_node_kind_` | baruch_bench | 2.08 % | 15.81 | 0.329 |
+| 14 | `pgf90_allocated_i8` | libnvf.so | 1.63 % | 12.39 | 2.48 |
+| 15 | `__builtin_va_gparg1` | libnvc.so | 1.60 % | 12.16 | 0.507 |
+| 16 | `pgf90_str_index_klen` | libnvf.so | 1.52 % | 11.59 | 0.0217 |
+| 17 | `__c_mset4_avx` | libnvc.so | 1.37 % | 10.44 | 0.527 |
+| 18 | `__fort_gmalloc_without_abort` | libnvf.so | 1.36 % | 10.39 | 0.577 |
+| 19 | `baruch_inlines_source_byte_` | baruch_bench | 1.31 % | 9.962 | 0.143 |
+| 20 | `baruch_document_clear_node_` | baruch_bench | 1.22 % | 9.26 | 0.106 |
+
+:::
+
+::: details ifx
+
+| # | Function (ifx) | Object | Exclusive | Ir/B | Calls/B |
+|--:|---|---|--:|--:|--:|
+| 1 | `baruch_document_MP_node_ok_` | baruch_bench | 6.12 % | 37.78 | 0.981 |
+| 2 | `for_allocate_handle` | baruch_bench | 6.10 % | 37.66 | 0.546 |
+| 3 | `baruch_status_MP_status_ok_` | baruch_bench | 5.44 % | 33.6 | 1.21 |
+| 4 | `for_f90_scan` | baruch_bench | 5.31 % | 32.78 | 0.0373 |
+| 5 | `_int_free` | libc.so.6 | 4.78 % | 29.47 | 0.546 |
+| 6 | `malloc` | libc.so.6 | 3.98 % | 24.56 | 0.546 |
+| 7 | `baruch_document_MP_compact_` | baruch_bench | 3.62 % | 22.34 | 2e-07 |
+| 8 | `for_deallocate_handle` | baruch_bench | 3.36 % | 20.74 | 0.546 |
+| 9 | `for_cpstr_eq` | baruch_bench | 3.03 % | 18.69 | 0.635 |
+| 10 | `free` | libc.so.6 | 2.74 % | 16.92 | 0.546 |
+| 11 | `baruch_document_MP_grow_ints_2d_` | baruch_bench | 2.65 % | 16.34 | 4.2e-06 |
+| 12 | `_mm_malloc` | baruch_bench | 2.48 % | 15.28 | 0.546 |
+| 13 | `baruch_inlines_MP_add_node_` | baruch_bench | 2.34 % | 14.47 | 0.0605 |
+| 14 | `baruch_blocks_MP_incorporate_line_` | baruch_bench | 2.03 % | 12.52 | 0.023 |
+| 15 | `baruch_document_MP_node_kind_` | baruch_bench | 2.02 % | 12.48 | 0.337 |
+| 16 | `unset_signal_ops` | baruch_bench | 1.95 % | 12.01 | 1.09 |
+| 17 | `baruch_document_MP_clear_node_` | baruch_bench | 1.85 % | 11.39 | 0.106 |
+| 18 | `baruch_blocks_MP_continue_core_` | baruch_bench | 1.47 % | 9.071 | 0.0688 |
+| 19 | `baruch_document_MP_kind_ok_` | baruch_bench | 1.28 % | 7.889 | 0.0769 |
+| 20 | `baruch_blocks_MP_add_text_` | baruch_bench | 1.24 % | 7.68 | 0.0228 |
+
+:::
+
+The compaction is the largest single function with gfortran (10 % of the parse in two calls): it renumbers every
+node and copies every string into a new pool after each phase that left tombstones, so its cost grows with the tree,
+not with the number of nodes removed. `grow_ints_2d` (3 % with gfortran, 42 calls) is the growth of the tree's integer arrays, copied at each
+doubling.

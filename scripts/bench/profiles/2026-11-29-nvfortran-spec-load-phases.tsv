@@ -1,0 +1,20 @@
+# mode: profile-nvf (nvfortran 26.9-0 64-bit target on x86-64 Linux -tp alderlake )
+# corpus: spec, 205025 bytes, sha256 257c41ad946f7a14
+# stage: load (inside baruch_document_load_character_)
+# extensions: none
+# runtime: /opt/nvidia/hpc_sdk/Linux_x86_64/26.9/compilers/lib/libnvf.so
+# profiler: valgrind-3.22.0
+# tool: phases (callgrind --separate-callers=40), event Ir; the instructions of a function go to the innermost phase root on its chain of callers
+# total: 14523222 Ir collected, 70.84 per input byte (205025 bytes); 14522997 in the phases (100 %), 225 in no phase, 0 on truncated chains
+kind	name	Ir	share %	Ir/byte	calls	calls/byte	definition
+phase	sanitize	4904092	33.77	23.92	-	-	(baruch_input_sanitize_)
+phase	index_lines	9568734	65.89	46.67	-	-	(baruch_input_index_lines_)
+phase	store	50171	0.3455	0.2447	-	-	(baruch_document_set_source_)
+phase	rest	225	0.001549	0.001097	-	-	no phase root on the chain
+phase	truncated	0	0	0	-	-	chains cut at 40 frames with no root
+group	validation	86	0.0005922	0.0004195	-	-	^((baruch_document_node_ok_|baruch_document_kind_ok_|baruch_document_link_ok_|baruch_document_line_ok_|baruch_document_sibling_ok_|baruch_document_slot_ok_)|(baruch_status_status_ok_)) 
+group	accessors	0	0	0	-	-	^(baruch_document_is_node_|baruch_document_node_kind_|baruch_document_parent_|baruch_document_first_child_|baruch_document_last_child_|baruch_document_next_sibling_|baruch_document_prev_sibling_|baruch_document_children_number_|baruch_document_span_first_|baruch_document_span_last_|baruch_document_int_slot_|baruch_document_string_slot_|baruch_document_heading_level_|baruch_document_list_type_|baruch_document_list_start_|baruch_document_list_tight_|baruch_document_literal_|baruch_document_info_|baruch_document_destination_|baruch_document_title_|baruch_document_label_|baruch_document_attribute_|baruch_document_has_attribute_|baruch_document_attributes_number_|baruch_document_attribute_name_|baruch_document_attribute_value_|baruch_document_get_string_|baruch_document_string_equals_|baruch_document_line_|baruch_document_line_first_|baruch_document_line_last_|baruch_document_nth_attribute_) 
+group	runtime	12834198	88.37	62.6	-	-	\[lib(nvf|nvc|nvomp|nvhpcatm|nvcpumath)\.so
+group	libc	351759	2.422	1.716	-	-	\[(libc\.so|libm\.so|ld-linux)
+group	allocator	12084	0.0832	0.05894	-	-	^(malloc|free|realloc|calloc|cfree|_int_malloc|_int_free|_int_realloc|malloc_consolidate|unlink_chunk\S*|tcache\S*|sysmalloc|_mid_memalign|__libc_(malloc|free|realloc|calloc)|pgf90_alloc([0-9]\S*)?|pgf90_dealloc\S*|pgf90_auto_alloc\S*|pgf90_auto_dealloc\S*|__fort_\S*malloc\S*|__fort_\S*free\S*|for_allocate\S*|for_deallocate\S*|for_alloc\S*|for_dealloc\S*|_mm_malloc|_mm_free) 
+group	copies	335157	2.308	1.635	-	-	^(__mem(cpy|move|set)\S*|mem(cpy|move|set)|__c_mcopy\S*|__c_mset\S*|__intel_\S*mem(cpy|move|set)\S*|_intel_fast_mem\S*) 

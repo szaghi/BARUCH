@@ -11,14 +11,16 @@
 #   --corpus CORPUS  spec, generated, docs (needs --docs), as scripts/bench.sh makes them, or the path of a file
 #                    (not with the stage stream, whose input is the driver's report).
 #   --stage STAGE    load, parse, render, write, stream or all: what is collected (see below).
-#   --tool TOOL      callgrind (default), cachegrind, dhat, massif, nsys or vtune (see below).
+#   --tool TOOL      callgrind (default), cachegrind, dhat, massif, nsys, vtune or phases (see below).
 #   --repeat N       repetitions of the stage under a sampling profiler, nsys or vtune (default 10).
 #   --extension NAME register a built-in extension in the driver (repeatable), by the names of baruch_bench.
 #   --docs ROOT      make the docs corpus from ROOT/*/docs, as scripts/bench.sh --docs does.
 #   --exclude NAME   leave the repository ROOT/NAME out of the docs corpus (repeatable).
 #   --top K          functions listed before "other" in the summary (default 40).
+#   --depth D        phases: the chain of callers kept for each function (callgrind --separate-callers, default 40).
 #   --save           also store the summary as scripts/bench/profiles/DATE-COMPILER-CORPUS-STAGE[-TOOL].tsv (DATE-2,
 #                    DATE-3... when the name is taken: a summary is never overwritten).
+#   --date DATE      the date in the name of a saved summary (default today: a sweep crossing midnight keeps one).
 #   --no-build       use the driver already built in build/profile/MODE/.
 #   -h, --help       this text.
 #
@@ -44,6 +46,11 @@
 #               the samples with the stage's procedure on their stack count. Wall-time attribution.
 #   vtune       VTune hotspots, user-mode sampling (-knob sampling-mode=sw), the stage repeated N times. It needs
 #               ptrace (kernel.yama.ptrace_scope = 0); where it cannot start, use nsys.
+#   phases      callgrind with --separate-callers=D: the stage's instructions attributed to its phases (the roots of
+#               each phase, by stage, are listed below in `phases_of`), the innermost root on a function's chain of
+#               callers taking its instructions; with the groups (validation, accessors, the compiler's runtime, libc,
+#               the allocator, the copies: exclusive instructions, whatever the phase) and the counts of calls the
+#               stage names (the output buffer's reallocations). Exact, like callgrind.
 #
 # Outputs: the raw profile build/profile/out/MODE-CORPUS-STAGE.TOOL.out (dhat: and .dhat-1.out, the run once; nsys:
 # and the .nsys-rep; vtune: the result directory .vtune) with its log (.TOOL.log), the summary
@@ -65,8 +72,10 @@ extensions=()
 docs=''
 excludes=()
 top=40
+depth=40
 repeat=10
 save=0
+day=$(date +%F)
 build=1
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -78,8 +87,10 @@ while [[ $# -gt 0 ]]; do
     --docs ) [[ $# -ge 2 ]] || die '--docs needs a directory'; docs=$2; shift 2 ;;
     --exclude ) [[ $# -ge 2 ]] || die '--exclude needs a name'; excludes+=("$2"); shift 2 ;;
     --top ) [[ $# -ge 2 && "$2" =~ ^[1-9][0-9]*$ ]] || die '--top needs a positive number'; top=$2; shift 2 ;;
+    --depth ) [[ $# -ge 2 && "$2" =~ ^[1-9][0-9]*$ ]] || die '--depth needs a positive number'; depth=$2; shift 2 ;;
     --repeat ) [[ $# -ge 2 && "$2" =~ ^[1-9][0-9]*$ ]] || die '--repeat needs a positive number'; repeat=$2; shift 2 ;;
     --save ) save=1; shift ;;
+    --date ) [[ $# -ge 2 && "$2" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || die '--date needs YYYY-MM-DD'; day=$2; shift 2 ;;
     --no-build ) build=0; shift ;;
     -h | --help ) usage; exit 0 ;;
     * ) die "unknown argument $1 (--help)" ;;
@@ -98,8 +109,8 @@ case "$mode" in
   * ) die "unknown mode $mode (profile-gnu, profile-nvf, profile-intel)" ;;
 esac
 case "$tool" in
-  callgrind | cachegrind | dhat | massif | nsys | vtune ) ;;
-  * ) die "unknown tool $tool (callgrind, cachegrind, dhat, massif, nsys, vtune)" ;;
+  callgrind | cachegrind | dhat | massif | nsys | vtune | phases ) ;;
+  * ) die "unknown tool $tool (callgrind, cachegrind, dhat, massif, nsys, vtune, phases)" ;;
 esac
 
 # the procedure of each stage, by compiler: gfortran __MODULE_MOD_PROC, nvfortran MODULE_PROC_, ifx MODULE_MP_PROC_
@@ -119,6 +130,62 @@ case "$stage" in
   all ) toggle='' ;;
   * ) die "unknown stage $stage (load, parse, render, write, stream, all)" ;;
 esac
+[[ "$tool" != phases || "$stage" != all ]] || die 'the tool phases needs a stage (not all)'
+
+# the phases of a stage (--tool phases): LABEL=REGEX of the root procedures, by compiler through `symbol`
+alt() { # alt MODULE PROCEDURE... : the symbols of the procedures, as one alternation
+  local m=$1 p out=''
+  shift
+  for p in "$@"; do out+="${out:+|}$(symbol "$m" "$p")"; done
+  printf '(%s)' "$out"
+}
+# the allocation entry points the compiled code calls: an allocation counted once, not again inside its wrapper
+case "$compiler" in
+  gfortran ) alloc_rx='(malloc|realloc|calloc)' ;;
+  nvfortran ) alloc_rx='(pgf90_alloc([0-9]\S*)?|pgf90_auto_alloc\S*|malloc|realloc)' ;;
+  ifx ) alloc_rx='(for_alloc\S*|for_realloc\S*|_mm_malloc|malloc|realloc)' ;;
+esac
+phases_of() { # the --phase, --group and --count options of summarise.py for the stage
+  local -a o=()
+  case "$stage" in
+    load )
+      o+=(--phase "sanitize=$(alt baruch_input sanitize)" --phase "index_lines=$(alt baruch_input index_lines)"
+          --phase "store=$(alt baruch_document set_source)") ;;
+    parse )
+      o+=(--phase "blocks=$(alt baruch_blocks parse_blocks)" --phase "inlines=$(alt baruch_inlines parse_inlines)"
+          --phase "references=$(alt baruch_references build lookup)"
+          --phase "post_process=$(alt baruch_options post_process)" --phase "compaction=$(alt baruch_document compact)"
+          --phase "setup=$(alt baruch_document initialize)|$(alt baruch_options register_kinds)") ;;
+    render )
+      o+=(--phase "walk=$(alt baruch_walk walk_step)"
+          --phase "nodes=$(alt baruch_html render_tree render_core code_block plain_text first_heading_text \
+                     in_tight_list heading_level istr)"
+          --phase "escaping=$(alt baruch_html escape_html escape_href)" --phase "buffer=$(alt baruch_html put cr)"
+          --phase "hooks=$(alt 'baruch_ext_[a-z0-9_]+' '[a-z0-9_]*write_html')|$(alt baruch_extension write_html)"
+          --phase "document=$(alt baruch_html render_html_document)"
+          --count "buffer_allocations=$(alt baruch_html put)>$alloc_rx"
+          --count "events=$(alt baruch_html render_tree)>$(alt baruch_html render_core)"
+          --count "hook_calls=$(alt baruch_html render_tree)>($(alt 'baruch_ext_[a-z0-9_]+' '[a-z0-9_]*write_html')|$(alt \
+                     baruch_extension write_html))") ;;
+  esac
+  # the groups, by the exclusive instructions of their functions
+  o+=(--group "validation=^($(alt baruch_document node_ok kind_ok link_ok line_ok sibling_ok slot_ok)|$(alt \
+                baruch_status status_ok)) "
+      --group "accessors=^$(alt baruch_document is_node node_kind parent first_child last_child next_sibling \
+                prev_sibling children_number span_first span_last int_slot string_slot heading_level list_type \
+                list_start list_tight literal info destination title label attribute has_attribute \
+                attributes_number attribute_name attribute_value get_string string_equals line line_first line_last \
+                nth_attribute) ")
+  case "$compiler" in
+    gfortran ) o+=(--group 'runtime=\[libgfortran') ;;
+    nvfortran ) o+=(--group 'runtime=\[lib(nvf|nvc|nvomp|nvhpcatm|nvcpumath)\.so') ;;
+    ifx ) o+=(--group 'runtime=^(for_\S*|_mm_malloc|_mm_free|unset_signal_ops|__intel_\S*|_intel_\S*|cvt_\S*|__libirc\S*) \[baruch_bench\]|\[lib(imf|ifcore|ifport|intlc|svml|irng)\.so') ;;
+  esac
+  o+=(--group 'libc=\[(libc\.so|libm\.so|ld-linux)'
+      --group 'allocator=^(malloc|free|realloc|calloc|cfree|_int_malloc|_int_free|_int_realloc|malloc_consolidate|unlink_chunk\S*|tcache\S*|sysmalloc|_mid_memalign|__libc_(malloc|free|realloc|calloc)|pgf90_alloc([0-9]\S*)?|pgf90_dealloc\S*|pgf90_auto_alloc\S*|pgf90_auto_dealloc\S*|__fort_\S*malloc\S*|__fort_\S*free\S*|for_allocate\S*|for_deallocate\S*|for_alloc\S*|for_dealloc\S*|_mm_malloc|_mm_free) '
+      --group 'copies=^(__mem(cpy|move|set)\S*|mem(cpy|move|set)|__c_mcopy\S*|__c_mset\S*|__intel_\S*mem(cpy|move|set)\S*|_intel_fast_mem\S*) ')
+  printf '%s\n' "${o[@]}"
+}
 
 # the corpus
 if [[ "$stage" == stream ]]; then
@@ -141,6 +208,8 @@ else
   file=build/bench/corpus/$corpus.md
   name=$corpus
 fi
+# the extensions registered are part of the name: docs+table, docs+table+math...
+for e in "${extensions[@]}"; do name+="+$e"; done
 if [[ "$stage" != stream ]]; then
   bytes=$(wc -c < "$file")
   [[ $bytes -gt 0 ]] || die "$file is empty"
@@ -177,10 +246,12 @@ stage_args() {
 mapfile -t once < <(stage_args 1)
 failed() { tail -5 "$1" >&2; printf 'profile.sh: the run failed (%s)\n' "$1" >&2; exit 1; }
 extra=()  # summarise.py options of the tool
+rm -f "$out/$stem.stdout"  # the driver's line of this run only (the sampling tools leave it in their log)
 case "$tool" in
-  callgrind | cachegrind )
+  callgrind | cachegrind | phases )
     vg=(--tool=callgrind "--callgrind-out-file=$raw")
     [[ "$tool" == cachegrind ]] && vg+=(--cache-sim=yes --branch-sim=yes)
+    if [[ "$tool" == phases ]]; then vg+=("--separate-callers=$depth"); mapfile -t extra < <(phases_of); extra+=(--depth "$depth"); fi
     if [[ -n "$toggle" ]]; then vg+=(--collect-atstart=no "--toggle-collect=$toggle"); fi
     valgrind "${vg[@]}" "$driver" "${once[@]}" > "$out/$stem.stdout" 2> "$out/$stem.$tool.log" || failed "$out/$stem.$tool.log" ;;
   dhat )
@@ -241,10 +312,11 @@ python3 -I scripts/profile/summarise.py --tool "$tool" --bytes "$bytes" --top "$
   --meta "extensions=${extensions[*]:-none}" \
   --meta "runtime=$(ldd "$driver" | awk '/libgfortran|libnvf|libifcore|libimf/ {print $3}' | paste -sd' ' -)" \
   --meta "profiler=$toolversion" \
+  --meta "driver=$(head -1 "$out/$stem.stdout" 2> /dev/null)" \
   "$raw" "$summary" || exit 1
 if [[ $save -eq 1 ]]; then
   mkdir -p scripts/bench/profiles || die 'cannot create scripts/bench/profiles'
-  base=scripts/bench/profiles/$(date +%F)-$label
+  base=scripts/bench/profiles/$day-$label
   n=1; keep=$base
   while [[ -e "$keep.tsv" ]]; do n=$((n + 1)); keep=$base-$n; done
   cp "$summary" "$keep.tsv" || die "cannot write $keep.tsv"

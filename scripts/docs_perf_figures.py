@@ -1,0 +1,385 @@
+#!/usr/bin/env python3
+"""Draw the figures of the performance analysis from the committed profile summaries, and check them.
+
+Usage: python3 -I scripts/docs_perf_figures.py [--check] [--tables]
+
+The data are the summaries under scripts/bench/profiles/ (written by scripts/profile.sh --save, plan szaghi/BARUCH#5,
+D3): for each compiler, corpus, stage and tool the latest one (by date, then by its -N suffix). Every figure is drawn
+in the Rinko palette of docs/brand/tokens.json, twice, into docs/public/infographics/: NAME.svg on the day ground and
+NAME-dark.svg on the night one (the page shows one of them, .baruch-day / .baruch-night), as
+scripts/docs_infographics.py draws the other figures of the site.
+
+Each figure belongs to a section of docs/reference/performance-analysis.md and attributes the instructions of a stage
+to its parts; the section's attribution criterion is checked here too: --check exits 1 when a figure on disk differs
+from what the data draw, when a summary the figure needs is missing, or when the parts attribute less than 95 % of the
+stage's instructions on a corpus and compiler. --tables prints the tables of the page (Markdown), from the same data.
+The output depends on the summaries alone: a second run changes nothing.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+from xml.sax.saxutils import escape
+
+ROOT = Path(__file__).resolve().parent.parent
+TOKENS = ROOT / 'docs' / 'brand' / 'tokens.json'
+OUT = ROOT / 'docs' / 'public' / 'infographics'
+PROFILES = ROOT / 'scripts' / 'bench' / 'profiles'
+
+SANS = "Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif"
+MONO = "'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace"
+SANS_EM = 0.56  # mean advance of a sans character, in em: for sizing boxes around labels, generously
+
+COMPILERS = ('gfortran', 'nvfortran', 'ifx')
+CORPORA = ('spec', 'generated', 'docs')
+STAGES = ('load', 'parse', 'render', 'write', 'stream', 'all')
+TOOLS = ('cachegrind', 'dhat', 'massif', 'nsys', 'vtune', 'phases')
+NAME = re.compile(r'^(?P<date>\d{4}-\d{2}-\d{2})-(?P<compiler>gfortran|nvfortran|ifx)-(?P<corpus>.+?)-'
+                  rf'(?P<stage>{"|".join(STAGES)})(?:-(?P<tool>{"|".join(TOOLS)}))?(?:-(?P<n>\d+))?\.tsv$')
+THRESHOLD = 95.0  # % of a stage's instructions its parts must attribute (plan szaghi/BARUCH#5, phase 2)
+
+
+class DataError(Exception):
+    """A summary is missing or does not hold what a figure needs."""
+
+
+@dataclass
+class Table:
+    """A summary: its header lines and its rows."""
+
+    path: Path
+    meta: dict[str, str] = field(default_factory=dict)
+    columns: list[str] = field(default_factory=list)
+    rows: list[dict[str, str]] = field(default_factory=list)
+
+    @property
+    def total(self) -> int:
+        """The instructions collected (the first number of the total line)."""
+        m = re.match(r'(\d+) ', self.meta.get('total', ''))
+        if not m:
+            raise DataError(f'{self.path.name}: no total')
+        return int(m.group(1))
+
+    @property
+    def nbytes(self) -> int:
+        """The bytes of the input document."""
+        m = re.search(r', (\d+) bytes', self.meta.get('corpus', ''))
+        if not m:
+            raise DataError(f'{self.path.name}: no corpus size')
+        return int(m.group(1))
+
+    def row(self, kind: str, name: str) -> dict[str, str]:
+        """The row of a phases table with this kind and name."""
+        for r in self.rows:
+            if r.get('kind') == kind and r.get('name') == name:
+                return r
+        raise DataError(f'{self.path.name}: no {kind} row {name}')
+
+    def ir(self, kind: str, name: str) -> int:
+        """The instructions of a phase or group row."""
+        return int(self.row(kind, name)['Ir'])
+
+
+def read_table(path: Path) -> Table:
+    """Read a summary."""
+    t = Table(path)
+    for line in path.read_text(encoding='utf-8').splitlines():
+        if line.startswith('# '):
+            key, _, value = line[2:].partition(': ')
+            t.meta[key] = value
+        elif not t.columns:
+            t.columns = line.split('\t')
+        elif line:
+            t.rows.append(dict(zip(t.columns, line.split('\t'), strict=False)))
+    return t
+
+
+def latest() -> dict[tuple[str, str, str, str], Path]:
+    """The latest summary of each (compiler, corpus, stage, tool); tool '' for callgrind."""
+    found: dict[tuple[str, str, str, str], tuple[tuple[str, int], Path]] = {}
+    for path in sorted(PROFILES.glob('*.tsv')) if PROFILES.is_dir() else []:
+        m = NAME.match(path.name)
+        if not m:
+            continue
+        key = (m.group('compiler'), m.group('corpus'), m.group('stage'), m.group('tool') or '')
+        order = (m.group('date'), int(m.group('n') or 1))
+        if key not in found or order > found[key][0]:
+            found[key] = (order, path)
+    return {k: v[1] for k, v in found.items()}
+
+
+class Data:
+    """The summaries, read on demand."""
+
+    def __init__(self) -> None:
+        self.paths = latest()
+        self.cache: dict[Path, Table] = {}
+        self.used: set[Path] = set()
+
+    def get(self, compiler: str, corpus: str, stage: str, tool: str = '') -> Table:
+        """The summary of a run."""
+        key = (compiler, corpus, stage, tool)
+        if key not in self.paths:
+            raise DataError(f'no summary {compiler}-{corpus}-{stage}{"-" + tool if tool else ""} in '
+                            f'{PROFILES.relative_to(ROOT)}')
+        path = self.paths[key]
+        self.used.add(path)
+        if path not in self.cache:
+            self.cache[path] = read_table(path)
+        return self.cache[path]
+
+
+def attr(value: str) -> str:
+    """An attribute value, escaped."""
+    return escape(value, {'"': '&quot;'})
+
+
+class Svg:
+    """An SVG document under construction, in one palette."""
+
+    def __init__(self, width: int, height: int, colors: dict[str, str], label: str) -> None:
+        self.width, self.height, self.c = width, height, colors
+        self.parts: list[str] = [
+            f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" '
+            f'role="img" aria-label="{attr(label)}">',
+            f'<title>{escape(label)}</title>',
+            f'<rect width="{width}" height="{height}" rx="14" fill="{colors["ground"]}"/>',
+        ]
+
+    def rect(self, x: float, y: float, w: float, h: float, fill: str, opacity: float = 1.0,
+             stroke: str | None = None, rx: float = 0) -> None:
+        """A rectangle in a palette role, with an opacity."""
+        s = f' stroke="{self.c[stroke]}" stroke-width="1"' if stroke else ''
+        o = f' fill-opacity="{opacity:g}"' if opacity < 1 else ''
+        self.parts.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" rx="{rx:g}" '
+                          f'fill="{self.c[fill]}"{o}{s}/>')
+
+    def text(self, x: float, y: float, content: str, size: float = 13, color: str = 'ink', weight: int = 400,
+             anchor: str = 'start', mono: bool = False) -> None:
+        """A line of text."""
+        family = MONO if mono else SANS
+        self.parts.append(f'<text x="{x:.1f}" y="{y:.1f}" font-family="{attr(family)}" font-size="{size:g}" '
+                          f'font-weight="{weight}" text-anchor="{anchor}" fill="{self.c[color]}">'
+                          f'{escape(content)}</text>')
+
+    def line(self, x1: float, y1: float, x2: float, y2: float, color: str = 'line', width: float = 1.0) -> None:
+        """A straight line."""
+        self.parts.append(f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{self.c[color]}" '
+                          f'stroke-width="{width:g}"/>')
+
+    def render(self) -> str:
+        """The document."""
+        return '\n'.join(self.parts) + '\n</svg>\n'
+
+
+def sans_width(text: str, size: float) -> float:
+    """An upper estimate of the width of a sans run."""
+    return len(text) * SANS_EM * size
+
+
+# the fills of the parts of a stacked bar, in order: palette role and opacity
+FILLS = (('acc', 1.0), ('mesh', 1.0), ('link', 0.45), ('ink', 0.85), ('muted', 0.55), ('acc', 0.3), ('line', 1.0),
+         ('mesh', 0.45))
+
+
+@dataclass
+class Bar:
+    """One stacked bar: a label and the values of its parts."""
+
+    label: str
+    values: list[float]
+    note: str = ''
+
+
+def stacked(colors: dict[str, str], title: str, label: str, parts: list[str], bars: list[Bar], unit: str,
+            groups: int = 3) -> str:
+    """Horizontal stacked bars, one per row, a gap after every `groups` rows; the legend above, totals at the right."""
+    margin, width_all, label_w, bar_h, row_gap, group_gap, total_w = 24, 840, 150, 20, 8, 14, 96
+    legend_y = margin + 34
+    # the legend, wrapped
+    x, y, items = margin, legend_y, []
+    for k, name in enumerate(parts):
+        w = 18 + sans_width(name, 12) + 18
+        if x + w > width_all - margin:
+            x, y = margin, y + 22
+        items.append((x, y, k, name))
+        x += w
+    top = y + 26
+    height_all = round(top + len(bars) * (bar_h + row_gap) + (len(bars) - 1) // groups * group_gap + 40)
+    svg = Svg(width_all, height_all, colors, label)
+    svg.text(margin, margin + 12, title, size=12, color='muted', weight=600)
+    for x, y, k, name in items:
+        role, op = FILLS[k % len(FILLS)]
+        svg.rect(x, y - 10, 12, 12, role, op, rx=2)
+        svg.text(x + 18, y, name, size=12, color='ink')
+    scale_max = max(sum(b.values) for b in bars) or 1.0
+    x0, x1 = margin + label_w, width_all - margin - total_w
+    per = (x1 - x0) / scale_max
+    y = top
+    for i, b in enumerate(bars):
+        if i and i % groups == 0:
+            y += group_gap
+        svg.text(x0 - 10, y + bar_h * 0.72, b.label, size=12.5, color='ink', anchor='end')
+        x = x0
+        for k, v in enumerate(b.values):
+            w = v * per
+            if w <= 0:
+                continue
+            role, op = FILLS[k % len(FILLS)]
+            svg.rect(x, y, w, bar_h, role, op, stroke="ground")
+            x += w
+        total = sum(b.values)
+        svg.text(x + 8, y + bar_h * 0.72, f'{total:.4g} {unit}' + (f'  {b.note}' if b.note else ''), size=12,
+                 color='muted')
+        y += bar_h + row_gap
+    # the axis: 0 and the scale's maximum
+    svg.line(x0, top - 6, x0, y - row_gap + 4, 'line')
+    svg.text(x0, y + 14, '0', size=11, color='muted', anchor='middle')
+    return svg.render()
+
+
+# the parse (step 2.1): the load stage whole, then the phases of the parse stage
+PARSE_PHASES = ('blocks', 'inlines', 'references', 'post_process', 'compaction')
+PARSE_PARTS = ('load', 'blocks', 'inlines', 'references', 'compaction', 'other (post-process, setup, rest)')
+
+
+def parse_rows(data: Data) -> list[dict[str, object]]:
+    """Per corpus and compiler: the instructions of the load and of each phase of the parse, and the attribution."""
+    rows = []
+    for corpus in CORPORA:
+        for compiler in COMPILERS:
+            load = data.get(compiler, corpus, 'load', 'phases')
+            parse = data.get(compiler, corpus, 'parse', 'phases')
+            if load.nbytes != parse.nbytes:
+                raise DataError(f'{compiler} {corpus}: the load and the parse were run on different inputs')
+            phases = {p: parse.ir('phase', p) for p in PARSE_PHASES}
+            other = parse.total - sum(phases.values())
+            total = load.total + parse.total
+            named = load.total + sum(phases.values())
+            rows.append({
+                'corpus': corpus, 'compiler': compiler, 'bytes': parse.nbytes, 'load': load.total,
+                'sanitize': load.ir('phase', 'sanitize'), 'index_lines': load.ir('phase', 'index_lines'),
+                **phases, 'setup': parse.ir('phase', 'setup'), 'rest': parse.ir('phase', 'rest'), 'other': other,
+                'total': total, 'attributed': 100.0 * named / total,
+                'validation': load.ir('group', 'validation') + parse.ir('group', 'validation'),
+                'accessors': load.ir('group', 'accessors') + parse.ir('group', 'accessors'),
+                'runtime': load.ir('group', 'runtime') + parse.ir('group', 'runtime'),
+                'libc': load.ir('group', 'libc') + parse.ir('group', 'libc'),
+                'allocator': load.ir('group', 'allocator') + parse.ir('group', 'allocator'),
+                'copies': load.ir('group', 'copies') + parse.ir('group', 'copies'),
+            })
+    return rows
+
+
+def parse_figure(data: Data, colors: dict[str, str]) -> str:
+    """The parse by phase, instructions per input byte, per corpus and compiler."""
+    bars = []
+    for r in parse_rows(data):
+        n = float(r['bytes'])
+        values = [r['load'] / n] + [r[p] / n for p in ('blocks', 'inlines', 'references', 'compaction')]
+        values.append((r['post_process'] + r['other']) / n)
+        bars.append(Bar(f'{r["corpus"]} · {r["compiler"]}', values))
+    return stacked(colors, 'THE PARSE (LOAD + PARSE), BY PHASE: INSTRUCTIONS PER INPUT BYTE', 'The parse of each '
+                   'corpus by phase, instructions per input byte, for gfortran, nvfortran and ifx: load, block '
+                   'parsing, inline parsing, references, compaction, other', list(PARSE_PARTS), bars, 'Ir/B')
+
+
+def parse_tables(data: Data) -> str:
+    """The tables of the section "The parse"."""
+    rows = parse_rows(data)
+    out = ['| Corpus | Compiler | Ir/B | load | blocks | inlines | references | post-process | compaction | '
+           'attributed |', '|---|---|--:|--:|--:|--:|--:|--:|--:|--:|']
+    for r in rows:
+        n = float(r['bytes'])
+        out.append(f'| {r["corpus"]} | {r["compiler"]} | {r["total"] / n:.1f} | ' + ' | '.join(
+            f'{r[p] / n:.1f}' for p in ('load', 'blocks', 'inlines', 'references', 'post_process', 'compaction'))
+            + f' | {r["attributed"]:.2f} % |')
+    out += ['', '| Corpus | Compiler | sanitise | index_lines | validation | accessors | runtime | libc | allocator | '
+            'copies |', '|---|---|--:|--:|--:|--:|--:|--:|--:|--:|']
+    for r in rows:
+        t = float(r['total'])
+        out.append(f'| {r["corpus"]} | {r["compiler"]} | ' + ' | '.join(
+            f'{100 * r[p] / t:.1f} %' for p in ('sanitize', 'index_lines', 'validation', 'accessors', 'runtime',
+                                                 'libc', 'allocator', 'copies')) + ' |')
+    for compiler in COMPILERS:
+        out += ['', top_table(data, compiler, 'generated', 'parse')]
+    return '\n'.join(out)
+
+
+def top_table(data: Data, compiler: str, corpus: str, stage: str, k: int = 20) -> str:
+    """The k functions of a stage with the most exclusive instructions (its callgrind summary)."""
+    t = data.get(compiler, corpus, stage)
+    out = [f'| # | Function ({compiler}) | Object | Exclusive | Ir/B | Calls/B |', '|--:|---|---|--:|--:|--:|']
+    for i, r in enumerate([r for r in t.rows if not r['function'].startswith('other (')][:k], 1):
+        out.append(f'| {i} | `{r["function"]}` | {r["object"]} | {100 * int(r["exclusive"]) / t.total:.2f} % | '
+                   f'{float(r["exclusive/byte"]):.4g} | {float(r["calls/byte"]):.3g} |')
+    return '\n'.join(out)
+
+
+def parse_check(data: Data) -> list[str]:
+    """The rows whose phases attribute less than the threshold."""
+    return [f'parse {r["corpus"]} {r["compiler"]}: {r["attributed"]:.2f} %' for r in parse_rows(data)
+            if float(r['attributed']) < THRESHOLD]
+
+
+@dataclass
+class Figure:
+    """A figure: how to draw it, its tables and its attribution check."""
+
+    draw: object
+    tables: object
+    check: object
+
+
+FIGURES: dict[str, Figure] = {
+    'perf-parse': Figure(parse_figure, parse_tables, parse_check),
+}
+
+
+def main() -> int:
+    """Write (or check) every figure, day and night; print the tables on request."""
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument('--check', action='store_true', help='compare with the files on disk, write nothing')
+    parser.add_argument('--tables', action='store_true', help="print the page's tables (Markdown)")
+    args = parser.parse_args()
+    tokens = json.loads(TOKENS.read_text(encoding='utf-8'))
+    data = Data()
+    stale: list[str] = []
+    short: list[str] = []
+    OUT.mkdir(parents=True, exist_ok=True)
+    try:
+        for name, fig in FIGURES.items():
+            for suffix, colors in (('', tokens['day']), ('-dark', tokens['night'])):
+                path = OUT / f'{name}{suffix}.svg'
+                content = fig.draw(data, colors)
+                if args.check:
+                    if not path.exists() or path.read_text(encoding='utf-8') != content:
+                        stale.append(str(path.relative_to(ROOT)))
+                elif not path.exists() or path.read_text(encoding='utf-8') != content:
+                    path.write_text(content, encoding='utf-8')
+            short += fig.check(data)
+            if args.tables:
+                print(f'## {name}\n\n{fig.tables(data)}\n')
+    except DataError as e:
+        print(f'docs_perf_figures: {e}', file=sys.stderr)
+        return 1
+    status = 0
+    if stale:
+        print('docs_perf_figures: out of date: ' + ', '.join(stale), file=sys.stderr)
+        status = 1
+    if short:
+        print(f'docs_perf_figures: attribution under {THRESHOLD:g} %: ' + '; '.join(short), file=sys.stderr)
+        status = 1
+    if status == 0:
+        print(f'docs_perf_figures: {len(FIGURES)} figures, {2 * len(FIGURES)} files in {OUT.relative_to(ROOT)}, '
+              f'from {len(data.used)} summaries; every attribution >= {THRESHOLD:g} %')
+    return status
+
+
+if __name__ == '__main__':
+    sys.exit(main())

@@ -2,7 +2,7 @@
 """Summarise a profiler's output as the small table the performance analysis cites (plan szaghi/BARUCH#5, D3).
 
 Usage: python3 -I scripts/profile/summarise.py --tool TOOL --bytes N [--top K] [--minus BASE] [--meta KEY=VALUE]...
-       INPUT OUTPUT
+       [--phase LABEL=REGEX]... [--group LABEL=REGEX]... [--count LABEL=CALLER>CALLEE]... [--depth D] INPUT OUTPUT
 
 Every table has header lines (`# key: value`: the --meta pairs, the tool, the totals and the totals per input byte,
 N being the bytes of the input document), then a header row and one row per entry, the top K (default 40) and a row
@@ -38,6 +38,23 @@ samples in which it is the innermost frame (self), with its share and the sample
 (inclusive); with --within SYMBOL only the samples with SYMBOL on their stack count (the stage's procedure: what the
 toggle of callgrind does). vtune (`vtune -report hotspots -format csv -csv-delimiter tab`): the same by CPU time,
 self only.
+
+phases (`valgrind --tool=callgrind --separate-callers=DEPTH`: every function is profiled separately for each chain of
+its callers, DEPTH deep): the stage's instructions attributed to phases. A phase is given by `--phase LABEL=REGEX`,
+the regular expression matching (whole) the symbols of its root procedures; the instructions executed in a function
+go to the phase of the innermost root on its chain of callers, the function itself included (so a root called from
+inside another phase's root counts for its own phase: the buffer of the renderer, called from the walk, is the
+buffer). Instructions with no root on their chain are the row `rest` (the stage's procedure itself and what it calls
+outside every phase); a chain cut at DEPTH with no root on it is counted apart (`truncated`, to be 0). With
+`--group LABEL=REGEX` a row sums the exclusive instructions of the functions whose `SYMBOL [OBJECT]` the expression
+matches (searched, not whole: the accessors, the compiler's runtime, libc), whatever their phase; with
+`--count LABEL=CALLER>CALLEE` a row counts the calls from a function matching CALLER to one matching CALLEE (whole
+symbols). The table:
+
+    kind  name  Ir  share %  Ir/byte  calls  calls/byte  definition
+
+kind `phase` (the phase rows and `rest` add up to the total collected: checked), `group` or `count` (Ir empty, calls
+the number of calls).
 """
 
 from __future__ import annotations
@@ -557,6 +574,103 @@ def summarise_nsys(args: argparse.Namespace) -> int:
     return sampling_table(args, 'nsys CPU sampling', 'samples', self_, incl, float(kept), note)
 
 
+def labelled(text: str) -> tuple[str, str]:
+    """A LABEL=VALUE pair of --phase, --group or --count."""
+    key, sep, value = text.partition('=')
+    if not sep or not key or not value:
+        raise argparse.ArgumentTypeError(f'needs LABEL=VALUE, not {text!r}')
+    return key, value
+
+
+def summarise_phases(args: argparse.Namespace) -> int:
+    """Write the phase attribution of a callgrind run with --separate-callers; return the exit status."""
+    events, total, functions = read_callgrind(args.input)
+    k = 0
+    try:
+        phases = [(label, re.compile(rx)) for label, rx in args.phase]
+        groups = [(label, re.compile(rx)) for label, rx in args.group]
+        counts = []
+        for label, pair in args.count:
+            caller, sep, callee = pair.partition('>')
+            if not sep:
+                raise FormatError(f'--count {label}: needs CALLER>CALLEE, not {pair!r}')
+            counts.append((label, re.compile(caller), re.compile(callee)))
+    except re.error as e:
+        raise FormatError(f'a bad regular expression: {e}') from e
+    if not phases:
+        raise FormatError('no --phase given')
+    cost = {label: 0 for label, _ in phases}
+    cost['rest'] = 0
+    truncated = 0
+    gcost = {label: 0 for label, _ in groups}
+    ccount = {label: 0 for label, _, _ in counts}
+    for fn in functions.values():
+        chain = fn.name.split("'")
+        excl = fn.exclusive[k]
+        if excl:
+            phase = None
+            for frame in chain:
+                phase = next((label for label, rx in phases if rx.fullmatch(frame)), None)
+                if phase is not None:
+                    break
+            if phase is None:
+                if len(chain) > args.depth:
+                    truncated += excl
+                else:
+                    cost['rest'] += excl
+            else:
+                cost[phase] += excl
+            subject = f'{chain[0]} [{fn.obj}]'
+            for label, rx in groups:
+                if rx.search(subject):
+                    gcost[label] += excl
+    # the calls: a callee context's calls, its caller the next frame of its chain
+    for fn in functions.values():
+        if not fn.calls:
+            continue
+        chain = fn.name.split("'")
+        if len(chain) < 2:
+            continue
+        for label, caller, callee in counts:
+            if callee.fullmatch(chain[0]) and caller.fullmatch(chain[1]):
+                ccount[label] += fn.calls
+    nbytes = args.bytes
+    attributed = sum(v for key, v in cost.items() if key != 'rest')
+
+    def share(v: int) -> str:
+        return f'{100 * v / total[k]:.4g}' if total[k] else '-'
+
+    lines = header(args, f'phases (callgrind --separate-callers={args.depth}), event {events[k]}; the instructions of '
+                         'a function go to the innermost phase root on its chain of callers',
+                   f'{total[k]} {events[k]} collected, {per_byte(total[k], nbytes)} per input byte ({nbytes} bytes); '
+                   f'{attributed} in the phases ({share(attributed)} %), {cost["rest"]} in no phase, {truncated} on '
+                   'truncated chains')
+    lines.append('kind\tname\tIr\tshare %\tIr/byte\tcalls\tcalls/byte\tdefinition')
+    for label, rx in phases:
+        lines.append('\t'.join(('phase', label, str(cost[label]), share(cost[label]), per_byte(cost[label], nbytes),
+                                '-', '-', rx.pattern)))
+    lines.append('\t'.join(('phase', 'rest', str(cost['rest']), share(cost['rest']), per_byte(cost['rest'], nbytes),
+                            '-', '-', 'no phase root on the chain')))
+    lines.append('\t'.join(('phase', 'truncated', str(truncated), share(truncated), per_byte(truncated, nbytes), '-',
+                            '-', f'chains cut at {args.depth} frames with no root')))
+    for label, rx in groups:
+        lines.append('\t'.join(('group', label, str(gcost[label]), share(gcost[label]),
+                                per_byte(gcost[label], nbytes), '-', '-', rx.pattern)))
+    for label, caller, callee in counts:
+        lines.append('\t'.join(('count', label, '-', '-', '-', str(ccount[label]), per_byte(ccount[label], nbytes),
+                                f'{caller.pattern}>{callee.pattern}')))
+    write_table(args, lines)
+    col = attributed + cost['rest'] + truncated
+    print(f'summarise.py: {args.output}: {total[k]} {events[k]}, {share(attributed)} % in the phases, '
+          f'{share(cost["rest"])} % rest, {truncated} truncated')
+    for label, _ in phases:
+        print(f'  {label:24s} {cost[label]:>14d} {share(cost[label]):>7s} % {per_byte(cost[label], nbytes):>9s} Ir/B')
+    if total[k] == 0 or col != total[k]:
+        print('summarise.py: nothing collected, or the phases do not add up to the total', file=sys.stderr)
+        return 1
+    return 0
+
+
 def meta(text: str) -> tuple[str, str]:
     """A KEY=VALUE pair of --meta."""
     key, sep, value = text.partition('=')
@@ -567,12 +681,19 @@ def meta(text: str) -> tuple[str, str]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument('--tool', required=True, choices=('callgrind', 'cachegrind', 'dhat', 'massif', 'vtune', 'nsys'))
+    ap.add_argument('--tool', required=True,
+                    choices=('callgrind', 'cachegrind', 'dhat', 'massif', 'vtune', 'nsys', 'phases'))
     ap.add_argument('--bytes', required=True, type=int, help='bytes of the input document')
     ap.add_argument('--top', type=int, default=40, help='functions listed before "other" (default 40)')
     ap.add_argument('--minus', type=Path, help='dhat: the run to subtract (one repetition less)')
     ap.add_argument('--within', help='nsys: keep the samples with this function on their stack (the stage)')
     ap.add_argument('--meta', type=meta, action='append', default=[], help='a KEY=VALUE header line')
+    ap.add_argument('--phase', type=labelled, action='append', default=[], help='phases: LABEL=REGEX of its roots')
+    ap.add_argument('--group', type=labelled, action='append', default=[],
+                    help='phases: LABEL=REGEX searched in "SYMBOL [OBJECT]", exclusive instructions summed')
+    ap.add_argument('--count', type=labelled, action='append', default=[],
+                    help='phases: LABEL=CALLER>CALLEE, the calls between functions matching them')
+    ap.add_argument('--depth', type=int, default=30, help='phases: the --separate-callers depth of the run')
     ap.add_argument('input', type=Path)
     ap.add_argument('output', type=Path)
     args = ap.parse_args()
@@ -580,7 +701,8 @@ def main() -> int:
         ap.error('--bytes and --top must be positive')
     try:
         tools = {'callgrind': summarise_callgrind, 'cachegrind': summarise_cachegrind, 'dhat': summarise_dhat,
-                 'massif': summarise_massif, 'vtune': summarise_vtune, 'nsys': summarise_nsys}
+                 'massif': summarise_massif, 'vtune': summarise_vtune, 'nsys': summarise_nsys,
+                 'phases': summarise_phases}
         return tools[args.tool](args)
     except (OSError, FormatError, ValueError) as e:
         print(f'summarise.py: {e}', file=sys.stderr)

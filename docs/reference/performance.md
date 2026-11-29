@@ -109,7 +109,8 @@ within 5% on the 6 and 10 MB corpora, within 18% on the 0.2 MB specification, ti
   C library tuned for over a decade against a Fortran one written for conformance first: the gap is the starting
   point of the baseline, not a limit.
 - **The parse dominates the reading.** Rendering the tree runs at 80 to 180 MB/s, about three to four times the
-  parse (CommonMark alone).
+  parse (CommonMark alone). Inline parsing is about half of the parse's instructions, and the checked accessors
+  through which the library reads its own tree a sixth ([The parse](/reference/performance-analysis#the-parse)).
 - **The writer is the slowest stage:** 12 to 47 MB/s (CommonMark alone). It escapes each text against the rules of every construct it
   could be read back as, and keeps the recorded style ([Tree writer](/reference/writer)).
 - **gfortran builds the fastest BARUCH** on every stage and corpus; ifx comes next on the parse, the writing and
