@@ -1,0 +1,31 @@
+name: Docs figures
+
+# The committed figures of the documentation must match their data: scripts/docs_infographics.py (the brand tokens,
+# docs/examples/output/taste.ansi, the counts of docs/reference/conformance.md) and scripts/docs_perf_figures.py (the
+# profile summaries under scripts/bench/) redraw them with --check, which writes nothing and fails listing every figure
+# under docs/public/infographics/ that differs, and every missing summary or attribution below 95 %. Standard library
+# Python only, on the runner's python3. Not managed by fobis scaffold.
+on:
+  push:
+    branches: ["**"]
+    tags-ignore: ["**"]
+  pull_request:
+
+# a newer push to the same ref supersedes the running check
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: infographics against their data
+        run: python3 -I scripts/docs_infographics.py --check
+      - name: performance figures against the profile summaries
+        if: ${{ !cancelled() }}   # reported even when the infographics differ
+        run: python3 -I scripts/docs_perf_figures.py --check
