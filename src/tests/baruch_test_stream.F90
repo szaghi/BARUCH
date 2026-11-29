@@ -3,8 +3,10 @@ program baruch_test_stream
 !< BARUCH test: the streaming writer, its documents read back, its errors, and a writer killed between two blocks.
 !<
 !< The gate of plan step 4.1. With no argument (as `scripts/run_tests.sh` and `fpm test` run it, from the project's
-!< root, where its files are written and removed): 30 scripted documents are read back equal (`markdown_document%equal`)
-!< to their expected Markdown; misuses (a mismatched `end_*`, a wrong cell count, containers left open at `finish`, a
+!< root, where its files are written and removed): 33 scripted documents are read back equal (`markdown_document%equal`)
+!< to their expected Markdown, the last 3 (tables with `align=`, plan szaghi/BARUCH#8 step 1.1) also byte for byte,
+!< parsed with the GFM table extension to cells holding their column's alignment, and the first of them written again
+!< by the tree writer to the same bytes; misuses (a mismatched `end_*`, a wrong cell count, containers left open at `finish`, a
 !< writer not open, sinks that cannot take text) set `stat` and write nothing; the helpers and `escape_markdown`'s
 !< `line_end`; the tree writer's `crlf`; and, for k = 1 to 6, a child process (this program, `child k FILE`) killed by
 !< SIGKILL right after its k-th block leaves a file whose re-read has exactly k blocks, the first k of the script.
@@ -19,7 +21,12 @@ character,    parameter :: LF = achar(10)           !< Line feed.
 character,    parameter :: CR = achar(13)           !< Carriage return.
 character,    parameter :: BS = achar(92)           !< Backslash (not a literal: nvfortran reads it as an escape).
 character(*), parameter :: FILE = 'baruch_test_stream.md' !< The documents' file, in the working directory.
-integer,      parameter :: DOCUMENTS = 30           !< Scripted documents.
+integer,      parameter :: DOCUMENTS = 33           !< Scripted documents.
+integer,      parameter :: PLAIN_DOCUMENTS = 30     !< The documents before the aligned tables.
+integer(I4P), parameter :: ALIGNS(4, 3) = reshape([GFM_ALIGN_NONE, GFM_ALIGN_LEFT, GFM_ALIGN_CENTER, GFM_ALIGN_RIGHT,  &
+                                                   GFM_ALIGN_NONE, GFM_ALIGN_LEFT, GFM_ALIGN_CENTER, GFM_ALIGN_RIGHT,  &
+                                                   GFM_ALIGN_RIGHT, GFM_ALIGN_CENTER, GFM_ALIGN_LEFT, GFM_ALIGN_NONE], &
+                                                  [4, 3]) !< The columns' alignments of the aligned tables.
 integer,      parameter :: CRASH_BLOCKS = 6         !< Blocks of the crash script.
 character(256)          :: arg                      !< A command argument.
 integer                 :: failures                 !< Failed checks.
@@ -45,18 +52,39 @@ endselect
 
 contains
    subroutine test_documents()
-   !< Each scripted document reads back equal to its expected Markdown.
+   !< Each scripted document reads back equal to its expected Markdown; the aligned tables (the documents after
+   !< PLAIN_DOCUMENTS) are also their expected bytes, and their cells, parsed with the GFM table extension, hold their
+   !< column's alignment; the first aligned table, parsed and written by the tree writer, gives its bytes again.
    character(:), allocatable :: expected !< The expected Markdown.
+   character(:), allocatable :: rewrite  !< The tree writer's Markdown of the first aligned table.
    integer                   :: k        !< Counter.
    integer                   :: good     !< Documents read back equal.
+   integer                   :: aligned  !< Columns of the aligned tables read back with their alignment.
+   logical                   :: ok       !< A document read back equal.
 
    good = 0
+   aligned = 0
    do k=1, DOCUMENTS
       call script(k, expected)
-      if (reads_back(FILE, expected, 'document '//str(k))) good = good + 1
+      ok = reads_back(FILE, expected, 'document '//str(k))
+      if (k > PLAIN_DOCUMENTS) then
+         if (.not. same_bytes(file_bytes(FILE), expected)) then
+            call check(.false., 'document '//str(k)//': bytes'//LF//'--- written:'//LF//file_bytes(FILE)// &
+                       '--- expected:'//LF//expected)
+            ok = .false.
+         endif
+         aligned = aligned + aligned_columns(FILE, ALIGNS(:, k - PLAIN_DOCUMENTS), 'document '//str(k))
+         if (k == PLAIN_DOCUMENTS + 1) then
+            rewrite = tree_rewrite(FILE)
+            call check(same_bytes(rewrite, expected), 'document '//str(k)//': the tree writer writes it again as'// &
+                       LF//rewrite)
+         endif
+      endif
+      if (ok) good = good + 1
    enddo
    call remove(FILE)
    print '(A,I0,A,I0,A)', 'documents: ', good, '/', DOCUMENTS, ' read back equal to their expected trees'
+   print '(A,I0,A,I0,A)', 'aligned columns: ', aligned, '/', size(ALIGNS), ' read back (GFM) with their alignment'
    endsubroutine test_documents
 
    subroutine script(k, expected)
@@ -68,6 +96,7 @@ contains
    character(:), allocatable              :: bytes    !< The file's bytes.
    integer(I4P)                           :: stat     !< Status.
    character(16)                          :: cells(2) !< A table row.
+   character(16)                          :: quad(4)  !< A row of an aligned table.
    integer                                :: u        !< Unit.
    integer                                :: d        !< Counter.
 
@@ -339,6 +368,33 @@ contains
                  '- `cfl = 0.8`'//LF//'- `steps = 3`'//LF//LF//'## Residuals'//LF//LF//'| step | residual  |'//LF// &
                  '| ---- | --------- |'//LF//'| 1    | 1.000E-01 |'//LF//'| 2    | 1.000E-02 |'//LF// &
                  '| 3    | 1.000E-03 |'//LF//LF//'> Converged: residual < 1.0e-03.'//LF
+   case(31) ! the four alignments, unpadded: the tree writer's delimiter row
+      call w%begin_table([character(6) :: 'none', 'left', 'center', 'right'], align=ALIGNS(:, 1))
+      call w%table_row([character(1) :: 'a', 'b', 'c', 'd'])
+      call w%end_table
+      expected = '| none | left | center | right |'//LF//'| --- | :-- | :-: | --: |'//LF//'| a | b | c | d |'//LF
+   case(32) ! the four alignments, widths 5: the cells padded on their aligned side, the odd space on the right
+      call w%begin_table([character(1) :: 'n', 'l', 'c', 'r'], widths=[5_I4P, 5_I4P, 5_I4P, 5_I4P], &
+                         align=ALIGNS(:, 2))
+      call w%table_row([character(1) :: 'x', 'x', 'x', 'x'])
+      call w%table_row([character(2) :: 'ab', 'ab', 'ab', 'ab'])
+      call w%end_table
+      expected = '| n     | l     |   c   |     r |'//LF//'| ----- | :---- | :---: | ----: |'//LF// &
+                 '| x     | x     |   x   |     x |'//LF//'| ab    | ab    |  ab   |    ab |'//LF
+   case(33) ! raw cells aligned, padded and not
+      quad(1) = w%md_strong('n')
+      quad(2) = w%md_code('c')
+      quad(3) = w%md_emph('e')
+      quad(4) = 'p|q'
+      call w%begin_table(quad, widths=[7_I4P, 7_I4P, 0_I4P, 0_I4P], raw=.true., align=ALIGNS(:, 3))
+      quad(1) = w%md_text('a*b')
+      quad(2) = w%md_code('x y')
+      quad(3) = w%md_link('l', 'u')
+      quad(4) = ''
+      call w%table_row(quad, raw=.true.)
+      call w%end_table
+      expected = '|   **n** |   `c`   | *e* | p'//BS//'|q |'//LF//'| ------: | :-----: | :-- | --- |'//LF// &
+                 '|    a'//BS//'*b |  `x y`  | [l](u) |  |'//LF
    endselect
    call w%finish(stat=stat, errmsg=errmsg)
    call check(stat == BARUCH_OK, 'document '//str(k)//': finish')
@@ -418,6 +474,8 @@ contains
    call check(stat == BARUCH_ERR_ARGUMENT, 'errors: end_table with no table')
    call w%begin_table([character(1) :: 'a', 'b'], widths=[1_I4P], stat=stat)
    call check(stat == BARUCH_ERR_ARGUMENT, 'errors: two columns, one width')
+   call misaligned([GFM_ALIGN_RIGHT], 'two columns, one alignment')
+   call misaligned([GFM_ALIGN_NONE, 4_I4P], 'an alignment out of 0..3')
    call w%begin_table([character(1) :: 'a', 'b'])
    call w%table_row([character(1) :: 'x'], stat=stat, errmsg=errmsg)
    call check(stat == BARUCH_ERR_ARGUMENT, 'errors: a row of 1 cell in a table of 2: '//errmsg)
@@ -445,6 +503,88 @@ contains
    call check(stat == BARUCH_OK .and. reads_back(FILE, 'again'//LF, 'errors: again'), 'errors: open again')
    call remove(FILE)
    endsubroutine test_errors
+
+   subroutine misaligned(align, what)
+   !< A table begun with a misused `align=` gives `BARUCH_ERR_ARGUMENT` and writes nothing: the file holds the paragraph
+   !< written before it, and only it.
+   integer(I4P), intent(in)  :: align(:) !< The alignments, of two columns.
+   character(*), intent(in)  :: what     !< What is checked.
+   type(markdown_writer)     :: w        !< Writer.
+   character(:), allocatable :: errmsg   !< Message.
+   integer(I4P)              :: stat     !< Status.
+   integer(I4P)              :: status   !< The misused call's status.
+
+   call w%open(FILE//'.align', stat=stat)
+   call w%paragraph('before')
+   call w%begin_table([character(1) :: 'a', 'b'], align=align, stat=status, errmsg=errmsg)
+   call w%finish(stat=stat)
+   call check(status == BARUCH_ERR_ARGUMENT .and. stat == BARUCH_OK .and. &
+              same_bytes(file_bytes(FILE//'.align'), 'before'//LF), 'errors: '//what//': '//errmsg)
+   call remove(FILE//'.align')
+   endsubroutine misaligned
+
+   function aligned_columns(path, align, what) result(n)
+   !< Return the columns of a file's table whose every cell, the file parsed with the GFM table extension, holds the
+   !< column's alignment; print what differs.
+   character(*), intent(in) :: path            !< File.
+   integer(I4P), intent(in) :: align(:)        !< The columns' alignments.
+   character(*), intent(in) :: what            !< What is checked.
+   integer                  :: n               !< Result.
+   type(markdown_document)  :: doc             !< Document.
+   type(markdown_options)   :: options         !< Options.
+   logical                  :: ok(size(align)) !< A column's cells hold its alignment.
+   integer(I4P)             :: table, row      !< The table, a row.
+   integer(I4P)             :: cell            !< A cell.
+   integer                  :: k               !< Column.
+   integer(I4P)             :: stat            !< Status.
+
+   n = 0
+   call options%register(gfm_table_extension())
+   call doc%load_file(path, stat=stat)
+   call options%parse(doc)
+   table = doc%first_child(doc%root())
+   if (stat /= BARUCH_OK .or. doc%node_kind(table) /= NODE_GFM_TABLE) then
+      call check(.false., what//': not a GFM table')
+      return
+   endif
+   ok = doc%int_slot(table, SLOT_GFM_TABLE_COLUMNS) == size(align)
+   row = doc%first_child(table)
+   do while (row /= 0_I4P)
+      cell = doc%first_child(row)
+      k = 0
+      do while (cell /= 0_I4P)
+         k = k + 1
+         if (k <= size(align)) ok(k) = ok(k) .and. doc%int_slot(cell, SLOT_GFM_CELL_ALIGN) == align(k)
+         cell = doc%next_sibling(cell)
+      enddo
+      if (k /= size(align)) ok = .false.
+      row = doc%next_sibling(row)
+   enddo
+   n = count(ok)
+   call check(n == size(align), what//': '//str(n)//' of '//str(size(align))//' columns read back with their alignment')
+   endfunction aligned_columns
+
+   function tree_rewrite(path) result(md)
+   !< Return a file parsed with the GFM table extension and written by the tree writer.
+   character(*), intent(in)  :: path    !< File.
+   character(:), allocatable :: md      !< Markdown.
+   type(markdown_document)   :: doc     !< Document.
+   type(markdown_options)    :: options !< Options.
+
+   call options%register(gfm_table_extension())
+   call doc%load_file(path)
+   call options%parse(doc)
+   call options%write_markdown(doc, md)
+   endfunction tree_rewrite
+
+   pure function same_bytes(a, b) result(same)
+   !< Return true if two strings are the same bytes (the intrinsic comparison pads the shorter one with blanks).
+   character(*), intent(in) :: a, b !< Strings.
+   logical                  :: same !< Result.
+
+   same = len(a) == len(b)
+   if (same) same = a == b
+   endfunction same_bytes
 
    subroutine test_helpers()
    !< The helpers' Markdown exactly; `escape_markdown`'s `line_end`; the tree writer's `crlf`.

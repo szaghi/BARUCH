@@ -10,7 +10,8 @@ module baruch_stream
 !< a line prefix, written lazily on the first line of its content (`> `, an item's marker, then as many spaces). **Leaf
 !< blocks** are one call each (`heading`, `paragraph`, `code_block`, `thematic_break`, `raw`; `item` is an item of one
 !< paragraph). **Tables** are written row by row (`begin_table` writes the header, `table_row` one row, `end_table`
-!< ends it): the column count is fixed by the header, cells are unpadded unless `widths=` asks.
+!< ends it): the column count is fixed by the header, cells are unpadded unless `widths=` asks; `align=` aligns each
+!< column (`GFM_ALIGN_*`, as the tree's cells hold it: the delimiter row's colons, the padding on the aligned side).
 !<
 !< **Text** is escaped by the tree writer's escaper (`escape_markdown`, its most cautious reading: whatever is written
 !< around a text, it reads back as that text), and every `[` too (a definition written with `raw` could make a pair a
@@ -24,6 +25,7 @@ module baruch_stream
 use penf,               only : I4P
 use baruch_document,    only : markdown_document
 use baruch_extension,   only : extension_slot
+use baruch_ext_table,   only : GFM_ALIGN_NONE, GFM_ALIGN_LEFT, GFM_ALIGN_CENTER, GFM_ALIGN_RIGHT
 use baruch_kinds_nodes, only : NODE_CODE_BLOCK
 use baruch_writer,      only : write_markdown_document, escape_markdown
 use baruch_status
@@ -84,6 +86,7 @@ type :: markdown_writer
    integer(I4P)                    :: depth = 0_I4P       !< Open containers.
    integer(I4P)                    :: columns = 0_I4P     !< Columns of the open table, 0 if none.
    integer(I4P),       allocatable :: widths(:)           !< Widths of its cells, 0 for unpadded.
+   integer(I4P),       allocatable :: aligns(:)           !< Alignments of its columns, `GFM_ALIGN_*`.
    character(:),       allocatable :: buf                 !< The current block's bytes.
    integer(I4P)                    :: used = 0_I4P        !< Bytes in `buf`.
    contains
@@ -577,20 +580,27 @@ contains
    endsubroutine raw
 
    ! tables
-   subroutine begin_table(self, header, widths, raw, stat, errmsg)
+   subroutine begin_table(self, header, widths, raw, align, stat, errmsg)
    !< Begin a table (GFM): the header row and the delimiter row, written and flushed. Its cells fix the column count;
    !< `widths` pads each column's cells to a width (default: unpadded). Cells are trimmed and escaped (a `|` too), or,
-   !< with `raw`, Markdown written as it is (a `|` escaped, a line feed made a space). Until `end_table`, only rows.
+   !< with `raw`, Markdown written as it is (a `|` escaped, a line feed made a space). `align` gives each column an
+   !< alignment, `GFM_ALIGN_NONE`, `_LEFT`, `_CENTER` or `_RIGHT` (default none): the delimiter row's colons (`---`,
+   !< `:--`, `:-:`, `--:`, as wide as `widths` asks, at least 3), and a padded cell padded on its aligned side (right
+   !< aligned: on the left; centred: on both sides, the odd space on the right; else on the right). `widths` or `align`
+   !< of another size than the header, or an alignment out of 0..3, gives `BARUCH_ERR_ARGUMENT` and writes nothing.
+   !< Until `end_table`, only rows.
    class(markdown_writer),    intent(inout)         :: self      !< Writer.
    character(*),              intent(in)            :: header(:) !< The header's cells.
    integer(I4P),              intent(in),  optional :: widths(:) !< Width of each column's cells.
    logical,                   intent(in),  optional :: raw       !< The cells are Markdown, written as they are.
+   integer(I4P),              intent(in),  optional :: align(:)  !< Alignment of each column, `GFM_ALIGN_*`.
    integer(I4P),              intent(out), optional :: stat      !< Status.
    character(:), allocatable, intent(out), optional :: errmsg    !< Message.
    character(:), allocatable                        :: line      !< The delimiter row.
    integer(I4P)                                     :: ierr      !< Status.
    character(:), allocatable                        :: msg       !< Message.
    integer(I4P)                                     :: k         !< Counter.
+   integer(I4P)                                     :: d         !< A delimiter's width.
 
    if (.not. block_allowed(self, 'begin_table', stat, errmsg)) return
    if (size(header) == 0) then
@@ -604,16 +614,44 @@ contains
          return
       endif
    endif
+   if (present(align)) then
+      if (size(align) /= size(header)) then
+         call status_error(BARUCH_ERR_ARGUMENT, 'markdown_writer%begin_table: '//istr(size(align, kind=I4P))// &
+                           ' alignments for '//istr(size(header, kind=I4P))//' columns', stat, errmsg)
+         return
+      endif
+      do k=1, size(align, kind=I4P)
+         if (align(k) < GFM_ALIGN_NONE .or. align(k) > GFM_ALIGN_RIGHT) then
+            call status_error(BARUCH_ERR_ARGUMENT, 'markdown_writer%begin_table: alignment '//istr(align(k))// &
+                              ' of column '//istr(k)//' (not a GFM_ALIGN_* value, 0 to 3)', stat, errmsg)
+            return
+         endif
+      enddo
+   endif
    self%columns = size(header, kind=I4P)
    if (allocated(self%widths)) deallocate(self%widths)
    allocate(self%widths(self%columns))
    self%widths = 0_I4P
    if (present(widths)) self%widths = max(0_I4P, widths)
+   if (allocated(self%aligns)) deallocate(self%aligns)
+   allocate(self%aligns(self%columns))
+   self%aligns = GFM_ALIGN_NONE
+   if (present(align)) self%aligns = align
    call separate(self, NEXT_PARAGRAPH)
    call emit(self, row_line(self, header, is_raw(raw)))
    line = '|'
    do k=1, self%columns
-      line = line//' '//repeat('-', max(3_I4P, self%widths(k)))//' |'
+      d = max(3_I4P, self%widths(k))
+      select case(self%aligns(k))
+      case(GFM_ALIGN_LEFT)
+         line = line//' :'//repeat('-', d - 1_I4P)//' |'
+      case(GFM_ALIGN_CENTER)
+         line = line//' :'//repeat('-', d - 2_I4P)//': |'
+      case(GFM_ALIGN_RIGHT)
+         line = line//' '//repeat('-', d - 1_I4P)//': |'
+      case default
+         line = line//' '//repeat('-', d)//' |'
+      endselect
    enddo
    call emit(self, line)
    call leaf_done(self, LAST_OPEN)
@@ -1142,13 +1180,15 @@ contains
    endsubroutine set_status
 
    function row_line(self, cells, raw) result(line)
-   !< Return a table row: each cell trimmed, escaped (unless raw), its `|` escaped, padded to its column's width.
+   !< Return a table row: each cell trimmed, escaped (unless raw), its `|` escaped, padded to its column's width on the
+   !< side its alignment asks (right aligned: on the left; centred: both sides, the odd space on the right).
    type(markdown_writer), intent(in) :: self     !< Writer.
    character(*),          intent(in) :: cells(:) !< Cells.
    logical,               intent(in) :: raw      !< The cells are Markdown.
    character(:), allocatable         :: line     !< The row.
    character(:), allocatable         :: cell     !< A cell.
    integer(I4P)                      :: k, i     !< Counters.
+   integer(I4P)                      :: pad      !< Spaces to pad a cell with.
 
    line = '|'
    do k=1, size(cells, kind=I4P)
@@ -1167,7 +1207,17 @@ contains
          endif
          i = i + 1_I4P
       enddo
-      if (len(cell, kind=I4P) < self%widths(k)) cell = cell//repeat(' ', self%widths(k) - len(cell, kind=I4P))
+      if (len(cell, kind=I4P) < self%widths(k)) then
+         pad = self%widths(k) - len(cell, kind=I4P)
+         select case(self%aligns(k))
+         case(GFM_ALIGN_RIGHT)
+            cell = repeat(' ', pad)//cell
+         case(GFM_ALIGN_CENTER)
+            cell = repeat(' ', pad / 2_I4P)//cell//repeat(' ', pad - pad / 2_I4P)
+         case default
+            cell = cell//repeat(' ', pad)
+         endselect
+      endif
       line = line//' '//cell//' |'
    enddo
    endfunction row_line

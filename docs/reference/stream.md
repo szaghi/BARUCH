@@ -62,7 +62,7 @@ program dies writes nothing. The markers are `-` and `1.`; a list right after a 
 
 | Method | |
 |---|---|
-| `begin_table(header, widths, raw)` | the header row and the delimiter row (GFM); the header's cells fix the column count; `widths` pads each column's cells to a width (default: none) |
+| `begin_table(header, widths, raw, align)` | the header row and the delimiter row (GFM); the header's cells fix the column count; `widths` pads each column's cells to a width (default: none); `align` aligns each column, `GFM_ALIGN_NONE`, `GFM_ALIGN_LEFT`, `GFM_ALIGN_CENTER` or `GFM_ALIGN_RIGHT` (default: none). `widths` or `align` of another size than the header, or an alignment out of 0..3, gives `BARUCH_ERR_ARGUMENT` and nothing written |
 | `table_row(cells, raw)` | one row, flushed; as many cells as the header's, else `BARUCH_ERR_ARGUMENT` and nothing written |
 | `end_table()` | the end of the table (nothing written: the blank line before the next block ends it) |
 
@@ -75,6 +75,13 @@ gfortran 16.2 (a compiler defect: each item gets the first one's length); nvfort
 |---|---|
 | none | `\| step \| residual \|`, `\| --- \| --- \|`, `\| 1 \| 1.0E-03 \|` |
 | `widths=[4, 9]` | `\| step \| residual  \|`, `\| ---- \| --------- \|`, `\| 1    \| 1.0E-03   \|` |
+| `widths=[4, 9]`, `align=[GFM_ALIGN_NONE, GFM_ALIGN_RIGHT]` | `\| step \|  residual \|`, `\| ---- \| --------: \|`, `\| 1    \|   1.0E-03 \|` |
+
+The alignments are the values the [GFM table extension](/reference/gfm#tables) stores in each cell's
+`SLOT_GFM_CELL_ALIGN`, so a table read and streamed again keeps them. The delimiter row carries the colons (`---`,
+`:--`, `:-:`, `--:`), as wide as `widths` asks, at least 3; under `widths`, a cell is padded on the side its column is
+aligned to: a right-aligned one on the left, a centred one on both sides (the odd space on the right), the others on
+the right. The source then reads as it renders (a `tail -f` of the report). Without `widths`, nothing is padded.
 
 ## Text and raw Markdown
 
