@@ -412,6 +412,225 @@ def render_check(data: Data) -> list[str]:
             if float(r['attributed']) < THRESHOLD]
 
 
+# writing (step 2.3): the tree writer's phases, and the streaming writer's by block kind
+WRITE_PHASES = ('traversal', 'escaping', 'read_back', 'output', 'style', 'hooks')
+WRITE_PARTS = ('traversal', 'escaping (escape_text...)', 'read-back checks', 'output (put, emit)', 'style',
+               'hooks (offer)', 'other')
+
+
+def write_rows(data: Data) -> list[dict[str, object]]:
+    """Per corpus and compiler: the instructions of each phase of the tree writer, the counts, the attribution."""
+    rows = []
+    for corpus in CORPORA:
+        for compiler in COMPILERS:
+            t = data.get(compiler, corpus, 'write', 'phases')
+            phases = {p: t.ir('phase', p) for p in WRITE_PHASES}
+            named = sum(phases.values())
+            rows.append({
+                'corpus': corpus, 'compiler': compiler, 'bytes': t.nbytes, 'total': t.total, **phases,
+                'other': t.total - named, 'attributed': 100.0 * named / t.total,
+                'text': t.driver('text'), 'output_bytes': t.driver('output'),
+                'allocations': t.calls('buffer_allocations'), 'retries': t.calls('retries'),
+                'first_passes': t.calls('first_passes'),
+                **{g: t.ir('group', g) for g in GROUPS},
+            })
+    return rows
+
+
+def write_figure(data: Data, colors: dict[str, str]) -> str:
+    """The tree writer by phase, instructions per input byte, per corpus and compiler."""
+    bars = []
+    for r in write_rows(data):
+        n = float(r['bytes'])
+        bars.append(Bar(f'{r["corpus"]} · {r["compiler"]}', [r[p] / n for p in WRITE_PHASES] + [r['other'] / n]))
+    return stacked(colors, 'THE TREE WRITER (THE TREE TO MARKDOWN), BY PHASE: INSTRUCTIONS PER INPUT BYTE', 'The '
+                   'tree writer on each corpus by phase, instructions per input byte, for gfortran, nvfortran and ifx: '
+                   'traversal, escaping, read-back checks, output, style, hooks, other', list(WRITE_PARTS), bars,
+                   'Ir/B')
+
+
+STREAM_PHASES = ('heading', 'paragraph', 'list', 'code_block', 'table', 'flush', 'session')
+# the blocks each phase writes, by the counts of the summary: list = the lists and their items
+STREAM_BLOCKS = {'heading': ('heading',), 'paragraph': ('paragraph',), 'list': ('begin_list', 'item'),
+                 'code_block': ('code_block',), 'table': ('table_row',), 'flush': ('flushes',)}
+
+
+def stream_rows(data: Data) -> list[dict[str, object]]:
+    """Per compiler and sink: the instructions of each phase of the streaming writer and its block counts."""
+    rows = []
+    # the flushes that write: gfortran calls `output` only then (the test of an empty buffer inlined), nvfortran and ifx
+    # also for the closing calls with nothing to write; the same report has the same writes, the fewest calls counted
+    writes = min(data.get(c, k, 'stream', 'phases').calls('flushes') for c in COMPILERS for k in ('report', 'report+null'))
+    for compiler in COMPILERS:
+        for sink, corpus in (('file', 'report'), ('null', 'report+null')):
+            t = data.get(compiler, corpus, 'stream', 'phases')
+            phases = {p: t.ir('phase', p) for p in STREAM_PHASES}
+            blocks = {p: sum(t.calls(c) for c in cs) for p, cs in STREAM_BLOCKS.items()}
+            blocks['flush'] = writes
+            named = sum(phases.values())
+            rows.append({'compiler': compiler, 'sink': sink, 'bytes': t.nbytes, 'total': t.total, **phases,
+                         'blocks': blocks, 'other': t.total - named, 'attributed': 100.0 * named / t.total,
+                         **{g: t.ir('group', g) for g in GROUPS + ('escaping', 'lines', 'buffer')}})
+    return rows
+
+
+def stream_figure(data: Data, colors: dict[str, str]) -> str:
+    """The streaming writer by phase, instructions per byte of the report, per compiler and sink."""
+    bars = []
+    for r in stream_rows(data):
+        n = float(r['bytes'])
+        bars.append(Bar(f'{r["compiler"]} · {r["sink"]}', [r[p] / n for p in STREAM_PHASES[:-1]]
+                        + [(r['session'] + r['other']) / n]))
+    return stacked(colors, 'THE STREAMING WRITER (THE 9.5 MB REPORT), BY BLOCK KIND: INSTRUCTIONS PER BYTE WRITTEN',
+                   'The streaming writer writing its report by block kind, instructions per byte written, for '
+                   'gfortran, nvfortran and ifx, into a file and into /dev/null: headings, paragraphs, lists, code '
+                   'blocks, the table, the flushes, other', ['heading', 'paragraph', 'list', 'code block', 'table',
+                                                             'flush', 'other'], bars, 'Ir/B', groups=2)
+
+
+def write_tables(data: Data) -> str:
+    """The tables of the section "Writing"."""
+    rows = write_rows(data)
+    out = ['| Corpus | Compiler | Ir/B | traversal | escaping | read-back | output | style | hooks | other | '
+           'attributed | escaping Ir per text byte | retries | buffer allocations per MB |', '|---|---|' + '--:|' * 12]
+    for r in rows:
+        n = float(r['bytes'])
+        out.append(f'| {r["corpus"]} | {r["compiler"]} | {r["total"] / n:.1f} | ' + ' | '.join(
+            f'{r[p] / n:.1f}' for p in WRITE_PHASES + ('other',))
+            + f' | {r["attributed"]:.2f} % | {(r["escaping"] + r["read_back"]) / r["text"]:.1f} | {r["retries"]} | '
+              f'{r["allocations"] / (r["output_bytes"] / 1e6):.0f} |')
+    out += [''] + group_table(rows)
+    for compiler in COMPILERS:
+        out += ['', top_table(data, compiler, 'generated', 'write', 10)]
+    srows = stream_rows(data)
+    out += ['', '| Compiler | Sink | Ir/B | ' + ' | '.join(STREAM_PHASES) + ' | attributed |',
+            '|---|---|' + '--:|' * (len(STREAM_PHASES) + 2)]
+    for r in srows:
+        n = float(r['bytes'])
+        out.append(f'| {r["compiler"]} | {r["sink"]} | {r["total"] / n:.1f} | '
+                   + ' | '.join(f'{r[p] / n:.2f}' for p in STREAM_PHASES) + f' | {r["attributed"]:.2f} % |')
+    kinds = [k for k in STREAM_BLOCKS]
+    label = {'heading': 'heading', 'paragraph': 'paragraph', 'list': 'list or item', 'code_block': 'code block',
+             'table': 'table row', 'flush': 'flush'}
+    out += ['', '| Compiler | Sink | ' + ' | '.join(f'Ir per {label[k]}' for k in kinds) + ' |',
+            '|---|---|' + '--:|' * len(kinds)]
+    for r in srows:
+        out.append(f'| {r["compiler"]} | {r["sink"]} | '
+                   + ' | '.join(f'{r[k] / r["blocks"][k]:.0f}' for k in kinds) + ' |')
+    out += [''] + ['| Compiler | Sink | ' + ' | '.join(GROUPS + ('escaping', 'lines', 'buffer')) + ' |',
+                   '|---|---|' + '--:|' * (len(GROUPS) + 3)]
+    for r in srows:
+        t = float(r['total'])
+        out.append(f'| {r["compiler"]} | {r["sink"]} | '
+                   + ' | '.join(f'{100 * r[g] / t:.1f} %' for g in GROUPS + ('escaping', 'lines', 'buffer')) + ' |')
+    return '\n'.join(out)
+
+
+def write_check(data: Data) -> list[str]:
+    """The rows whose phases attribute less than the threshold (the tree writer and the streaming writer)."""
+    short = [f'write {r["corpus"]} {r["compiler"]}: {r["attributed"]:.2f} %' for r in write_rows(data)
+             if float(r['attributed']) < THRESHOLD]
+    return short + [f'stream {r["compiler"]} {r["sink"]}: {r["attributed"]:.2f} %' for r in stream_rows(data)
+                    if float(r['attributed']) < THRESHOLD]
+
+
+# the extensions (step 2.4): each alone on the docs corpus, all together, and the no-op extension of the driver
+EXTENSIONS = ('table', 'strikethrough', 'tasklist', 'autolink', 'alert', 'footnote', 'container', 'math',
+              'frontmatter', 'anchor', 'attrs', 'import', 'toc', 'fence_title', 'underline')
+ALL = 'docs+' + '+'.join(EXTENSIONS)
+
+
+def extension_rows(data: Data, compiler: str) -> list[dict[str, object]]:
+    """The parse and render instructions of the docs corpus with each extension, all of them, over none."""
+    base = {st: data.get(compiler, 'docs', st) for st in ('parse', 'render')}
+    rows = []
+    for name, corpus in [(e, f'docs+{e}') for e in EXTENSIONS] + [('all 15', ALL), ('noop', 'docs+noop')]:
+        tool = 'phases' if name == 'noop' else ''
+        t = {st: data.get(compiler, corpus, st, tool) for st in ('parse', 'render')}
+        if t['parse'].nbytes != base['parse'].nbytes:
+            raise DataError(f'{compiler} {corpus}: not the docs corpus of the run without extensions')
+        rows.append({'name': name, 'bytes': base['parse'].nbytes,
+                     'parse': t['parse'].total - base['parse'].total, 'render': t['render'].total - base['render'].total,
+                     'parse0': base['parse'].total, 'render0': base['render'].total})
+    return rows
+
+
+def dispatch_rows(data: Data) -> list[dict[str, object]]:
+    """The no-op extension against none, by phase: the dispatch cost per line, per trigger, per rendered event."""
+    rows = []
+    for corpus in CORPORA:
+        for compiler in COMPILERS:
+            p0, p1 = data.get(compiler, corpus, 'parse', 'phases'), data.get(compiler, f'{corpus}+noop', 'parse', 'phases')
+            r0, r1 = data.get(compiler, corpus, 'render', 'phases'), data.get(compiler, f'{corpus}+noop', 'render',
+                                                                                  'phases')
+            blocks = p1.ir('phase', 'blocks') - p0.ir('phase', 'blocks')
+            inlines = p1.ir('phase', 'inlines') - p0.ir('phase', 'inlines')
+            parse = p1.total - p0.total
+            render = r1.total - r0.total
+            rows.append({'corpus': corpus, 'compiler': compiler, 'bytes': p0.nbytes, 'lines': p1.driver('lines'),
+                         'triggers': p1.calls('inline_start_calls'), 'block_starts': p1.calls('block_start_calls'),
+                         'events': r1.calls('hook_calls'), 'blocks': blocks, 'inlines': inlines, 'parse': parse,
+                         'render': render, 'hooks_render': r1.ir('phase', 'hooks')})
+    return rows
+
+
+def extensions_figure(data: Data, colors: dict[str, str]) -> str:
+    """Each extension's cost on the docs corpus, gfortran: parse and render instructions over none, per input byte."""
+    bars = []
+    for r in extension_rows(data, 'gfortran'):
+        n = float(r['bytes'])
+        p, q = r['parse'] / n, r['render'] / n
+        note = '' if p >= 0 and q >= 0 else f'(parse {p:+.3g}, render {q:+.3g})'
+        bars.append(Bar(r['name'], [max(p, 0.0), max(q, 0.0)], note))
+    return stacked(colors, 'THE EXTENSIONS ON THE DOCS CORPUS (GFORTRAN): INSTRUCTIONS PER INPUT BYTE OVER NONE',
+                   'The cost of each extension registered alone on the docs corpus, all 15 together and the no-op '
+                   'extension, gfortran: parse and render instructions per input byte over the run without '
+                   'extensions', ['parse', 'render'], bars, 'Ir/B', groups=len(bars))
+
+
+def extensions_tables(data: Data) -> str:
+    """The tables of the section "Extensions"."""
+    out = []
+    per = {c: extension_rows(data, c) for c in COMPILERS}
+    out += ['| Extension | ' + ' | '.join(f'{c} parse | {c} render' for c in COMPILERS) + ' |',
+            '|---|' + '--:|' * (2 * len(COMPILERS))]
+    for k, r0 in enumerate(per['gfortran']):
+        cells = []
+        for c in COMPILERS:
+            r = per[c][k]
+            cells += [f'{100 * r["parse"] / r["parse0"]:+.1f} %', f'{100 * r["render"] / r["render0"]:+.1f} %']
+        out.append(f'| {r0["name"]} | ' + ' | '.join(cells) + ' |')
+    out += ['', '| Compiler | sum of the 15 alone, parse | all 15 together, parse | difference | sum alone, render | '
+            'together, render | difference |', '|---|--:|--:|--:|--:|--:|--:|']
+    for c in COMPILERS:
+        rows = per[c]
+        single = [r for r in rows if r['name'] in EXTENSIONS]
+        together = next(r for r in rows if r['name'] == 'all 15')
+        n = float(together['bytes'])
+        sp, sr = sum(r['parse'] for r in single), sum(r['render'] for r in single)
+        out.append(f'| {c} | {sp / n:.1f} Ir/B | {together["parse"] / n:.1f} Ir/B | {(together["parse"] - sp) / n:+.1f} '
+                   f'Ir/B | {sr / n:.1f} Ir/B | {together["render"] / n:.1f} Ir/B | '
+                   f'{(together["render"] - sr) / n:+.1f} Ir/B |')
+    out += ['', '| Corpus | Compiler | per line (blocks) | per trigger (inlines) | per rendered event | parse over none | '
+            'render over none |', '|---|---|--:|--:|--:|--:|--:|']
+    for r in dispatch_rows(data):
+        out.append(f'| {r["corpus"]} | {r["compiler"]} | {r["blocks"] / r["lines"]:.1f} | '
+                   + (f'{r["inlines"] / r["triggers"]:.1f}' if r['triggers'] else '-')
+                   + f' | {r["render"] / r["events"]:.1f} | {100 * r["parse"] / data.get(r["compiler"], r["corpus"], "parse", "phases").total:+.2f} % | '
+                     f'{100 * r["render"] / data.get(r["compiler"], r["corpus"], "render", "phases").total:+.2f} % |')
+    return '\n'.join(out)
+
+
+def extensions_check(data: Data) -> list[str]:
+    """The no-op runs whose parse delta is not held by the blocks and the inlines (the attribution of the dispatch)."""
+    short = []
+    for r in dispatch_rows(data):
+        if r['parse'] and 100.0 * (r['blocks'] + r['inlines']) / r['parse'] < THRESHOLD:
+            short.append(f'noop {r["corpus"]} {r["compiler"]}: blocks + inlines '
+                         f'{100.0 * (r["blocks"] + r["inlines"]) / r["parse"]:.2f} % of the parse delta')
+    return short
+
+
 @dataclass
 class Figure:
     """A figure: how to draw it, its tables and its attribution check."""
@@ -424,6 +643,8 @@ class Figure:
 FIGURES: dict[str, Figure] = {
     'perf-parse': Figure(parse_figure, parse_tables, parse_check),
     'perf-render': Figure(render_figure, render_tables, render_check),
+    'perf-write': Figure(write_figure, write_tables, write_check),
+    'perf-stream': Figure(stream_figure, lambda data: '(tables: perf-write)', lambda data: []),
 }
 
 

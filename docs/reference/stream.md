@@ -133,3 +133,9 @@ killed afterwards, even by SIGKILL, leaves them in the file. The test kills a ch
 
 A flush per block is a system call per block: a report of a few thousand blocks costs nothing measurable, a table of
 10^6 rows about 3 s. A program that writes a row per time step of a long run writes a few rows per second at most.
+
+The driver of the benchmark writes a 9.49 MB report (headings, paragraphs, nested lists, code blocks, a table of
+100000 rows) at 25.7 MB/s into a file with the gfortran build, 14.5 MB/s with ifx's, 11.3 MB/s with nvfortran's
+([Performance](/reference/performance#the-streaming-writer)): a table row costs about 29000 instructions with gfortran,
+most of them the escaping of its cells and the allocations behind it, and the flushes 4 % of the instructions
+([Performance analysis](/reference/performance-analysis#the-streaming-writer)).

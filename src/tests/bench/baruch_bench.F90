@@ -224,8 +224,10 @@ contains
    if (stage == 'stream') then
       if (nu /= -1) close(nu)
       bytes = file_size(report)
-      if (sink == 'null' .or. bytes <= 0) then
-         ! the report's size: written once into the file when the stage wrote it into /dev/null
+      if (bytes <= 0) then
+         ! the report's size: written once into the file when the stage wrote it into /dev/null and the file is not
+         ! there (when it is, it holds the same bytes: the content is fixed by the seed); a profiler collecting inside
+         ! write_report would count this write too, so profile.sh writes the file first
          call write_report(content, stat, errmsg, path=report)
          if (stat /= BARUCH_OK) call fail('cannot write "'//report//'": '//errmsg)
          bytes = file_size(report)

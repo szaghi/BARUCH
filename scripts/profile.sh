@@ -158,6 +158,15 @@ nested() { # nested MODULE HOST PROCEDURE : the symbol of an internal procedure,
     ifx ) printf '(%s%s_MP_%s_)' "$1" "$2" "$3" ;;
   esac
 }
+# the extensions' procedures (built-in ones, the driver's noop, the interface's defaults): a phase of their own
+ext_mods=('baruch_ext_[a-z0-9_]+' baruch_bench_noop baruch_extension)
+hook_rx() { # hook_rx HOOK : the symbols of a hook's implementations ("PREFIX_HOOK" in an extension's module, or HOOK)
+  local m out=''
+  for m in "${ext_mods[@]}"; do out+="${out:+|}$(alt "$m" "([a-z0-9_]+_)?$1")"; done
+  printf '(%s)' "$out"
+}
+ext_rx=$(for m in "${ext_mods[@]}"; do printf '%s|' "$(alt "$m" '[a-z0-9_]+')"; done)
+ext_rx="(${ext_rx%|})"
 phases_of() { # the --phase, --group and --count options of summarise.py for the stage
   local -a o=()
   case "$stage" in
@@ -168,18 +177,19 @@ phases_of() { # the --phase, --group and --count options of summarise.py for the
       o+=(--phase "blocks=$(alt baruch_blocks parse_blocks)" --phase "inlines=$(alt baruch_inlines parse_inlines)"
           --phase "references=$(alt baruch_references build lookup)"
           --phase "post_process=$(alt baruch_options post_process)" --phase "compaction=$(alt baruch_document compact)"
-          --phase "setup=$(alt baruch_document initialize)|$(alt baruch_options register_kinds)") ;;
+          --phase "setup=$(alt baruch_document initialize)|$(alt baruch_options register_kinds)"
+          --count "block_start_calls=\S+>$(hook_rx block_start)"
+          --count "inline_start_calls=\S+>$(hook_rx inline_start)") ;;
     render )
       o+=(--phase "walk=$(alt baruch_walk walk_step)"
           --phase "nodes=$(alt baruch_html render_tree render_core code_block plain_text first_heading_text \
                      in_tight_list heading_level istr)"
           --phase "escaping=$(alt baruch_html escape_html escape_href)" --phase "buffer=$(alt baruch_html put cr)"
-          --phase "hooks=$(alt 'baruch_ext_[a-z0-9_]+' '[a-z0-9_]*write_html')|$(alt baruch_extension write_html)"
+          --phase "hooks=$ext_rx"
           --phase "document=$(alt baruch_html render_html_document)"
           --count "buffer_allocations=$(alt baruch_html put)>$alloc_rx"
           --count "events=$(alt baruch_html render_tree)>$(alt baruch_html render_core)"
-          --count "hook_calls=$(alt baruch_html render_tree)>($(alt 'baruch_ext_[a-z0-9_]+' '[a-z0-9_]*write_html')|$(alt \
-                     baruch_extension write_html))") ;;
+          --count "hook_calls=$(alt baruch_html render_tree)>$(hook_rx write_html)") ;;
     write )
       o+=(--phase "traversal=$(alt baruch_writer write_markdown_document enter_block leave_block block_piece separate \
                      write_inline_lines inline_content inline_pass enter_inline leave_inline write_heading \
@@ -194,7 +204,7 @@ phases_of() { # the --phase, --group and --count options of summarise.py for the
                      break_line source_line source_indent line_indent raw_indent item_padding source_blank \
                      needs_blank source_end column html_after glued_html lazy_after quote_closes glued_to_paragraph \
                      ends_open_paragraph first_text_char ends_unclosed_html html_type)"
-          --phase "hooks=$(alt baruch_writer offer)|$(alt 'baruch_ext_[a-z0-9_]+' '[a-z0-9_]*write_markdown')"
+          --phase "hooks=$(alt baruch_writer offer)|$ext_rx"
           --count "first_passes=$(alt baruch_writer inline_content)>$(alt baruch_writer inline_pass)"
           --count "retries=$(nested baruch_writer inline_content attempt)>$(alt baruch_writer inline_pass)"
           --count "escape_calls=\S+>$(alt baruch_writer escape_text)"
@@ -207,7 +217,8 @@ phases_of() { # the --phase, --group and --count options of summarise.py for the
           --phase "table=$(alt baruch_stream begin_table table_row end_table)"
           --phase "flush=$(alt baruch_stream output)"
           --phase "session=$(alt baruch_stream open_file open_unit start finish)"
-          --group "escaping=^$(alt baruch_stream text_escaped backslashes delimited ends_protected one_line is_raw) "
+          --group "escaping=^($(alt baruch_stream text_escaped backslashes delimited ends_protected one_line \
+                     is_raw)|$(alt baruch_writer '[a-z0-9_]+')|$(nested baruch_writer inline_content '[a-z_]+')) "
           --group "lines=^$(alt baruch_stream emit emit_lines prefixes rstrip separate separation row_line) "
           --group "buffer=^$(alt baruch_stream put) ")
       local k
@@ -294,6 +305,11 @@ stage_args() {
   printf '%s\n' "${a[@]}"
 }
 mapfile -t once < <(stage_args 1)
+if [[ "$stage" == stream && "$sink" == null ]]; then
+  # the driver measures a report written into /dev/null by the size of its file, writing it there when it is missing:
+  # written first, outside the profiler, so that the run collects the writes into /dev/null alone
+  "$driver" --repeat 1 --stage stream --sink file --stream "$file" > /dev/null || die "the report $file cannot be written"
+fi
 failed() { tail -5 "$1" >&2; printf 'profile.sh: the run failed (%s)\n' "$1" >&2; exit 1; }
 extra=()  # summarise.py options of the tool
 rm -f "$out/$stem.stdout"  # the driver's line of this run only (the sampling tools leave it in their log)

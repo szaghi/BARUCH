@@ -1,0 +1,29 @@
+# mode: profile-nvf (nvfortran 26.9-0 64-bit target on x86-64 Linux -tp alderlake )
+# corpus: spec, 205025 bytes, sha256 257c41ad946f7a14
+# stage: write (inside baruch_options_write_markdown_character_)
+# extensions: none
+# runtime: /opt/nvidia/hpc_sdk/Linux_x86_64/26.9/compilers/lib/libnvf.so
+# profiler: valgrind-3.22.0
+# driver: stage write bytes 205025 repeat 1 best  9.98422E-01 total  9.98422E-01 lines 9756 nodes 6465 texts 2831 text 96851 output 205205
+# tool: phases (callgrind --separate-callers=40), event Ir; the instructions of a function go to the innermost phase root on its chain of callers
+# total: 186955647 Ir collected, 911.9 per input byte (205025 bytes); 186953085 in the phases (100 %), 2562 in no phase, 0 on truncated chains
+kind	name	Ir	share %	Ir/byte	calls	calls/byte	definition
+phase	traversal	47540571	25.43	231.9	-	-	(baruch_writer_write_markdown_document_|baruch_writer_enter_block_|baruch_writer_leave_block_|baruch_writer_block_piece_|baruch_writer_separate_|baruch_writer_write_inline_lines_|baruch_writer_inline_content_|baruch_writer_inline_pass_|baruch_writer_enter_inline_|baruch_writer_leave_inline_|baruch_writer_write_heading_|baruch_writer_write_code_block_|baruch_writer_write_code_span_|baruch_writer_finish_link_|baruch_writer_what_follows_|baruch_writer_next_in_|baruch_writer_next_in_range_|baruch_writer_is_last_in_block_)
+phase	escaping	45766365	24.48	223.2	-	-	(baruch_writer_escape_text_|baruch_writer_escape_markdown_|baruch_writer_escape_string_|baruch_writer_destination_text_|baruch_writer_info_text_|baruch_writer_title_text_|baruch_writer_fence_line_|baruch_writer_bullets_break_|baruch_writer_block_start_escape_)
+phase	read_back	1880552	1.006	9.172	-	-	(baruch_writer_emphasis_reads_back_|baruch_writer_flipped_|baruch_writer_ancestor_clash_|baruch_writer_delimiter_clash_|baruch_writer_sibling_edge_|baruch_writer_content_edge_|baruch_writer_both_flanking_|baruch_writer_run_after_|baruch_writer_in_parent_run_|baruch_writer_run_length_|baruch_writer_first_written_child_|baruch_writer_written_first_|baruch_writer_written_last_|baruch_writer_starts_with_punctuation_|baruch_writer_is_autolink_|baruch_writer_defines_|baruch_writer_tail_follows_)
+phase	output	51633481	27.62	251.8	-	-	(baruch_writer_put_|baruch_writer_put_raw_|baruch_writer_put_guarded_|baruch_writer_emit_text_|baruch_writer_emit_line_|baruch_writer_ensure_|baruch_writer_push_|baruch_writer_pop_|baruch_writer_last_char_)
+phase	style	36750291	19.66	179.2	-	-	(baruch_writer_prepass_|baruch_writer_choose_list_marker_|baruch_writer_written_setext_|baruch_writer_written_indented_|baruch_writer_break_char_|baruch_writer_break_line_|baruch_writer_source_line_|baruch_writer_source_indent_|baruch_writer_line_indent_|baruch_writer_raw_indent_|baruch_writer_item_padding_|baruch_writer_source_blank_|baruch_writer_needs_blank_|baruch_writer_source_end_|baruch_writer_column_|baruch_writer_html_after_|baruch_writer_glued_html_|baruch_writer_lazy_after_|baruch_writer_quote_closes_|baruch_writer_glued_to_paragraph_|baruch_writer_ends_open_paragraph_|baruch_writer_first_text_char_|baruch_writer_ends_unclosed_html_|baruch_writer_html_type_)
+phase	hooks	3381825	1.809	16.49	-	-	(baruch_writer_offer_)|(baruch_ext_[a-z0-9_]+_[a-z0-9_]*write_markdown_)
+phase	rest	2562	0.00137	0.0125	-	-	no phase root on the chain
+phase	truncated	0	0	0	-	-	chains cut at 40 frames with no root
+group	validation	13223299	7.073	64.5	-	-	^((baruch_document_node_ok_|baruch_document_kind_ok_|baruch_document_link_ok_|baruch_document_line_ok_|baruch_document_sibling_ok_|baruch_document_slot_ok_)|(baruch_status_status_ok_)) 
+group	accessors	11093807	5.934	54.11	-	-	^(baruch_document_is_node_|baruch_document_node_kind_|baruch_document_parent_|baruch_document_first_child_|baruch_document_last_child_|baruch_document_next_sibling_|baruch_document_prev_sibling_|baruch_document_children_number_|baruch_document_span_first_|baruch_document_span_last_|baruch_document_int_slot_|baruch_document_string_slot_|baruch_document_heading_level_|baruch_document_list_type_|baruch_document_list_start_|baruch_document_list_tight_|baruch_document_literal_|baruch_document_info_|baruch_document_destination_|baruch_document_title_|baruch_document_label_|baruch_document_attribute_|baruch_document_has_attribute_|baruch_document_attributes_number_|baruch_document_attribute_name_|baruch_document_attribute_value_|baruch_document_get_string_|baruch_document_string_equals_|baruch_document_line_|baruch_document_line_first_|baruch_document_line_last_|baruch_document_nth_attribute_) 
+group	runtime	98761400	52.83	481.7	-	-	\[lib(nvf|nvc|nvomp|nvhpcatm|nvcpumath)\.so
+group	libc	22071897	11.81	107.7	-	-	\[(libc\.so|libm\.so|ld-linux)
+group	allocator	55804134	29.85	272.2	-	-	^(malloc|free|realloc|calloc|cfree|_int_malloc|_int_free|_int_realloc|malloc_consolidate|unlink_chunk\S*|tcache\S*|sysmalloc|_mid_memalign|__libc_(malloc|free|realloc|calloc)|pgf90_alloc([0-9]\S*)?|pgf90_dealloc\S*|pgf90_auto_alloc\S*|pgf90_auto_dealloc\S*|__fort_\S*malloc\S*|__fort_\S*free\S*|for_allocate\S*|for_deallocate\S*|for_alloc\S*|for_dealloc\S*|_mm_malloc|_mm_free) 
+group	copies	1137980	0.6087	5.55	-	-	^(__mem(cpy|move|set)\S*|mem(cpy|move|set)|__c_mcopy\S*|__c_mset\S*|__intel_\S*mem(cpy|move|set)\S*|_intel_fast_mem\S*) 
+count	first_passes	-	-	-	814	0.00397	(baruch_writer_inline_content_)>(baruch_writer_inline_pass_)
+count	retries	-	-	-	0	0	(baruch_writer_inline_content_attempt)>(baruch_writer_inline_pass_)
+count	escape_calls	-	-	-	2829	0.0138	\S+>(baruch_writer_escape_text_)
+count	read_back_calls	-	-	-	0	0	\S+>(baruch_writer_emphasis_reads_back_)
+count	buffer_allocations	-	-	-	228	0.001112	(baruch_writer_put_|baruch_writer_ensure_)>(pgf90_alloc([0-9]\S*)?|pgf90_auto_alloc\S*|malloc|realloc)

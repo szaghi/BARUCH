@@ -405,3 +405,176 @@ The 10 functions of the rendering with the most exclusive instructions, generate
 | 10 | `_int_free` | libc.so.6 | 3.20 % | 9.116 | 0.802 |
 
 :::
+
+## Writing
+
+### The tree writer
+
+`write_markdown` walks the tree over its links (`enter_block`, `leave_block`, and for the inline content of each
+block a pass over its nodes, `inline_pass`, with `enter_inline` and `leave_inline`), and for each text decides which
+characters must be escaped so that the parser reads the same tree back (`escape_text`, `escape_markdown`, and
+`fence_line` for the fences of code blocks); after choosing the emphasis delimiters it reads them back with the
+parser's algorithm (`emphasis_reads_back` and the checks of flanking and clashes around it) and, when they would not
+read back, tries other choices, one more pass over the block per choice. The phases: `traversal` (the walk, the
+inline passes and the code that writes each node), `escaping`, `read-back` (the checks), `output` (the buffer: `put`,
+`put_raw`, `emit_text`, `emit_line`, the container prefixes), `style` (the recorded style read back: list markers,
+setext or ATX, fences, indentation, blank lines, the emphasis pre-pass that chooses the delimiters) and `hooks`
+(`offer`, which hands every node to the extensions' `write_markdown`: none registered, the loop alone).
+
+<figure class="baruch-figure wide">
+  <img class="baruch-day" :src="withBase('/infographics/perf-write.svg')" alt="The tree writer on each corpus by phase, instructions per input byte, for gfortran, nvfortran and ifx: traversal, escaping, read-back checks, output, style, hooks, other">
+  <img class="baruch-night" :src="withBase('/infographics/perf-write-dark.svg')" alt="The tree writer on each corpus by phase, instructions per input byte, for gfortran, nvfortran and ifx: traversal, escaping, read-back checks, output, style, hooks, other">
+</figure>
+
+Instructions per input byte by phase; the escaping cost per text byte divides the escaping and the read-back checks
+by the bytes of the text nodes' literals; the retries are the passes of the search for other delimiters (gfortran's
+and nvfortran's counts: ifx inlines the search and its calls cannot be counted); the buffer allocations are those
+made by `put` and `ensure`, per MB of Markdown written:
+
+| Corpus | Compiler | Ir/B | traversal | escaping | read-back | output | style | hooks | other | attributed | escaping Ir per text byte | retries | buffer allocations per MB |
+|---|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| spec | gfortran | 415.3 | 120.5 | 111.3 | 5.9 | 105.8 | 67.3 | 4.5 | 0.0 | 100.00 % | 248.0 | 0 | 1111 |
+| spec | nvfortran | 911.9 | 231.9 | 223.2 | 9.2 | 251.8 | 179.2 | 16.5 | 0.0 | 100.00 % | 492.0 | 0 | 1111 |
+| spec | ifx | 643.2 | 180.6 | 171.2 | 11.6 | 146.7 | 122.6 | 10.5 | 0.0 | 100.00 % | 386.9 | 0 | 1111 |
+| generated | gfortran | 724.1 | 269.5 | 115.3 | 79.4 | 127.9 | 122.7 | 9.4 | 0.0 | 100.00 % | 293.9 | 0 | 2401 |
+| generated | nvfortran | 1602.5 | 542.4 | 202.5 | 131.2 | 310.4 | 381.7 | 34.3 | 0.0 | 100.00 % | 503.9 | 0 | 2401 |
+| generated | ifx | 1149.3 | 387.3 | 189.6 | 150.3 | 185.2 | 214.9 | 21.9 | 0.0 | 100.00 % | 513.3 | 0 | 2401 |
+| docs | gfortran | 541.8 | 194.9 | 101.3 | 18.6 | 129.4 | 90.6 | 6.9 | 0.0 | 100.00 % | 174.7 | 3 | 2857 |
+| docs | nvfortran | 1162.4 | 387.2 | 168.5 | 22.3 | 307.7 | 251.4 | 25.2 | 0.0 | 100.00 % | 277.8 | 3 | 2857 |
+| docs | ifx | 870.6 | 298.0 | 170.3 | 37.3 | 186.1 | 162.7 | 16.1 | 0.0 | 100.00 % | 302.5 | 0 | 2857 |
+
+The writer is the slowest stage on every compiler: 415-724 instructions per input byte with gfortran, against
+357-529 for the load and the parse together and 79-131 for the rendering. Its phases are all named (100 %), and none
+dominates: on the generated document with gfortran the traversal is 37 %, the escaping 16 %, the read-back checks
+11 % (1 % on the specification, whose emphasis is sparse), the output 18 %, the style 17 %, the hooks' empty loop
+1.3 %. Escaping costs 175-294 instructions per byte of text with gfortran, 278-504 with nvfortran, 303-513 with ifx.
+The search for other delimiters almost never runs: 0 retries on the specification and the generated document, 3
+blocks on the docs corpus.
+
+| Corpus | Compiler | validation | accessors | runtime | libc | allocator | copies |
+|---|---|--:|--:|--:|--:|--:|--:|
+| spec | gfortran | 9.3 % | 10.0 % | 13.4 % | 33.6 % | 28.2 % | 5.2 % |
+| spec | nvfortran | 7.1 % | 5.9 % | 52.8 % | 11.8 % | 29.8 % | 0.6 % |
+| spec | ifx | 8.8 % | 6.9 % | 37.5 % | 14.3 % | 30.0 % | 1.8 % |
+| generated | gfortran | 13.6 % | 14.5 % | 9.2 % | 30.8 % | 26.3 % | 4.3 % |
+| generated | nvfortran | 10.3 % | 8.5 % | 47.9 % | 12.1 % | 32.3 % | 0.2 % |
+| generated | ifx | 12.3 % | 9.5 % | 33.3 % | 14.4 % | 30.8 % | 1.2 % |
+| docs | gfortran | 11.9 % | 12.8 % | 11.8 % | 27.4 % | 23.2 % | 4.1 % |
+| docs | nvfortran | 9.3 % | 7.8 % | 48.0 % | 10.7 % | 28.4 % | 0.3 % |
+| docs | ifx | 10.7 % | 8.3 % | 34.3 % | 13.0 % | 27.5 % | 1.1 % |
+
+The groups say why every phase is expensive. The allocator is 23-32 % of the writer on every compiler, more than in the
+parse or the rendering: the escaped text is appended about one call per text byte (`put_raw` and `put`, 0.68 and 0.71
+calls per input byte on the generated document), and the inline content of each block has its own buffer, grown from
+empty (2401 allocations per MB written on the generated document). The tree is read through the checked accessors
+three times as often as by the parse: `node_ok` runs 2.9-3.0 times per input byte, and validation and accessors are
+19-28 % of the gfortran writer. libgfortran's `index` (1.4 calls per input byte: a character looked up in a set) is
+8 % of it.
+
+The 10 functions of the tree writer with the most exclusive instructions, generated document:
+
+| # | Function (gfortran) | Object | Exclusive | Ir/B | Calls/B |
+|--:|---|---|--:|--:|--:|
+| 1 | `__baruch_document_MOD_node_ok` | baruch_bench | 10.55 % | 76.38 | 2.88 |
+| 2 | `_int_free` | libc.so.6 | 8.55 % | 61.89 | 1.73 |
+| 3 | `_gfortran_string_index` | libgfortran.so.5.0.0 | 7.62 % | 55.18 | 1.42 |
+| 4 | `malloc` | libc.so.6 | 6.22 % | 45.06 | 1.61 |
+| 5 | `__baruch_writer_MOD_escape_text` | baruch_bench | 5.19 % | 37.59 | 0.0286 |
+| 6 | `__baruch_document_MOD_node_kind` | baruch_bench | 4.61 % | 33.38 | 0.843 |
+| 7 | `free` | libc.so.6 | 4.49 % | 32.54 | 1.11 |
+| 8 | `__baruch_writer_MOD_put` | baruch_bench | 4.11 % | 29.79 | 0.707 |
+| 9 | `__baruch_writer_MOD_put_raw` | baruch_bench | 4.07 % | 29.49 | 0.684 |
+| 10 | `__memcpy_avx_unaligned_erms` | libc.so.6 | 3.42 % | 24.75 | 1.75 |
+
+::: details nvfortran
+
+| # | Function (nvfortran) | Object | Exclusive | Ir/B | Calls/B |
+|--:|---|---|--:|--:|--:|
+| 1 | `pgf90_str_copy_klen` | libnvf.so | 15.57 % | 249.6 | 1.62 |
+| 2 | `pgf90_alloc04a_i8` | libnvf.so | 10.62 % | 170.2 | 2.03 |
+| 3 | `baruch_document_node_ok_` | baruch_bench | 6.42 % | 102.9 | 2.9 |
+| 4 | `_int_free` | libc.so.6 | 4.90 % | 78.49 | 2.11 |
+| 5 | `__builtin_va_gparg1` | libnvc.so | 4.71 % | 75.53 | 3.8 |
+| 6 | `pgf90_dealloc03a_i8` | libnvf.so | 4.67 % | 74.83 | 1.46 |
+| 7 | `baruch_writer_escape_text_` | baruch_bench | 4.37 % | 70.07 | 0.0286 |
+| 8 | `malloc` | libc.so.6 | 4.05 % | 64.83 | 2.1 |
+| 9 | `pgf90_str_index_klen` | libnvf.so | 3.42 % | 54.88 | 1.41 |
+| 10 | `baruch_status_status_ok_` | baruch_bench | 3.02 % | 48.43 | 3.37 |
+
+:::
+
+::: details ifx
+
+| # | Function (ifx) | Object | Exclusive | Ir/B | Calls/B |
+|--:|---|---|--:|--:|--:|
+| 1 | `for_allocate_handle` | baruch_bench | 7.18 % | 82.51 | 1.83 |
+| 2 | `baruch_document_MP_node_ok_` | baruch_bench | 7.02 % | 80.68 | 3.02 |
+| 3 | `_int_free` | libc.so.6 | 5.70 % | 65.57 | 1.83 |
+| 4 | `malloc` | libc.so.6 | 4.69 % | 53.92 | 1.83 |
+| 5 | `baruch_writer_MP_put_raw_` | baruch_bench | 4.05 % | 46.58 | 0.684 |
+| 6 | `baruch_writer_MP_escape_text_` | baruch_bench | 4.05 % | 46.55 | 0.0286 |
+| 7 | `for_deallocate_handle` | baruch_bench | 3.95 % | 45.44 | 1.38 |
+| 8 | `baruch_status_MP_status_ok_` | baruch_bench | 3.86 % | 44.39 | 3.41 |
+| 9 | `baruch_writer_MP_put_` | baruch_bench | 3.33 % | 38.31 | 0.707 |
+| 10 | `free` | libc.so.6 | 3.23 % | 37.14 | 1.83 |
+
+:::
+
+### The streaming writer
+
+The [streaming writer](/reference/stream) writes the driver's report (9.49 MB: 4602 headings, 27600 paragraphs, 23000
+lists with 55200 items, 4600 code blocks, a table of 100000 rows) block by block, flushing after each. Its phases are
+the procedures of each block kind (what a call does, the escaping of its text included), the flushes (`output`: the
+buffer written line by line, then `flush`) and the opening and closing of the file (`session`); into a file, and
+into `/dev/null` (`--sink null`: the writer has no `character` sink, so `/dev/null` stands for the writer without
+the disk).
+
+<figure class="baruch-figure wide">
+  <img class="baruch-day" :src="withBase('/infographics/perf-stream.svg')" alt="The streaming writer writing its report by block kind, instructions per byte written, for gfortran, nvfortran and ifx, into a file and into /dev/null: headings, paragraphs, lists, code blocks, the table, the flushes, other">
+  <img class="baruch-night" :src="withBase('/infographics/perf-stream-dark.svg')" alt="The streaming writer writing its report by block kind, instructions per byte written, for gfortran, nvfortran and ifx, into a file and into /dev/null: headings, paragraphs, lists, code blocks, the table, the flushes, other">
+</figure>
+
+Instructions per byte written, by phase; the rest (0.06-0.6 %) is the driver's loop that hands the report's
+content to the writer:
+
+| Compiler | Sink | Ir/B | heading | paragraph | list | code_block | table | flush | session | attributed |
+|---|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| gfortran | file | 544.9 | 7.49 | 128.82 | 50.40 | 21.96 | 310.05 | 23.00 | 0.00 | 99.41 % |
+| gfortran | null | 545.0 | 7.48 | 128.82 | 50.28 | 22.14 | 310.05 | 23.00 | 0.00 | 99.41 % |
+| nvfortran | file | 1245.0 | 17.12 | 293.49 | 45.97 | 54.43 | 729.23 | 103.91 | 0.05 | 99.94 % |
+| nvfortran | null | 1245.0 | 17.12 | 293.49 | 45.97 | 54.43 | 729.22 | 103.91 | 0.05 | 99.94 % |
+| ifx | file | 951.8 | 13.27 | 218.18 | 30.16 | 32.76 | 605.14 | 51.48 | 0.00 | 99.92 % |
+| ifx | null | 951.8 | 13.27 | 218.18 | 30.16 | 32.76 | 605.14 | 51.48 | 0.00 | 99.92 % |
+
+Instructions per block (a list counts once and once per item; a flush is one of the 173603 that write: gfortran
+calls `output` only then, nvfortran and ifx also 55200 times with nothing to write):
+
+| Compiler | Sink | Ir per heading | Ir per paragraph | Ir per list or item | Ir per code block | Ir per table row | Ir per flush |
+|---|---|--:|--:|--:|--:|--:|--:|
+| gfortran | file | 15438 | 44293 | 7997 | 45296 | 29424 | 1257 |
+| gfortran | null | 15420 | 44293 | 7980 | 45673 | 29424 | 1257 |
+| nvfortran | file | 35313 | 100915 | 7295 | 112286 | 69203 | 5680 |
+| nvfortran | null | 35313 | 100914 | 7295 | 112286 | 69203 | 5680 |
+| ifx | file | 27365 | 75019 | 4786 | 67595 | 57428 | 2814 |
+| ifx | null | 27365 | 75019 | 4786 | 67595 | 57428 | 2814 |
+
+The table is 57-64 % of the instructions: 100000 rows at 29000 instructions each with gfortran (69000 with
+nvfortran, 57000 with ifx), each row's 4 cells escaped and joined; a paragraph costs 44000, a heading 15000. Each
+text goes through the tree writer's escaping (`escape_markdown`), whose own code is 19-29 % of the instructions, and
+the allocator is 29-36 %:
+
+| Compiler | Sink | validation | accessors | runtime | libc | allocator | copies | escaping | lines | buffer |
+|---|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| gfortran | file | 0.3 % | 0.1 % | 16.5 % | 46.5 % | 36.2 % | 8.6 % | 28.5 % | 2.8 % | 0.2 % |
+| gfortran | null | 0.3 % | 0.1 % | 16.5 % | 46.5 % | 36.2 % | 8.6 % | 28.5 % | 2.8 % | 0.2 % |
+| nvfortran | file | 0.4 % | 0.1 % | 54.1 % | 21.4 % | 33.6 % | 8.1 % | 18.8 % | 2.0 % | 0.1 % |
+| nvfortran | null | 0.4 % | 0.1 % | 54.1 % | 21.4 % | 33.6 % | 8.1 % | 18.8 % | 2.0 % | 0.1 % |
+| ifx | file | 0.3 % | 0.1 % | 44.8 % | 14.7 % | 29.3 % | 3.5 % | 22.1 % | 1.8 % | 0.1 % |
+| ifx | null | 0.3 % | 0.1 % | 44.8 % | 14.7 % | 29.3 % | 3.5 % | 22.1 % | 1.8 % | 0.1 % |
+
+The flushes are 4.2 % of the instructions with gfortran (1257 per flush), 8.3 % with nvfortran, 5.4 % with ifx:
+`output` writes the buffer a line at a time through the runtime's formatted `write`. A file and `/dev/null` cost the
+same instructions (within 0.03 %): what the disk costs is in the kernel, which callgrind does not see. The clock
+does: the report is written at 25.7 MB/s into a file and 27.6 MB/s into `/dev/null` by the gfortran build, 11.3 and
+11.4 MB/s by nvfortran's, 14.5 and 16.3 MB/s by ifx's (`scripts/bench/baselines/2026-11-28-2.tsv`, a machine at load
+10): the disk is 1-11 % of the time.

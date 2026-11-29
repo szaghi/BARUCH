@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="320" viewBox="0 0 840 320" role="img" aria-label="The streaming writer writing its report by block kind, instructions per byte written, for gfortran, nvfortran and ifx, into a file and into /dev/null: headings, paragraphs, lists, code blocks, the table, the flushes, other">
+<title>The streaming writer writing its report by block kind, instructions per byte written, for gfortran, nvfortran and ifx, into a file and into /dev/null: headings, paragraphs, lists, code blocks, the table, the flushes, other</title>
+<rect width="840" height="320" rx="14" fill="#060c07"/>
+<text x="24.0" y="36.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="600" text-anchor="start" fill="#7fbf78">THE STREAMING WRITER (THE 9.5 MB REPORT), BY BLOCK KIND: INSTRUCTIONS PER BYTE WRITTEN</text>
+<rect x="24.0" y="48.0" width="12.0" height="12.0" rx="2" fill="#39ff6a"/>
+<text x="42.0" y="58.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#b8f5b0">heading</text>
+<rect x="107.0" y="48.0" width="12.0" height="12.0" rx="2" fill="#4f8a4a"/>
+<text x="125.0" y="58.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#b8f5b0">paragraph</text>
+<rect x="203.5" y="48.0" width="12.0" height="12.0" rx="2" fill="#6dff92" fill-opacity="0.45"/>
+<text x="221.5" y="58.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#b8f5b0">list</text>
+<rect x="266.4" y="48.0" width="12.0" height="12.0" rx="2" fill="#b8f5b0" fill-opacity="0.85"/>
+<text x="284.4" y="58.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#b8f5b0">code block</text>
+<rect x="369.6" y="48.0" width="12.0" height="12.0" rx="2" fill="#7fbf78" fill-opacity="0.55"/>
+<text x="387.6" y="58.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#b8f5b0">table</text>
+<rect x="439.2" y="48.0" width="12.0" height="12.0" rx="2" fill="#39ff6a" fill-opacity="0.3"/>
+<text x="457.2" y="58.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#b8f5b0">flush</text>
+<rect x="508.8" y="48.0" width="12.0" height="12.0" rx="2" fill="#18281a"/>
+<text x="526.8" y="58.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#b8f5b0">other</text>
+<text x="164.0" y="98.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="400" text-anchor="end" fill="#b8f5b0">gfortran · file</text>
+<rect x="174.0" y="84.0" width="3.3" height="20.0" rx="0" fill="#39ff6a" stroke="#060c07" stroke-width="1"/>
+<rect x="177.3" y="84.0" width="56.5" height="20.0" rx="0" fill="#4f8a4a" stroke="#060c07" stroke-width="1"/>
+<rect x="233.8" y="84.0" width="22.1" height="20.0" rx="0" fill="#6dff92" fill-opacity="0.45" stroke="#060c07" stroke-width="1"/>
+<rect x="255.9" y="84.0" width="9.6" height="20.0" rx="0" fill="#b8f5b0" fill-opacity="0.85" stroke="#060c07" stroke-width="1"/>
+<rect x="265.5" y="84.0" width="136.0" height="20.0" rx="0" fill="#7fbf78" fill-opacity="0.55" stroke="#060c07" stroke-width="1"/>
+<rect x="401.5" y="84.0" width="10.1" height="20.0" rx="0" fill="#39ff6a" fill-opacity="0.3" stroke="#060c07" stroke-width="1"/>
+<rect x="411.6" y="84.0" width="1.4" height="20.0" rx="0" fill="#18281a" stroke="#060c07" stroke-width="1"/>
+<text x="421.0" y="98.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#7fbf78">544.9 Ir/B</text>
+<text x="164.0" y="126.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="400" text-anchor="end" fill="#b8f5b0">gfortran · null</text>
+<rect x="174.0" y="112.0" width="3.3" height="20.0" rx="0" fill="#39ff6a" stroke="#060c07" stroke-width="1"/>
+<rect x="177.3" y="112.0" width="56.5" height="20.0" rx="0" fill="#4f8a4a" stroke="#060c07" stroke-width="1"/>
+<rect x="233.8" y="112.0" width="22.1" height="20.0" rx="0" fill="#6dff92" fill-opacity="0.45" stroke="#060c07" stroke-width="1"/>
+<rect x="255.8" y="112.0" width="9.7" height="20.0" rx="0" fill="#b8f5b0" fill-opacity="0.85" stroke="#060c07" stroke-width="1"/>
+<rect x="265.5" y="112.0" width="136.0" height="20.0" rx="0" fill="#7fbf78" fill-opacity="0.55" stroke="#060c07" stroke-width="1"/>
+<rect x="401.5" y="112.0" width="10.1" height="20.0" rx="0" fill="#39ff6a" fill-opacity="0.3" stroke="#060c07" stroke-width="1"/>
+<rect x="411.6" y="112.0" width="1.4" height="20.0" rx="0" fill="#18281a" stroke="#060c07" stroke-width="1"/>
+<text x="421.0" y="126.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#7fbf78">545 Ir/B</text>
+<text x="164.0" y="168.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="400" text-anchor="end" fill="#b8f5b0">nvfortran · file</text>
+<rect x="174.0" y="154.0" width="7.5" height="20.0" rx="0" fill="#39ff6a" stroke="#060c07" stroke-width="1"/>
+<rect x="181.5" y="154.0" width="128.7" height="20.0" rx="0" fill="#4f8a4a" stroke="#060c07" stroke-width="1"/>
+<rect x="310.2" y="154.0" width="20.2" height="20.0" rx="0" fill="#6dff92" fill-opacity="0.45" stroke="#060c07" stroke-width="1"/>
+<rect x="330.4" y="154.0" width="23.9" height="20.0" rx="0" fill="#b8f5b0" fill-opacity="0.85" stroke="#060c07" stroke-width="1"/>
+<rect x="354.3" y="154.0" width="319.8" height="20.0" rx="0" fill="#7fbf78" fill-opacity="0.55" stroke="#060c07" stroke-width="1"/>
+<rect x="674.1" y="154.0" width="45.6" height="20.0" rx="0" fill="#39ff6a" fill-opacity="0.3" stroke="#060c07" stroke-width="1"/>
+<rect x="719.6" y="154.0" width="0.4" height="20.0" rx="0" fill="#18281a" stroke="#060c07" stroke-width="1"/>
+<text x="728.0" y="168.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#7fbf78">1245 Ir/B</text>
+<text x="164.0" y="196.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="400" text-anchor="end" fill="#b8f5b0">nvfortran · null</text>
+<rect x="174.0" y="182.0" width="7.5" height="20.0" rx="0" fill="#39ff6a" stroke="#060c07" stroke-width="1"/>
+<rect x="181.5" y="182.0" width="128.7" height="20.0" rx="0" fill="#4f8a4a" stroke="#060c07" stroke-width="1"/>
+<rect x="310.2" y="182.0" width="20.2" height="20.0" rx="0" fill="#6dff92" fill-opacity="0.45" stroke="#060c07" stroke-width="1"/>
+<rect x="330.4" y="182.0" width="23.9" height="20.0" rx="0" fill="#b8f5b0" fill-opacity="0.85" stroke="#060c07" stroke-width="1"/>
+<rect x="354.3" y="182.0" width="319.8" height="20.0" rx="0" fill="#7fbf78" fill-opacity="0.55" stroke="#060c07" stroke-width="1"/>
+<rect x="674.1" y="182.0" width="45.6" height="20.0" rx="0" fill="#39ff6a" fill-opacity="0.3" stroke="#060c07" stroke-width="1"/>
+<rect x="719.6" y="182.0" width="0.4" height="20.0" rx="0" fill="#18281a" stroke="#060c07" stroke-width="1"/>
+<text x="728.0" y="196.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#7fbf78">1245 Ir/B</text>
+<text x="164.0" y="238.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="400" text-anchor="end" fill="#b8f5b0">ifx · file</text>
+<rect x="174.0" y="224.0" width="5.8" height="20.0" rx="0" fill="#39ff6a" stroke="#060c07" stroke-width="1"/>
+<rect x="179.8" y="224.0" width="95.7" height="20.0" rx="0" fill="#4f8a4a" stroke="#060c07" stroke-width="1"/>
+<rect x="275.5" y="224.0" width="13.2" height="20.0" rx="0" fill="#6dff92" fill-opacity="0.45" stroke="#060c07" stroke-width="1"/>
+<rect x="288.7" y="224.0" width="14.4" height="20.0" rx="0" fill="#b8f5b0" fill-opacity="0.85" stroke="#060c07" stroke-width="1"/>
+<rect x="303.1" y="224.0" width="265.4" height="20.0" rx="0" fill="#7fbf78" fill-opacity="0.55" stroke="#060c07" stroke-width="1"/>
+<rect x="568.5" y="224.0" width="22.6" height="20.0" rx="0" fill="#39ff6a" fill-opacity="0.3" stroke="#060c07" stroke-width="1"/>
+<rect x="591.1" y="224.0" width="0.3" height="20.0" rx="0" fill="#18281a" stroke="#060c07" stroke-width="1"/>
+<text x="599.4" y="238.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#7fbf78">951.8 Ir/B</text>
+<text x="164.0" y="266.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="400" text-anchor="end" fill="#b8f5b0">ifx · null</text>
+<rect x="174.0" y="252.0" width="5.8" height="20.0" rx="0" fill="#39ff6a" stroke="#060c07" stroke-width="1"/>
+<rect x="179.8" y="252.0" width="95.7" height="20.0" rx="0" fill="#4f8a4a" stroke="#060c07" stroke-width="1"/>
+<rect x="275.5" y="252.0" width="13.2" height="20.0" rx="0" fill="#6dff92" fill-opacity="0.45" stroke="#060c07" stroke-width="1"/>
+<rect x="288.7" y="252.0" width="14.4" height="20.0" rx="0" fill="#b8f5b0" fill-opacity="0.85" stroke="#060c07" stroke-width="1"/>
+<rect x="303.1" y="252.0" width="265.4" height="20.0" rx="0" fill="#7fbf78" fill-opacity="0.55" stroke="#060c07" stroke-width="1"/>
+<rect x="568.5" y="252.0" width="22.6" height="20.0" rx="0" fill="#39ff6a" fill-opacity="0.3" stroke="#060c07" stroke-width="1"/>
+<rect x="591.1" y="252.0" width="0.3" height="20.0" rx="0" fill="#18281a" stroke="#060c07" stroke-width="1"/>
+<text x="599.4" y="266.4" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#7fbf78">951.8 Ir/B</text>
+<line x1="174.0" y1="78.0" x2="174.0" y2="276.0" stroke="#18281a" stroke-width="1"/>
+<text x="174.0" y="294.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" text-anchor="middle" fill="#7fbf78">0</text>
+</svg>
