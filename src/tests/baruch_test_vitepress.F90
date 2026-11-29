@@ -10,9 +10,9 @@ program baruch_test_vitepress
 !< `v-pre` container; walk events; a container nested in one with as many colons written with more outside; the tab ids
 !< of two code groups numbered in document order; round trips of nesting, lists, quotes, code groups. The code groups'
 !< cost is linear (szaghi/BARUCH#7): a document of 400 groups (each with 100 paragraphs after it) loaded, parsed and
-!< rendered, best of 5 (`system_clock`, the measurements in turn), grows from the document of 200 at most 1.1 times
-!< as much as the same documents read as CommonMark (2.2 for a growth of 2: 3.5 at the most when each group numbered
-!< its tabs by a walk from the root); a ratio above it is measured again, up to 3 attempts, as the pathological
+!< rendered, best of 5 (`system_clock`, the measurements in turn), grows from the document of 100 at most 1.5 times
+!< as much as the same documents read as CommonMark (about 3 when each group numbered its tabs by a walk from the
+!< root, 1.0 in instructions since); a ratio above it is measured again, up to 3 attempts, as the pathological
 !< inputs are (a load from another process stretches one measurement, a quadratic cost fails them all).
 !<
 !< Math (step 6.2): the inline and display nodes and their literals, an empty `$$` left as text, a `$` of text escaped
@@ -146,14 +146,14 @@ contains
    endsubroutine test_container
 
    subroutine test_container_linear()
-   !< Code groups: twice the groups, at most 1.1 times the growth of the CommonMark-only parse and render of the same
-   !< documents, 2.2 for a CommonMark growth of 2 (szaghi/BARUCH#7).
+   !< Code groups: four times the groups, at most 1.5 times the growth of the CommonMark-only parse and render of the
+   !< same documents (szaghi/BARUCH#7).
    integer, parameter        :: ATTEMPTS = 3 !< Measurements before a ratio is a failure.
-   real(R8P), parameter      :: MAX_RATIO = 1.1_R8P !< Largest growth allowed, relative to CommonMark's.
+   real(R8P), parameter      :: MAX_RATIO = 1.5_R8P !< Largest growth allowed, relative to CommonMark's.
    character(:), allocatable :: piece    !< A group and the 100 paragraphs after it.
    character(:), allocatable :: html     !< Rendered.
-   type(text)                :: markdown(2) !< The documents of 200 and 400 groups.
-   real(R8P)                 :: t(2,2)   !< Best times (s): 200 and 400 groups, CommonMark only and containers.
+   type(text)                :: markdown(2) !< The documents of 100 and 400 groups.
+   real(R8P)                 :: t(2,2)   !< Best times (s): 100 and 400 groups, CommonMark only and containers.
    real(R8P)                 :: ratio    !< Growth with the containers over growth without.
    integer                   :: a        !< Attempt.
    integer                   :: s        !< Size.
@@ -164,7 +164,7 @@ contains
 
    piece = '::: code-group'//LF//LF//'```sh [a]'//LF//'echo a'//LF//'```'//LF//LF//'```sh [b]'//LF//'echo b'//LF// &
            '```'//LF//LF//':::'//LF//LF//repeat('Paragraph with some words in it.'//LF//LF, 100)
-   markdown(1)%s = repeat(piece, 200)
+   markdown(1)%s = repeat(piece, 100)
    markdown(2)%s = repeat(piece, 400)
    do a=1, ATTEMPTS
       t = huge(1._R8P)
@@ -188,8 +188,8 @@ contains
    write(buf(1), '(F16.2)') t(2, 2) / max(t(1, 2), 1.e-9_R8P)
    write(buf(2), '(F16.2)') t(2, 1) / max(t(1, 1), 1.e-9_R8P)
    write(buf(3), '(F16.2)') ratio
-   call check(ratio <= MAX_RATIO, 'container: 400 code groups take '//trim(adjustl(buf(1)))//' times 200, '// &
-              'CommonMark '//trim(adjustl(buf(2)))//' times: '//trim(adjustl(buf(3)))//' (at most 1.1)')
+   call check(ratio <= MAX_RATIO, 'container: 400 code groups take '//trim(adjustl(buf(1)))//' times 100, '// &
+              'CommonMark '//trim(adjustl(buf(2)))//' times: '//trim(adjustl(buf(3)))//' (at most 1.5)')
    endsubroutine test_container_linear
 
    subroutine load_parse_render(markdown, containers, html)
