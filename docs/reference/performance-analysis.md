@@ -982,3 +982,125 @@ the figure holds their spare capacity too, and the spec's small tree the most of
 The peaks of the other stages differ little: the rendering's output buffer starts at twice the source and the
 result is a copy of it, the writer's output and its buffers are of the size of the input (12-15 bytes per input
 byte in all, the peaks of every stage in the table above).
+
+## Scaling
+
+Throughput against input size, and the cache behaviour behind it. `bench.sh --sizes 0.1,1,10,100` times the three
+stages on the generated document cut at each size (`generate.py --bytes`, the same seed: the 10 MB one is the
+generated corpus of the other sections), best of 5 in each run, bound to one CPU, with the peak resident memory of
+the driver (`max RSS`, GNU time); the page takes the best of three runs, and the next best to check the repeat.
+`profile.sh --tool cachegrind` simulates the caches on every stage of the three corpora and of the 1 MB cut
+(`--corpus generated-1MB`): valgrind runs on 1-10 MB inputs, the 100 MB one is timed only.
+
+<figure class="baruch-figure wide">
+  <img class="baruch-day" :src="withBase('/infographics/perf-scaling.svg')" alt="Throughput of the parse, the rendering and the writing against the size of the generated document, 0.1, 1, 10 and 100 MB, for gfortran, nvfortran and ifx, in MB/s">
+  <img class="baruch-night" :src="withBase('/infographics/perf-scaling-dark.svg')" alt="Throughput of the parse, the rendering and the writing against the size of the generated document, 0.1, 1, 10 and 100 MB, for gfortran, nvfortran and ifx, in MB/s">
+</figure>
+
+MB/s at each size, the ratio of the times of consecutive sizes (10 for a linear stage: the sizes grow ten times),
+and the difference of the two best runs, at 10 MB and up and below (D4: a timing claim needs them within 5 %):
+
+| Compiler | Stage | 0.1 MB | 1 MB | 10 MB | 100 MB | 0.1 to 1 | 1 to 10 | 10 to 100 | repeat, 10 MB and up | repeat, smaller |
+|---|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| gfortran | parse | 39.4 | 36.3 | 31.4 | 25.0 | 10.47 | 11.48 | 12.55 | 2.8 % | 1.0 % |
+| gfortran | render | 140.0 | 132.7 | 125.8 | 110.7 | 10.18 | 10.48 | 11.35 | 9.9 % | 4.1 % |
+| gfortran | write | 27.3 | 26.5 | 22.7 | 21.3 | 9.94 | 11.59 | 10.65 | 5.7 % | 12.8 % |
+| nvfortran | parse | 25.5 | 23.6 | 20.7 | 17.1 | 10.43 | 11.32 | 12.09 | 4.3 % | 10.2 % |
+| nvfortran | render | 95.8 | 92.1 | 77.2 | 72.9 | 10.04 | 11.85 | 10.58 | 5.5 % | 0.2 % |
+| nvfortran | write | 13.4 | 12.5 | 10.9 | 10.6 | 10.35 | 11.39 | 10.27 | 4.7 % | 8.8 % |
+| ifx | parse | 31.3 | 30.5 | 25.7 | 20.6 | 9.90 | 11.79 | 12.46 | 3.9 % | 2.0 % |
+| ifx | render | 87.3 | 82.8 | 76.2 | 65.2 | 10.18 | 10.79 | 11.68 | 4.6 % | 0.9 % |
+| ifx | write | 19.8 | 19.4 | 15.9 | 15.8 | 9.85 | 12.12 | 10.05 | 3.1 % | 14.4 % |
+
+The ratios are 9.8-12.6. The rendering and the writing stay within 8-12 at every step (ifx's writer 12.1 from 1 to
+10 MB, where its runs below 10 MB differ by 14 %: noise). The parse does not, from 10 to 100 MB on all three
+compilers (12.1-12.6): its throughput falls by 17-20 % there (31.4 to 25.0 MB/s with gfortran, 20.7 to 17.1 with
+nvfortran, 25.7 to 20.6 with ifx), and by 33-37 % from 0.1 to 100 MB. The term that is not linear is the memory
+hierarchy, not the work: the parse's instructions per byte do not grow with the size, its last-level cache misses do
+(the cache simulation below), as its heap of 14-15 bytes per input byte outgrows the 36 MiB last level between 1 and
+10 MB. The rendering and the writing lose 20-25 % from 0.1 to 100 MB, the most of it past 1 MB. At 100 MB the driver peaks at 1986-2010 MB
+resident, 20 bytes per input byte (the input, the tree, the 110 MB of HTML and the Markdown), 5 % of the 43 GB that
+WSL2 gives: about 2 GB of Markdown would fit.
+
+The peak resident memory of the driver, which holds the input, the tree, the HTML and the Markdown of a repetition:
+
+| Compiler | max RSS at 0.1 MB | max RSS at 1 MB | max RSS at 10 MB | max RSS at 100 MB | per input MB at the largest |
+|---|--:|--:|--:|--:|--:|
+| gfortran | 6 MB | 25 MB | 179 MB | 2006 MB | 20.06 |
+| nvfortran | 10 MB | 29 MB | 199 MB | 2010 MB | 20.10 |
+| ifx | 8 MB | 26 MB | 169 MB | 1986 MB | 19.86 |
+
+Cache simulation per stage, generated document at 1 and 10 MB (cachegrind's model of the host: D1 48 KiB, the
+36 MiB L3 as the last level): instructions per byte, the D1 misses per data reference, the last-level (LL) misses
+per reference (instruction and data), the mispredicted branches per branch, and the misses per input byte:
+
+| Corpus | Compiler | Stage | Ir/B | D1 miss % | LL miss % | mispredict % | D1 misses/B | LL misses/B |
+|---|---|---|--:|--:|--:|--:|--:|--:|
+| generated-1MB | gfortran | load | 53.0 | 1.21 | 0.1137 | 0.25 | 0.22 | 0.0812 |
+| generated-1MB | gfortran | parse | 490.7 | 0.57 | 0.0283 | 3.22 | 1.44 | 0.2100 |
+| generated-1MB | gfortran | render | 130.8 | 0.21 | 0.0196 | 5.79 | 0.12 | 0.0365 |
+| generated-1MB | gfortran | write | 724.6 | 0.08 | 0.0017 | 3.60 | 0.25 | 0.0174 |
+| generated-1MB | nvfortran | load | 66.0 | 1.60 | 0.1019 | 0.26 | 0.22 | 0.0814 |
+| generated-1MB | nvfortran | parse | 761.7 | 0.41 | 0.0193 | 2.74 | 1.42 | 0.2142 |
+| generated-1MB | nvfortran | render | 256.2 | 0.09 | 0.0049 | 3.17 | 0.11 | 0.0185 |
+| generated-1MB | nvfortran | write | 1598.0 | 0.04 | 0.0011 | 2.25 | 0.31 | 0.0261 |
+| generated-1MB | ifx | load | 51.8 | 1.25 | 0.1167 | 0.22 | 0.22 | 0.0811 |
+| generated-1MB | ifx | parse | 625.5 | 0.47 | 0.0217 | 2.36 | 1.47 | 0.2040 |
+| generated-1MB | ifx | render | 285.1 | 0.10 | 0.0047 | 2.63 | 0.12 | 0.0187 |
+| generated-1MB | ifx | write | 1149.1 | 0.35 | 0.0016 | 2.23 | 1.80 | 0.0272 |
+| generated | gfortran | load | 48.6 | 2.54 | 0.1142 | 0.35 | 0.22 | 0.0654 |
+| generated | gfortran | parse | 480.1 | 0.63 | 0.1143 | 3.71 | 1.46 | 0.8157 |
+| generated | gfortran | render | 130.9 | 0.21 | 0.0405 | 5.78 | 0.12 | 0.0757 |
+| generated | gfortran | write | 724.1 | 0.09 | 0.0136 | 3.62 | 0.28 | 0.1399 |
+| generated | nvfortran | load | 66.0 | 1.60 | 0.0820 | 0.25 | 0.22 | 0.0654 |
+| generated | nvfortran | parse | 761.6 | 0.40 | 0.0745 | 2.76 | 1.40 | 0.8271 |
+| generated | nvfortran | render | 255.5 | 0.09 | 0.0201 | 3.17 | 0.11 | 0.0748 |
+| generated | nvfortran | write | 1602.5 | 0.04 | 0.0061 | 2.24 | 0.32 | 0.1414 |
+| generated | ifx | load | 47.3 | 2.77 | 0.1182 | 0.29 | 0.22 | 0.0654 |
+| generated | ifx | parse | 617.1 | 0.49 | 0.0894 | 2.63 | 1.46 | 0.8171 |
+| generated | ifx | render | 285.2 | 0.10 | 0.0187 | 2.63 | 0.12 | 0.0750 |
+| generated | ifx | write | 1149.3 | 0.34 | 0.0086 | 2.24 | 1.78 | 0.1427 |
+
+::: details The specification, the docs corpus and the streaming writer
+
+| Corpus | Compiler | Stage | Ir/B | D1 miss % | LL miss % | mispredict % | D1 misses/B | LL misses/B |
+|---|---|---|--:|--:|--:|--:|--:|--:|
+| spec | gfortran | load | 54.8 | 1.21 | 0.1156 | 0.62 | 0.23 | 0.0850 |
+| spec | gfortran | parse | 302.3 | 0.52 | 0.0381 | 3.14 | 0.86 | 0.1783 |
+| spec | gfortran | render | 79.2 | 0.27 | 0.0069 | 6.48 | 0.10 | 0.0078 |
+| spec | gfortran | write | 415.3 | 0.11 | 0.0021 | 3.41 | 0.18 | 0.0124 |
+| spec | nvfortran | load | 70.8 | 1.49 | 0.0999 | 0.61 | 0.23 | 0.0861 |
+| spec | nvfortran | parse | 457.3 | 0.40 | 0.0287 | 2.92 | 0.85 | 0.1921 |
+| spec | nvfortran | render | 152.0 | 0.13 | 0.0089 | 3.35 | 0.09 | 0.0196 |
+| spec | nvfortran | write | 911.9 | 0.04 | 0.0020 | 2.42 | 0.17 | 0.0259 |
+| spec | ifx | load | 54.5 | 1.23 | 0.1159 | 0.53 | 0.23 | 0.0844 |
+| spec | ifx | parse | 378.9 | 0.42 | 0.0267 | 2.21 | 0.87 | 0.1563 |
+| spec | ifx | render | 119.0 | 0.17 | 0.0121 | 3.80 | 0.09 | 0.0207 |
+| spec | ifx | write | 643.2 | 0.28 | 0.0034 | 2.06 | 0.78 | 0.0314 |
+| docs | gfortran | load | 132.5 | 0.81 | 0.0405 | 0.12 | 0.22 | 0.0648 |
+| docs | gfortran | parse | 349.0 | 0.74 | 0.0915 | 3.56 | 1.24 | 0.4715 |
+| docs | gfortran | render | 120.6 | 0.20 | 0.0305 | 4.69 | 0.11 | 0.0537 |
+| docs | gfortran | write | 541.8 | 0.11 | 0.0108 | 3.28 | 0.24 | 0.0821 |
+| docs | nvfortran | load | 347.8 | 0.16 | 0.0165 | 0.10 | 0.22 | 0.0804 |
+| docs | nvfortran | parse | 546.9 | 0.49 | 0.0570 | 2.67 | 1.20 | 0.4499 |
+| docs | nvfortran | render | 211.9 | 0.11 | 0.0173 | 2.99 | 0.10 | 0.0534 |
+| docs | nvfortran | write | 1162.4 | 0.05 | 0.0048 | 2.05 | 0.27 | 0.0806 |
+| docs | ifx | load | 215.1 | 0.35 | 0.0233 | 0.12 | 0.22 | 0.0647 |
+| docs | ifx | parse | 439.9 | 0.59 | 0.0701 | 2.38 | 1.23 | 0.4540 |
+| docs | ifx | render | 200.9 | 0.13 | 0.0179 | 3.00 | 0.11 | 0.0507 |
+| docs | ifx | write | 870.6 | 0.30 | 0.0069 | 1.99 | 1.16 | 0.0861 |
+| report | gfortran | stream | 544.9 | 0.03 | 0.0000 | 4.20 | 0.06 | 0.0002 |
+| report | nvfortran | stream | 1245.0 | 0.06 | 0.0007 | 2.53 | 0.35 | 0.0124 |
+| report | ifx | stream | 951.7 | 0.06 | 0.0000 | 3.52 | 0.24 | 0.0003 |
+
+:::
+
+The caches hold almost everything: under 3 % of the data references miss the first level (the load, which streams
+over the input, 1.2-2.8 %; the writers 0.04-0.35 %), and under 0.12 % of all references miss the last level.
+What changes with the size is the last level in the parse: 0.20-0.21 misses per input byte at 1 MB and 0.82-0.83 at
+10 MB on every compiler, four times more, as the parse's heap (14-15 bytes per input byte, [Memory](#memory): 14 MiB
+at 1 MB, 140 MiB at 10 MB) outgrows the 36 MiB last level; the rendering's (0.02-0.04 to 0.075) and the writer's
+(0.017-0.027 to 0.14) grow too, from smaller counts. The instructions per byte stay put (the parse 480-491 with
+gfortran at both sizes): the parse slows with the size because of where its data are, not because it does more.
+Branches are predicted well: 2-4 % mispredicted in the parse and the writers, 2.6-6.5 % in the rendering (its
+`select case` on each node's kind), under 0.7 % in the load.

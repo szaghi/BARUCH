@@ -218,9 +218,10 @@ class Bar:
 
 
 def stacked(colors: dict[str, str], title: str, label: str, parts: list[str], bars: list[Bar], unit: str,
-            groups: int = 3) -> str:
-    """Horizontal stacked bars, one per row, a gap after every `groups` rows; the legend above, totals at the right."""
-    margin, width_all, label_w, bar_h, row_gap, group_gap, total_w = 24, 840, 150, 20, 8, 14, 96
+            groups: int = 3, total_w: int = 96) -> str:
+    """Horizontal stacked bars, one per row, a gap after every `groups` rows; the legend above, totals (and the bars'
+    notes) at the right, in `total_w` pixels."""
+    margin, width_all, label_w, bar_h, row_gap, group_gap = 24, 840, 150, 20, 8, 14
     legend_y = margin + 34
     # the legend, wrapped
     x, y, items = margin, legend_y, []
@@ -678,11 +679,11 @@ def memory_figure(data: Data, colors: dict[str, str]) -> str:
             n = float(rs['parse']['bytes'])
             peak = max(rs[st]['peak'] for st in MEM_STAGES) / n
             bars.append(Bar(f'{corpus} · {compiler}', [rs[st]['blocks'] / n for st in MEM_STAGES],
-                            f'(peak heap {peak:.1f} B/B)'))
+                            f'peak heap {peak:.1f} B/B'))
     return stacked(colors, 'HEAP BLOCKS ALLOCATED PER INPUT BYTE, BY STAGE (ONE REPETITION EACH)', 'Heap blocks '
                    'allocated per input byte by each stage, load, parse, render and write, for each corpus and '
                    'gfortran, nvfortran and ifx, with the peak heap of the run per input byte',
-                   list(MEM_STAGES), bars, 'blocks/B')
+                   list(MEM_STAGES), bars, 'blocks/B', total_w=230)
 
 
 def site_table(t: Table, k: int = 10, by: str = 'blocks') -> str:
@@ -803,10 +804,13 @@ def scaling_runs(data: Data) -> list[tuple[Path, dict[str, str], list[dict[str, 
     return runs
 
 
-def scaling_rows(data: Data) -> tuple[list[float], dict[tuple[str, str, float], tuple[float, float]], dict, list[Path]]:
-    """The sizes, and per (compiler, stage, size) the MB/s of the last two runs; the max RSS; the runs used."""
-    runs = scaling_runs(data)[-2:]
+def scaling_rows(data: Data) -> tuple[list[float], dict[tuple[str, str, float], tuple[float, float]], dict, list[Path],
+                                      dict[float, int]]:
+    """The sizes, and per (compiler, stage, size) the two best MB/s of the runs (each run a best of 5 already: the
+    best of all, and the next to check the repeat); the max RSS; the runs used; the bytes of each size."""
+    runs = scaling_runs(data)
     sizes: set[float] = set()
+    nbytes: dict[float, int] = {}
     rate: dict[tuple[str, str, float], list[float]] = {}
     rss: dict[tuple[str, float], float] = {}
     for _, _, rows in runs:
@@ -815,12 +819,13 @@ def scaling_rows(data: Data) -> tuple[list[float], dict[tuple[str, str, float], 
                 continue
             mb = float(SIZE.match(r['corpus']).group('mb'))
             sizes.add(mb)
+            nbytes[mb] = int(r['bytes'])
             for stage in ('parse', 'render', 'write'):
                 rate.setdefault((MODES[r['tool']], stage, mb), []).append(float(r[stage]))
             if r.get('max RSS', '-') != '-':
                 rss[(MODES[r['tool']], mb)] = max(rss.get((MODES[r['tool']], mb), 0.0), float(r['max RSS']))
-    pairs = {k: (v[0], v[-1]) for k, v in rate.items()}
-    return sorted(sizes), pairs, rss, [p for p, _, _ in runs]
+    pairs = {k: tuple(sorted(v)[-2:]) for k, v in rate.items()}
+    return sorted(sizes), pairs, rss, [p for p, _, _ in runs], nbytes
 
 
 def lines_panels(colors: dict[str, str], title: str, label: str, panels: list[str], series: list[str],
@@ -869,9 +874,10 @@ def lines_panels(colors: dict[str, str], title: str, label: str, panels: list[st
 
 def scaling_figure(data: Data, colors: dict[str, str]) -> str:
     """Throughput against input size, per stage (panels) and compiler (lines): the last --sizes run."""
-    sizes, pairs, _, _ = scaling_rows(data)
-    values = {(st, c): [pairs[(c, st, mb)][1] for mb in sizes] for st in ('parse', 'render', 'write') for c in COMPILERS}
-    return lines_panels(colors, 'THROUGHPUT AGAINST INPUT SIZE, THE GENERATED DOCUMENT CUT AT 0.1 TO 100 MB (MB/s)',
+    sizes, pairs, _, _, _ = scaling_rows(data)
+    values = {(st, c): [max(pairs[(c, st, mb)]) for mb in sizes] for st in ('parse', 'render', 'write')
+              for c in COMPILERS}
+    return lines_panels(colors, 'THROUGHPUT AGAINST INPUT SIZE, THE GENERATED DOCUMENT CUT AT 0.1 TO 100 MB (MB/s, BEST)',
                         'Throughput of the parse, the rendering and the writing against the size of the generated '
                         'document, 0.1, 1, 10 and 100 MB, for gfortran, nvfortran and ifx, in MB/s',
                         ['parse', 'render', 'write'], list(COMPILERS), sizes, values, 'MB/s')
@@ -893,18 +899,25 @@ def cache_rows(data: Data) -> list[dict[str, object]]:
 
 def scaling_tables(data: Data) -> str:
     """The tables of the section "Scaling"."""
-    sizes, pairs, rss, runs = scaling_rows(data)
+    sizes, pairs, rss, runs, nbytes = scaling_rows(data)
     out = ['runs: ' + ', '.join(p.name for p in runs), '',
            '| Compiler | Stage | ' + ' | '.join(f'{mb:g} MB' for mb in sizes) + ' | ' +
-           ' | '.join(f'{a:g} to {b:g}' for a, b in zip(sizes, sizes[1:], strict=False)) + ' | repeat |',
-           '|---|---|' + '--:|' * (2 * len(sizes))]
+           ' | '.join(f'{a:g} to {b:g}' for a, b in zip(sizes, sizes[1:], strict=False)) +
+           ' | repeat, 10 MB and up | repeat, smaller |',
+           '|---|---|' + '--:|' * (2 * len(sizes) + 1)]
     for c in COMPILERS:
         for st in ('parse', 'render', 'write'):
             best = [max(pairs[(c, st, mb)]) for mb in sizes]
-            ratios = [(b / a) * (best[i] / best[i + 1]) for i, (a, b) in enumerate(zip(sizes, sizes[1:], strict=False))]
-            rep_ = max(abs(pairs[(c, st, mb)][0] - pairs[(c, st, mb)][1]) / max(pairs[(c, st, mb)]) for mb in sizes)
+            # the time ratio of consecutive sizes: bytes over rate, the best rate of the two runs
+            ratios = [(nbytes[b] / best[i + 1]) / (nbytes[a] / best[i])
+                      for i, (a, b) in enumerate(zip(sizes, sizes[1:], strict=False))]
+            # the difference of the two runs (D4: a timing claim needs a repeat within 5 % on 6-10 MB and more)
+            def diff(mbs: list[float]) -> float:
+                return max(abs(pairs[(c, st, mb)][0] - pairs[(c, st, mb)][1]) / max(pairs[(c, st, mb)]) for mb in mbs)
+            big = [mb for mb in sizes if mb >= 10]
+            small = [mb for mb in sizes if mb < 10]
             out.append(f'| {c} | {st} | ' + ' | '.join(f'{v:.1f}' for v in best) + ' | ' +
-                       ' | '.join(f'{r:.2f}' for r in ratios) + f' | {100 * rep_:.1f} % |')
+                       ' | '.join(f'{r:.2f}' for r in ratios) + f' | {100 * diff(big):.1f} % | {100 * diff(small):.1f} % |')
     out += ['', '| Compiler | ' + ' | '.join(f'max RSS at {mb:g} MB' for mb in sizes) + ' | per input MB at the largest |',
             '|---|' + '--:|' * (len(sizes) + 1)]
     for c in COMPILERS:
@@ -1125,6 +1138,7 @@ FIGURES: dict[str, Figure] = {
     'perf-stream': Figure(stream_figure, lambda data: '(tables: perf-write)', lambda data: []),
     'perf-extensions': Figure(extensions_figure, extensions_tables, extensions_check),
     'perf-memory': Figure(memory_figure, memory_tables, memory_check),
+    'perf-scaling': Figure(scaling_figure, scaling_tables, scaling_check),
 }
 
 

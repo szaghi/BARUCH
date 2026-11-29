@@ -6,13 +6,18 @@
 #
 # Options
 #   --mode MODE      fobos mode that compiles the driver (repeatable; default tests-gnu tests-nvf tests-intel, each
-#                    compiler on PATH); built into build/bench/MODE/.
+#                    compiler on PATH); built into build/bench/MODE/. MODE:FLAGS adds FLAGS to the mode's compile and
+#                    link flags, in a build directory of its own (build/bench/MODE+FLAGS, the flags made a file name),
+#                    its rows named "BARUCH MODE FLAGS": a what-if of the compiler's flags, beside the mode itself.
 #   --cmark PATH     the cmark executable (default: cmark on PATH; without one the cmark rows are left out).
 #   --docs ROOT      add the docs corpus: every hand-written page under ROOT/<repository>/docs, as scripts/corpus.sh
 #                    lists them, concatenated in that order into one document.
 #   --exclude NAME   leave the repository ROOT/NAME out of the docs corpus entirely (repeatable): it is not even listed.
 #   --repeat N       times each measurement is taken, the best kept (default 5).
 #   --cpu N          run every timed process on the logical CPU N alone (taskset -c N), recorded in the header.
+#   --sizes LIST     scaling (plan szaghi/BARUCH#5, step 2.6): in place of the corpora, the generated document cut at
+#                    each size of the comma-separated LIST, in MB (e.g. 0.1,1,10,100: generate.py --bytes, the same
+#                    seed; build/bench/corpus/generated-NMB.md), and no streaming writer rows.
 #   --save           store the results as scripts/bench/baselines/DATE.tsv and DATE.md (DATE-2, DATE-3... when the
 #                    date is taken: a baseline is never overwritten).
 #   --compare FILE   print each result over the same row of a stored baseline (FILE.tsv): above 1 is faster.
@@ -33,6 +38,8 @@
 # (src/tests/bench/baruch_bench_report.F90) written by `markdown_writer` into a file (build/bench/MODE/stream.md),
 # rated by the report's bytes, and stream-null, the same into /dev/null; the driver also reads the file back and
 # checks what it holds. The header records the load average before the runs and the CPU they were bound to (--cpu).
+# The last column, max RSS, is the peak resident memory of BARUCH's driver process over its run (GNU time's %M, in
+# MB = 10^6 bytes: the input, the tree, the HTML and the Markdown of the largest repetition, the program itself).
 # Exit status: 0, 1 when a driver fails, 2 on a usage or build error.
 set -uo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
@@ -77,6 +84,7 @@ docs=''
 excludes=()
 repeat=5
 cpu=''
+sizes=''
 save=0
 compare=''
 tsv=''
@@ -88,6 +96,8 @@ while [[ $# -gt 0 ]]; do
     --exclude ) [[ $# -ge 2 ]] || die '--exclude needs a name'; excludes+=("$2"); shift 2 ;;
     --repeat ) [[ $# -ge 2 && "$2" =~ ^[1-9][0-9]*$ ]] || die '--repeat needs a positive number'; repeat=$2; shift 2 ;;
     --cpu ) [[ $# -ge 2 && "$2" =~ ^[0-9]+$ ]] || die '--cpu needs a CPU number'; cpu=$2; shift 2 ;;
+    --sizes ) [[ $# -ge 2 && "$2" =~ ^[0-9]+(\.[0-9]+)?(,[0-9]+(\.[0-9]+)?)*$ ]] || die '--sizes needs sizes in MB, comma-separated'
+              sizes=$2; shift 2 ;;
     --save ) save=1; shift ;;
     --compare ) [[ $# -ge 2 ]] || die '--compare needs a baseline file'; compare=$2; shift 2 ;;
     --table ) [[ $# -ge 2 && -f "$2" ]] || die '--table needs a results file'; tsv=$2; shift 2 ;;
@@ -106,6 +116,21 @@ dir=build/bench/corpus
 # shellcheck source=bench/corpora.sh
 source scripts/bench/corpora.sh
 make_corpora "$dir" "$docs" "${excludes[@]}" || die 'the corpora cannot be made'
+if [[ -n "$sizes" ]]; then
+  # the generated document at each size, in place of the corpora
+  corpora=()
+  IFS=, read -r -a list <<< "$sizes"
+  for mb in "${list[@]}"; do
+    name=generated-${mb}MB
+    n=$(python3 -I -c 'import sys; print(round(float(sys.argv[1]) * 1e6))' "$mb") || die "a size in MB, not $mb"
+    if [[ ! -s "$dir/$name.md" ]]; then
+      python3 -I scripts/bench/generate.py --bytes "$n" "$dir/$name.md.$$" > /dev/null && mv "$dir/$name.md.$$" "$dir/$name.md" \
+        || die "cannot generate $dir/$name.md"
+    fi
+    corpora+=("$name")
+  done
+  docs=''
+fi
 [[ -z "$docs" ]] || docs=$(cd "$docs" && pwd)
 # the GFM and VitePress extensions of scripts/corpus.sh but toc: in a concatenation each [[toc]] lists the headings of
 # every page (27 markers, 6336 headings, 10 MB of tables of contents in the 2026-11-28 corpus), which no page does
@@ -137,7 +162,13 @@ fi
 load=$(cut -d' ' -f1-3 /proc/loadavg 2> /dev/null)
 for mode in "${modes[@]}"; do
   out=build/bench/$mode
-  log=$(fobis build --mode "$mode" --target src/tests/bench/baruch_bench.F90 --build-dir "$out/" 2>&1) || {
+  build=(fobis build --mode "$mode" --target src/tests/bench/baruch_bench.F90)
+  if [[ "$mode" == *:* ]]; then
+    flags=${mode#*:}
+    out=build/bench/${mode%%:*}+$(printf '%s' "$flags" | tr -c 'A-Za-z0-9.-' '_')
+    build=(fobis build --mode "${mode%%:*}" --target src/tests/bench/baruch_bench.F90 --cflags "-c $flags" --lflags "$flags")
+  fi
+  log=$("${build[@]}" --build-dir "$out/" 2>&1) || {
     printf '%s\n' "$log" >&2; die "the driver does not build with --mode $mode"; }
   [[ -x "$out/baruch_bench" ]] || die "no driver $out/baruch_bench"
   for corpus in "${corpora[@]}"; do
@@ -148,26 +179,28 @@ for mode in "${modes[@]}"; do
     else
       options+=(--html "$out/$corpus.html")
     fi
-    line=$("${run[@]}" "$out/baruch_bench" "${options[@]}" "$file") || { status=1; printf 'bench.sh: %s failed on %s\n' "$mode" \
-      "$corpus" >&2; continue; }
+    line=$(/usr/bin/time -f 'rss %M' -o "$out/$corpus.rss" "${run[@]}" "$out/baruch_bench" "${options[@]}" "$file") || {
+      status=1; printf 'bench.sh: %s failed on %s\n' "$mode" "$corpus" >&2; continue; }
+    rss=$(awk '$1 == "rss" { printf "%.1f", $2 * 1024 / 1e6 }' "$out/$corpus.rss")
     equal='-'
     if [[ -n "$cmark" && "$corpus" != *+ext ]]; then
       if "$cmark" --unsafe "$file" | cmp -s - "$out/$corpus.html"; then equal=yes
       elif "$cmark" --unsafe "$file" | python3 -I -c "$fffd" | cmp -s - "$out/$corpus.html"; then equal=U+FFFD
       else equal=no; fi
     fi
-    awk -v tool="BARUCH $mode" -v corpus="$corpus" -v equal="$equal" '{
+    awk -v tool="BARUCH ${mode/:/ }" -v corpus="$corpus" -v equal="$equal" -v rss="${rss:--}" '{
       b = $2; p = $4; r = $6; w = $8
-      printf "%s\t%s\t%d\t%.1f\t%.1f\t%.1f\t%.1f\t%.1f\t%s\n", tool, corpus, b, b/p/1e6, b/r/1e6, b/w/1e6, \
-             b/(p+r)/1e6, b/(p+w)/1e6, equal }' <<< "$line" >> "$results"
+      printf "%s\t%s\t%d\t%.1f\t%.1f\t%.1f\t%.1f\t%.1f\t%s\t%s\n", tool, corpus, b, b/p/1e6, b/r/1e6, b/w/1e6, \
+             b/(p+r)/1e6, b/(p+w)/1e6, equal, rss }' <<< "$line" >> "$results"
   done
   # the streaming writer: its report into a file and into /dev/null, read back and checked by the driver
+  [[ -z "$sizes" ]] || continue
   line=$("${run[@]}" "$out/baruch_bench" --repeat "$repeat" --stream "$out/stream.md") || {
     status=1; printf 'bench.sh: %s failed on the streaming writer\n' "$mode" >&2; continue; }
-  awk -v tool="BARUCH $mode" '{
+  awk -v tool="BARUCH ${mode/:/ }" '{
       b = $3; f = $5; z = $7
-      printf "%s\tstream\t%d\t-\t-\t%.1f\t-\t-\t-\n", tool, b, b/f/1e6
-      printf "%s\tstream-null\t%d\t-\t-\t%.1f\t-\t-\t-\n", tool, b, b/z/1e6 }' <<< "$line" >> "$results"
+      printf "%s\tstream\t%d\t-\t-\t%.1f\t-\t-\t-\t-\n", tool, b, b/f/1e6
+      printf "%s\tstream-null\t%d\t-\t-\t%.1f\t-\t-\t-\t-\n", tool, b, b/z/1e6 }' <<< "$line" >> "$results"
 done
 if [[ -n "$cmark" ]]; then
   : > "$dir/empty.md"
@@ -179,7 +212,7 @@ if [[ -n "$cmark" ]]; then
     md=$(best_ns "${run[@]}" "$cmark" --to commonmark "$file")
     awk -v corpus="$corpus" -v b="$(wc -c < "$file")" -v h="$((html - start))" -v m="$((md - start))" 'BEGIN {
       if (h < 1) h = 1; if (m < 1) m = 1
-      printf "cmark\t%s\t%d\t-\t-\t-\t%.1f\t%.1f\t-\n", corpus, b, b/h*1e3, b/m*1e3 }' >> "$results"
+      printf "cmark\t%s\t%d\t-\t-\t-\t%.1f\t%.1f\t-\t-\n", corpus, b, b/h*1e3, b/m*1e3 }' >> "$results"
   done
 fi
 
@@ -188,7 +221,7 @@ header() {
   printf '# %s\n' "$(date +%F)"
   printf '# cpu: %s\n' "$(lscpu 2>/dev/null | sed -n 's/^Model name: *//p' | head -1)"
   for mode in "${modes[@]}"; do
-    printf '# %s: %s\n' "$mode" "$(case "$mode" in *gnu*) gfortran --version | head -1 ;; *nvf*) nvfortran --version | sed -n 2p ;; \
+    printf '# %s: %s\n' "${mode/:/ }" "$(case "$mode" in *gnu*) gfortran --version | head -1 ;; *nvf*) nvfortran --version | sed -n 2p ;; \
                       *intel*) ifx --version | head -1 ;; *) printf '?' ;; esac)"
   done
   [[ -n "$cmark" ]] && printf '# cmark: %s\n' "$("$cmark" --version | head -1)"
@@ -200,7 +233,7 @@ header() {
   [[ -n "$docs" ]] && printf '# docs: %d pages\n' "$pages"
   printf '# load: %s (1, 5, 15 min, before the runs); bound to CPU: %s\n' "${load:-?}" "${cpu:-none}"
   printf '# repeat: best of %d; MB/s, MB = 10⁶ bytes of input\n' "$repeat"
-  printf 'tool\tcorpus\tbytes\tparse\trender\twrite\tparse+render\tparse+write\t= cmark\n'
+  printf 'tool\tcorpus\tbytes\tparse\trender\twrite\tparse+render\tparse+write\t= cmark\tmax RSS\n'
 }
 full=build/bench/results-full.tsv
 { header; cat "$results"; } > "$full"

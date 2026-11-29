@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="330" viewBox="0 0 840 330" role="img" aria-label="Throughput of the parse, the rendering and the writing against the size of the generated document, 0.1, 1, 10 and 100 MB, for gfortran, nvfortran and ifx, in MB/s">
+<title>Throughput of the parse, the rendering and the writing against the size of the generated document, 0.1, 1, 10 and 100 MB, for gfortran, nvfortran and ifx, in MB/s</title>
+<rect width="840" height="330" rx="14" fill="#060c07"/>
+<text x="24.0" y="36.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="600" text-anchor="start" fill="#7fbf78">THROUGHPUT AGAINST INPUT SIZE, THE GENERATED DOCUMENT CUT AT 0.1 TO 100 MB (MB/s, BEST)</text>
+<rect x="24.0" y="48.0" width="12.0" height="12.0" rx="2" fill="#39ff6a"/>
+<text x="42.0" y="58.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#b8f5b0">gfortran</text>
+<rect x="113.8" y="48.0" width="12.0" height="12.0" rx="2" fill="#4f8a4a"/>
+<text x="131.8" y="58.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#b8f5b0">nvfortran</text>
+<rect x="210.2" y="48.0" width="12.0" height="12.0" rx="2" fill="#b8f5b0"/>
+<text x="228.2" y="58.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#b8f5b0">ifx</text>
+<text x="161.7" y="90.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="600" text-anchor="middle" fill="#b8f5b0">parse</text>
+<line x1="58.0" y1="274.0" x2="265.3" y2="274.0" stroke="#18281a" stroke-width="1"/>
+<line x1="58.0" y1="274.0" x2="58.0" y2="102.0" stroke="#18281a" stroke-width="1"/>
+<line x1="58.0" y1="188.0" x2="265.3" y2="188.0" stroke="#18281a" stroke-width="0.5"/>
+<text x="54.0" y="192.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="end" fill="#7fbf78">22</text>
+<line x1="58.0" y1="102.0" x2="265.3" y2="102.0" stroke="#18281a" stroke-width="0.5"/>
+<text x="54.0" y="106.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="end" fill="#7fbf78">44</text>
+<text x="54.0" y="278.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="end" fill="#7fbf78">0</text>
+<text x="66.0" y="290.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" fill="#7fbf78">0.1</text>
+<text x="129.8" y="290.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" fill="#7fbf78">1</text>
+<text x="193.6" y="290.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" fill="#7fbf78">10</text>
+<text x="257.3" y="290.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" fill="#7fbf78">100</text>
+<text x="161.7" y="306.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" fill="#7fbf78">input, MB (log scale); MB/s</text>
+<polyline points="66.0,120.4 129.8,132.5 193.6,151.6 257.3,176.6" fill="none" stroke="#39ff6a" stroke-width="2"/>
+<circle cx="66.0" cy="120.4" r="3" fill="#39ff6a"/>
+<circle cx="129.8" cy="132.5" r="3" fill="#39ff6a"/>
+<circle cx="193.6" cy="151.6" r="3" fill="#39ff6a"/>
+<circle cx="257.3" cy="176.6" r="3" fill="#39ff6a"/>
+<polyline points="66.0,174.6 129.8,182.0 193.6,193.3 257.3,207.3" fill="none" stroke="#4f8a4a" stroke-width="2"/>
+<circle cx="66.0" cy="174.6" r="3" fill="#4f8a4a"/>
+<circle cx="129.8" cy="182.0" r="3" fill="#4f8a4a"/>
+<circle cx="193.6" cy="193.3" r="3" fill="#4f8a4a"/>
+<circle cx="257.3" cy="207.3" r="3" fill="#4f8a4a"/>
+<polyline points="66.0,152.0 129.8,155.1 193.6,173.8 257.3,193.7" fill="none" stroke="#b8f5b0" stroke-width="2"/>
+<circle cx="66.0" cy="152.0" r="3" fill="#b8f5b0"/>
+<circle cx="129.8" cy="155.1" r="3" fill="#b8f5b0"/>
+<circle cx="193.6" cy="173.8" r="3" fill="#b8f5b0"/>
+<circle cx="257.3" cy="193.7" r="3" fill="#b8f5b0"/>
+<text x="433.0" y="90.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="600" text-anchor="middle" fill="#b8f5b0">render</text>
+<line x1="329.3" y1="274.0" x2="536.7" y2="274.0" stroke="#18281a" stroke-width="1"/>
+<line x1="329.3" y1="274.0" x2="329.3" y2="102.0" stroke="#18281a" stroke-width="1"/>
+<line x1="329.3" y1="188.0" x2="536.7" y2="188.0" stroke="#18281a" stroke-width="0.5"/>
+<text x="325.3" y="192.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="end" fill="#7fbf78">78</text>
+<line x1="329.3" y1="102.0" x2="536.7" y2="102.0" stroke="#18281a" stroke-width="0.5"/>
+<text x="325.3" y="106.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="end" fill="#7fbf78">157</text>
+<text x="325.3" y="278.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="end" fill="#7fbf78">0</text>
+<text x="337.3" y="290.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" fill="#7fbf78">0.1</text>
+<text x="401.1" y="290.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" fill="#7fbf78">1</text>
+<text x="464.9" y="290.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" fill="#7fbf78">10</text>
+<text x="528.7" y="290.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" fill="#7fbf78">100</text>
+<text x="433.0" y="306.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" fill="#7fbf78">input, MB (log scale); MB/s</text>
+<polyline points="337.3,120.4 401.1,128.4 464.9,136.0 528.7,152.6" fill="none" stroke="#39ff6a" stroke-width="2"/>
+<circle cx="337.3" cy="120.4" r="3" fill="#39ff6a"/>
+<circle cx="401.1" cy="128.4" r="3" fill="#39ff6a"/>
+<circle cx="464.9" cy="136.0" r="3" fill="#39ff6a"/>
+<circle cx="528.7" cy="152.6" r="3" fill="#39ff6a"/>
+<polyline points="337.3,168.9 401.1,173.0 464.9,189.3 528.7,194.0" fill="none" stroke="#4f8a4a" stroke-width="2"/>
+<circle cx="337.3" cy="168.9" r="3" fill="#4f8a4a"/>
+<circle cx="401.1" cy="173.0" r="3" fill="#4f8a4a"/>
+<circle cx="464.9" cy="189.3" r="3" fill="#4f8a4a"/>
+<circle cx="528.7" cy="194.0" r="3" fill="#4f8a4a"/>
+<polyline points="337.3,178.2 401.1,183.2 464.9,190.4 528.7,202.5" fill="none" stroke="#b8f5b0" stroke-width="2"/>
+<circle cx="337.3" cy="178.2" r="3" fill="#b8f5b0"/>
+<circle cx="401.1" cy="183.2" r="3" fill="#b8f5b0"/>
+<circle cx="464.9" cy="190.4" r="3" fill="#b8f5b0"/>
+<circle cx="528.7" cy="202.5" r="3" fill="#b8f5b0"/>
+<text x="704.3" y="90.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="600" text-anchor="middle" fill="#b8f5b0">write</text>
+<line x1="600.7" y1="274.0" x2="808.0" y2="274.0" stroke="#18281a" stroke-width="1"/>
+<line x1="600.7" y1="274.0" x2="600.7" y2="102.0" stroke="#18281a" stroke-width="1"/>
+<line x1="600.7" y1="188.0" x2="808.0" y2="188.0" stroke="#18281a" stroke-width="0.5"/>
+<text x="596.7" y="192.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="end" fill="#7fbf78">15</text>
+<line x1="600.7" y1="102.0" x2="808.0" y2="102.0" stroke="#18281a" stroke-width="0.5"/>
+<text x="596.7" y="106.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="end" fill="#7fbf78">31</text>
+<text x="596.7" y="278.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="end" fill="#7fbf78">0</text>
+<text x="608.7" y="290.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" fill="#7fbf78">0.1</text>
+<text x="672.4" y="290.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" fill="#7fbf78">1</text>
+<text x="736.2" y="290.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" fill="#7fbf78">10</text>
+<text x="800.0" y="290.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" fill="#7fbf78">100</text>
+<text x="704.3" y="306.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" fill="#7fbf78">input, MB (log scale); MB/s</text>
+<polyline points="608.7,120.4 672.4,124.9 736.2,146.3 800.0,154.2" fill="none" stroke="#39ff6a" stroke-width="2"/>
+<circle cx="608.7" cy="120.4" r="3" fill="#39ff6a"/>
+<circle cx="672.4" cy="124.9" r="3" fill="#39ff6a"/>
+<circle cx="736.2" cy="146.3" r="3" fill="#39ff6a"/>
+<circle cx="800.0" cy="154.2" r="3" fill="#39ff6a"/>
+<polyline points="608.7,198.6 672.4,203.7 736.2,212.7 800.0,214.4" fill="none" stroke="#4f8a4a" stroke-width="2"/>
+<circle cx="608.7" cy="198.6" r="3" fill="#4f8a4a"/>
+<circle cx="672.4" cy="203.7" r="3" fill="#4f8a4a"/>
+<circle cx="736.2" cy="212.7" r="3" fill="#4f8a4a"/>
+<circle cx="800.0" cy="214.4" r="3" fill="#4f8a4a"/>
+<polyline points="608.7,162.6 672.4,164.9 736.2,184.6 800.0,185.1" fill="none" stroke="#b8f5b0" stroke-width="2"/>
+<circle cx="608.7" cy="162.6" r="3" fill="#b8f5b0"/>
+<circle cx="672.4" cy="164.9" r="3" fill="#b8f5b0"/>
+<circle cx="736.2" cy="184.6" r="3" fill="#b8f5b0"/>
+<circle cx="800.0" cy="185.1" r="3" fill="#b8f5b0"/>
+</svg>

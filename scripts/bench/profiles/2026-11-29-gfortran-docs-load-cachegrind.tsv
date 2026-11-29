@@ -1,0 +1,51 @@
+# mode: profile-gnu (GNU Fortran (GCC) 16.2.0)
+# corpus: docs, 6330965 bytes, sha256 5d648f0c4f0aa7dc
+# stage: load (inside __baruch_document_MOD_load_character)
+# extensions: none
+# runtime: /opt/gcc/bin/16.2.0/lib64/libgfortran.so.5
+# profiler: valgrind-3.22.0
+# driver: stage load bytes 6330965 repeat 1 best  8.62094E+00 total  8.62094E+00 lines 111958
+# tool: cachegrind (callgrind --cache-sim=yes --branch-sim=yes), top 40 functions by exclusive Ir
+# total: 839147447 Ir, 173703783 data references, 1401462 D1 misses (0.807 %), 409930 LL misses (0.0405 % of all references), 209992895 branches, 250999 mispredicted (0.12 %); per input byte (6330965 bytes): 132.5 Ir, 0.2214 D1 misses, 0.06475 LL misses, 0.03965 mispredicted
+function	object	Ir	data refs	D1 misses	LL misses	branches	mispredicted	D1 miss %	LL miss %	mispredict %	D1 misses/byte
+__stringifor_string_t_MOD_to_valid_utf8	baruch_bench	271705433	63168658	10	16	50539410	54	1.58e-05	4.78e-06	0.000107	1.58e-06
+_gfortran_string_scan	libgfortran.so.5.0.0	216820970	38209838	197845	4	63533786	229095	0.518	1.57e-06	0.361	0.03125
+__stringifor_utf8_MOD_utf8_unit_len	baruch_bench	164552990	37955208	198016	5	37974970	15439	0.522	2.47e-06	0.0407	0.03128
+__memcpy_avx_unaligned_erms	libc.so.6	103895055	20553115	889533	395694	38012280	3217	4.33	0.318	0.00846	0.1405
+_gfortran_string_index	libgfortran.so.5.0.0	75971862	12661975	98923	3	18992965	10	0.781	3.38e-06	5.27e-05	0.01563
+__baruch_input_MOD_index_lines	baruch_bench	6045809	1119629	14004	14003	895673	14	1.25	0.195	0.00156	0.002212
+__stringifor_utf8_MOD_utf8_first_error	baruch_bench	121907	26961	2628	15	36677	2584	9.75	0.0101	7.05	0.0004151
+__stringifor_utf8_MOD_utf8_subpart_len	baruch_bench	21671	3719	7	8	5258	317	0.188	0.0315	6.03	1.106e-06
+_int_malloc	libc.so.6	3965	1080	80	39	645	80	7.41	0.773	12.4	1.264e-05
+malloc	libc.so.6	1356	517	38	0	270	33	7.35	0	12.2	6.002e-06
+do_lookup_x	ld-linux-x86-64.so.2	1278	612	88	3	203	10	14.4	0.159	4.93	1.39e-05
+_dl_lookup_symbol_x	ld-linux-x86-64.so.2	744	259	23	1	103	6	8.88	0.0997	5.83	3.633e-06
+_dl_fixup	ld-linux-x86-64.so.2	410	196	54	3	54	6	27.6	0.495	11.1	8.53e-06
+strcmp	ld-linux-x86-64.so.2	410	76	11	2	49	13	14.5	0.412	26.5	1.737e-06
+__baruch_document_MOD_allocate_pools	baruch_bench	362	230	7	41	56	4	3.04	6.93	7.14	1.106e-06
+_int_free	libc.so.6	345	137	13	1	59	8	9.49	0.207	13.6	2.053e-06
+check_match	ld-linux-x86-64.so.2	323	143	19	4	40	3	13.3	0.858	7.5	3.001e-06
+free	libc.so.6	227	116	24	0	30	5	20.7	0	16.7	3.791e-06
+_int_free_merge_chunk	libc.so.6	195	87	3	5	33	3	3.45	1.77	9.09	4.739e-07
+__baruch_input_MOD_sanitize	baruch_bench	189	94	20	19	37	11	21.3	6.71	29.7	3.159e-06
+_dl_runtime_resolve_xsave	ld-linux-x86-64.so.2	164	392	37	0	4	4	9.44	0	100	5.844e-06
+sbrk	libc.so.6	144	64	10	0	27	8	15.6	0	29.6	1.58e-06
+realloc	libc.so.6	126	40	4	2	25	9	10	1.2	36	6.318e-07
+sysmalloc_mmap.isra.0	libc.so.6	124	43	3	2	21	3	6.98	1.2	14.3	4.739e-07
+__baruch_document_MOD_set_source	baruch_bench	114	57	14	9	15	4	24.6	5.26	26.7	2.211e-06
+_gfortran_compare_string	libgfortran.so.5.0.0	114	31	1	2	17	3	3.23	1.38	17.6	1.58e-07
+_int_free_maybe_consolidate	libc.so.6	108	63	1	4	15	4	1.59	2.34	26.7	1.58e-07
+alloc_perturb	libc.so.6	88	44	0	0	22	0	0	0	0	0
+__baruch_document_MOD_clear_node	baruch_bench	81	52	5	10	5	2	9.62	7.52	40	7.898e-07
+mmap	libc.so.6	78	21	0	0	12	2	0	0	16.7	0
+_gfortran_select_string	libgfortran.so.5.0.0	72	28	3	0	7	2	10.7	0	28.6	4.739e-07
+__baruch_document_MOD_destroy_tree	baruch_bench	71	30	20	11	19	17	66.7	10.9	89.5	3.159e-06
+__set_vma_name	libc.so.6	63	42	3	0	6	0	7.14	0	0	4.739e-07
+munmap_chunk	libc.so.6	60	20	4	0	8	1	20	0	12.5	6.318e-07
+_int_realloc	libc.so.6	58	18	0	0	8	1	0	0	12.5	0
+sysmalloc_mmap_fallback.constprop.0	libc.so.6	57	20	0	3	6	2	0	3.9	33.3	0
+__baruch_document_MOD_initialize	baruch_bench	51	21	1	4	4	2	4.76	5.56	50	1.58e-07
+__glibc_morecore	libc.so.6	51	25	1	0	10	1	4	0	10	1.58e-07
+__stringifor_string_t_MOD_string_assign_string	baruch_bench	39	22	2	3	6	2	9.09	4.92	33.3	3.159e-07
+brk	libc.so.6	38	14	0	0	4	1	0	0	25	0
+other (10 functions)	-	245	86	7	14	56	19	8.14	4.23	33.9	1.106e-06

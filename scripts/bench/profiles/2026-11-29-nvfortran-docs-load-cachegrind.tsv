@@ -1,0 +1,51 @@
+# mode: profile-nvf (nvfortran 26.9-0 64-bit target on x86-64 Linux -tp alderlake )
+# corpus: docs, 6330965 bytes, sha256 5d648f0c4f0aa7dc
+# stage: load (inside baruch_document_load_character_)
+# extensions: none
+# runtime: /opt/nvidia/hpc_sdk/Linux_x86_64/26.9/compilers/lib/libnvf.so
+# profiler: valgrind-3.22.0
+# driver: stage load bytes 6330965 repeat 1 best  2.29995E+01 total  2.29995E+01 lines 111958
+# tool: cachegrind (callgrind --cache-sim=yes --branch-sim=yes), top 40 functions by exclusive Ir
+# total: 2201649127 Ir, 887304845 data references, 1402649 D1 misses (0.158 %), 509028 LL misses (0.0165 % of all references), 262938328 branches, 264996 mispredicted (0.101 %); per input byte (6330965 bytes): 347.8 Ir, 0.2216 D1 misses, 0.0804 LL misses, 0.04186 mispredicted
+function	object	Ir	data refs	D1 misses	LL misses	branches	mispredicted	D1 miss %	LL miss %	mispredict %	D1 misses/byte
+pgf90_str_copy_klen	libnvf.so	819128884	279616675	890324	494590	89273983	13172	0.318	0.045	0.0148	0.1406
+stringifor_utf8_utf8_unit_len_	baruch_bench	342236548	189717190	98	12	12782780	20348	5.17e-05	2.26e-06	0.159	1.548e-05
+stringifor_string_t_to_valid_utf8_	baruch_bench	328510015	107382091	28	15	44213435	32	2.61e-05	3.44e-06	7.24e-05	4.423e-06
+__builtin_va_gparg1	libnvc.so	303282096	202188064	1	0	12636754	1	4.95e-07	0	7.91e-06	1.58e-07
+pgf90_scana	libnvf.so	248862402	40896834	197849	5	76643593	229094	0.484	1.73e-06	0.299	0.03125
+pgf90_str_index_klen	libnvf.so	82302841	12661975	98922	2	25323949	7	0.781	2.11e-06	2.76e-05	0.01563
+stringifor_utf8_byte_	baruch_bench	63409880	50727904	197847	1	0	0	0.39	8.76e-07	-	0.03125
+baruch_input_index_lines_	baruch_bench	8061097	2015317	14011	14013	1119590	15	0.695	0.139	0.00134	0.002213
+__fort_varying_log	libnvf.so	4030488	1343496	4	2	671748	1	0.000298	3.72e-05	0.000149	6.318e-07
+pghpf_transfer_i8	libnvf.so	890866	445435	3	7	106056	25	0.000673	0.000524	0.0236	4.739e-07
+stringifor_utf8_utf8_first_error_	baruch_bench	536473	154866	2	7	72905	1498	0.00129	0.00101	2.05	3.159e-07
+__memcpy_avx_unaligned_erms	libc.so.6	275776	106065	2627	1	63643	8	2.48	0.000262	0.0126	0.0004149
+stringifor_utf8_utf8_subpart_len_	baruch_bench	49832	14573	5	10	4705	303	0.0343	0.0155	6.44	7.898e-07
+__fort_bcopy	libnvf.so	42426	21215	1	2	21212	2	0.00471	0.00314	0.00943	1.58e-07
+pgf90_alloc04a_i8	libnvf.so	4580	1493	57	15	594	57	3.82	0.247	9.6	9.003e-06
+do_lookup_x	ld-linux-x86-64.so.2	4049	1957	188	9	631	32	9.61	0.15	5.07	2.97e-05
+_int_malloc	libc.so.6	4048	1127	79	16	606	42	7.01	0.309	6.93	1.248e-05
+_dl_lookup_symbol_x	ld-linux-x86-64.so.2	2776	925	41	9	379	15	4.43	0.243	3.96	6.476e-06
+malloc	libc.so.6	1459	545	41	0	292	16	7.52	0	5.48	6.476e-06
+_dl_fixup	ld-linux-x86-64.so.2	1430	674	122	10	183	10	18.1	0.475	5.46	1.927e-05
+pgf90_alloc04_chka_i8	libnvf.so	1155	811	13	0	134	34	1.6	0	25.4	2.053e-06
+baruch_document_allocate_pools_	baruch_bench	926	391	22	80	98	35	5.63	6.07	35.7	3.475e-06
+check_match	ld-linux-x86-64.so.2	821	316	32	11	95	12	10.1	0.967	12.6	5.055e-06
+__fort_finish_descriptor_i8	libnvf.so	681	297	0	5	60	13	0	0.511	21.7	0
+strcmp	ld-linux-x86-64.so.2	676	99	23	12	84	29	23.2	1.55	34.5	3.633e-06
+__fort_gmalloc_without_abort	libnvf.so	576	320	16	0	128	4	5	0	3.12	2.527e-06
+_dl_runtime_resolve_xsave	ld-linux-x86-64.so.2	574	1372	53	0	14	14	3.86	0	100	8.372e-06
+pgf90_template1_i8	libnvf.so	570	360	10	13	0	0	2.78	1.4	-	1.58e-06
+pgf90_dealloc03a_i8	libnvf.so	440	136	15	0	48	22	11	0	45.8	2.369e-06
+baruch_input_sanitize_	baruch_bench	409	216	35	48	61	20	16.2	7.68	32.8	5.528e-06
+pghpf_instance_i8	libnvf.so	382	274	2	4	37	6	0.73	0.61	16.2	3.159e-07
+free	libc.so.6	330	168	22	0	44	5	13.1	0	11.4	3.475e-06
+_int_free	libc.so.6	324	138	10	0	48	0	7.25	0	0	1.58e-06
+pgf90_strcmp_klen	libnvf.so	283	126	5	2	29	9	3.97	0.489	31	7.898e-07
+sysmalloc_mmap.isra.0	libc.so.6	248	86	5	3	42	3	5.81	0.898	7.14	7.898e-07
+pgf90_allocated_i8	libnvf.so	240	144	15	0	0	0	10.4	0	-	2.369e-06
+pgf90_template2_i8	libnvf.so	186	108	3	8	0	0	2.78	2.72	-	4.739e-07
+pgf90_set_intrin_type_i8	libnvf.so	184	138	10	1	0	0	7.25	0.311	-	1.58e-06
+baruch_document_set_source_	baruch_bench	168	99	15	17	20	8	15.2	6.37	40	2.369e-06
+__pgi_cpuid_ecx	libnvcpumath.so	154	56	1	0	14	5	1.79	0	35.7	1.58e-07
+other (29 functions)	-	1834	769	92	98	334	99	12	3.76	29.6	1.453e-05

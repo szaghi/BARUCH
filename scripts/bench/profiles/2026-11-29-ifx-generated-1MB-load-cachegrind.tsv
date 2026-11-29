@@ -1,0 +1,51 @@
+# mode: profile-intel (ifx (IFX) 2026.2.0 20261001)
+# corpus: generated-1MB, 1007940 bytes, sha256 6f0a786ad90ee542
+# stage: load (inside baruch_document_MP_load_character_)
+# extensions: none
+# runtime: /opt/intel/oneapi/compiler/2026.2/lib/libimf.so
+# profiler: valgrind-3.22.0
+# driver: stage load bytes 1007940 repeat 1 best  6.70021E-01 total  6.70021E-01 lines 23350
+# tool: cachegrind (callgrind --cache-sim=yes --branch-sim=yes), top 40 functions by exclusive Ir
+# total: 52227964 Ir, 17826773 data references, 223623 D1 misses (1.25 %), 81729 LL misses (0.117 % of all references), 21497988 branches, 47208 mispredicted (0.22 %); per input byte (1007940 bytes): 51.82 Ir, 0.2219 D1 misses, 0.08109 LL misses, 0.04684 mispredicted
+function	object	Ir	data refs	D1 misses	LL misses	branches	mispredicted	D1 miss %	LL miss %	mispredict %	D1 misses/byte
+for_f90_scan	baruch_bench	39282420	6374540	31499	4	14111160	46833	0.494	8.76e-06	0.332	0.03125
+for_index	baruch_bench	6047661	1007946	15749	3	2015883	4	1.56	4.25e-05	0.000198	0.01562
+__memcpy_avx_unaligned_erms	libc.so.6	5039745	10079185	157387	78493	5039617	44	1.56	0.519	0.000873	0.1561
+baruch_input_MP_index_lines_	baruch_bench	1401107	233555	2928	2931	140104	15	1.25	0.179	0.0107	0.002905
+stringifor_utf8_MP_ascii_run_	baruch_bench	441031	126000	15749	5	189001	11	12.5	0.000882	0.00582	0.01562
+_int_malloc	libc.so.6	3728	1036	76	23	555	33	7.34	0.483	5.95	7.54e-05
+for_check_mult_overflow64	baruch_bench	2350	776	5	2	242	15	0.644	0.064	6.2	4.961e-06
+for_allocate_handle	baruch_bench	2070	690	15	0	300	35	2.17	0	11.7	1.488e-05
+malloc	libc.so.6	1372	512	30	0	275	18	5.86	0	6.55	2.976e-05
+_mm_malloc	baruch_bench	840	180	11	5	120	1	6.11	0.49	0.833	1.091e-05
+baruch_document_MP_allocate_pools_	baruch_bench	789	304	5	70	19	1	1.64	6.4	5.26	4.961e-06
+for_concat	baruch_bench	657	180	1	9	132	32	0.556	1.08	24.2	9.921e-07
+unset_signal_ops	baruch_bench	418	266	0	0	38	2	0	0	5.26	0
+baruch_input_MP_sanitize_	baruch_bench	358	169	24	50	21	13	14.2	9.49	61.9	2.381e-05
+_int_free	libc.so.6	313	130	6	0	49	1	4.62	0	2.04	5.953e-06
+for_deallocate_handle	baruch_bench	304	120	6	0	56	9	5	0	16.1	5.953e-06
+free	libc.so.6	258	132	16	1	34	3	12.1	0.256	8.82	1.587e-05
+for_cpstr_eq	baruch_bench	245	61	4	2	40	21	6.56	0.654	52.5	3.968e-06
+__intel_avx_rep_memcpy	baruch_bench	170	60	1	1	20	3	1.67	0.435	15	9.921e-07
+stringifor_encodings_MP_bom_kind_	baruch_bench	165	64	0	14	5	2	0	6.11	40	0
+for_dealloc_allocatable_handle	baruch_bench	140	63	2	0	21	17	3.17	0	81	1.984e-06
+for_cpystr	baruch_bench	132	66	5	0	18	7	7.58	0	38.9	4.961e-06
+baruch_document_MP_set_source_	baruch_bench	131	59	11	14	9	5	18.6	7.37	55.6	1.091e-05
+sysmalloc_mmap.isra.0	libc.so.6	126	44	3	2	22	1	6.82	1.18	4.55	2.976e-06
+do_deallocate_all	baruch_bench	120	56	8	14	16	6	14.3	7.95	37.5	7.937e-06
+baruch_document_MP_clear_node_	baruch_bench	107	53	6	12	13	9	11.3	7.5	69.2	5.953e-06
+alloc_perturb	libc.so.6	100	50	0	0	25	0	0	0	0	0
+do_deallocate_all'2	baruch_bench	99	37	5	7	16	7	13.5	5.15	43.8	4.961e-06
+for_alloc_allocatable_handle	baruch_bench	90	30	0	0	30	14	0	0	46.7	0
+sbrk	libc.so.6	90	39	9	0	18	6	23.1	0	33.3	8.929e-06
+baruch_document_MP_destroy_tree_	baruch_bench	72	32	20	24	19	16	62.5	23.1	84.2	1.984e-05
+_int_free_merge_chunk	libc.so.6	70	30	2	1	12	3	6.67	1	25	1.984e-06
+baruch_status_MP_status_ok_	baruch_bench	63	30	2	5	8	4	6.67	5.38	50	1.984e-06
+munmap_chunk	libc.so.6	60	20	4	2	8	1	20	2.5	12.5	3.968e-06
+stringifor_string_t_MP_to_valid_utf8_	baruch_bench	53	34	9	6	2	1	26.5	6.9	50	8.929e-06
+mmap	libc.so.6	52	14	0	0	8	2	0	0	25	0
+_intel_fast_memcpy	baruch_bench	50	10	0	0	20	0	0	0	0	0
+baruch_document_MP_load_character_	baruch_bench	50	30	4	4	3	1	13.3	5	33.3	3.968e-06
+_mm_free	baruch_bench	48	16	9	0	16	0	56.2	0	0	8.929e-06
+stringifor_encodings_MP_bom_encoding_	baruch_bench	45	20	0	7	3	2	0	10.8	66.7	0
+other (10 functions)	-	265	134	12	18	30	10	8.96	4.51	33.3	1.191e-05
