@@ -29,7 +29,8 @@ module baruch_walk
 !< the links of the current node at each call (a current node unlinked ends the walk with `BARUCH_ERR_ARGUMENT`).
 !< `markdown_options%walk` is the public face of `walk_step`.
 use penf,               only : I4P
-use baruch_document,    only : markdown_document
+use baruch_document,    only : markdown_document, node_kind_trusted, parent_trusted, first_child_trusted, &
+                               next_sibling_trusted
 use baruch_extension,   only : extension_slot
 use baruch_kinds_nodes, only : NODE_TEXT, NODE_SOFTBREAK, NODE_LINEBREAK, NODE_CODE, NODE_HTML_INLINE, NODE_EMPH, &
                                NODE_STRONG, NODE_LINK, NODE_IMAGE, NODE_EXTENSION_FIRST, is_core_block_kind
@@ -80,7 +81,7 @@ contains
    endif
    select case(event)
    case(EVENT_ENTER_BLOCK, EVENT_ENTER_SPAN)
-      next = doc%first_child(node)
+      next = first_child_trusted(doc, node)
       if (next /= 0_I4P) then
          call go_to(next, .true.)
       else
@@ -92,12 +93,12 @@ contains
          event = EVENT_NONE
          return
       endif
-      next = doc%next_sibling(node)
+      next = next_sibling_trusted(doc, node)
       if (next /= 0_I4P) then
          call go_to(next, .true.)
          return
       endif
-      next = doc%parent(node)
+      next = parent_trusted(doc, node)
       if (next == 0_I4P) then ! `top` was not an ancestor: the walk ends at the root of the tree it was in
          node = 0_I4P
          event = EVENT_NONE
@@ -119,7 +120,7 @@ contains
       integer(I4P)             :: s        !< Counter.
       logical                  :: handled  !< An extension answered.
 
-      kind = doc%node_kind(n)
+      kind = node_kind_trusted(doc, n)
       if (kind >= NODE_EXTENSION_FIRST) then
          do s=1, size(slots, kind=I4P)
             if (.not. slots(s)%enabled) cycle

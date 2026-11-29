@@ -50,7 +50,9 @@ module baruch_blocks
 !< line. The line ranges an extension's block receives cannot hold part of a tab: a tab partly consumed by a container
 !< marker is given whole.
 use penf,                      only : I4P
-use baruch_document,           only : markdown_document
+use baruch_document,           only : markdown_document, node_kind_trusted, parent_trusted, first_child_trusted, &
+                                      last_child_trusted, next_sibling_trusted, prev_sibling_trusted, &
+                                      int_slot_trusted, line_first_trusted, line_last_trusted
 use baruch_extension,          only : extension_slot, BLOCK_UNMATCHED, BLOCK_MATCHED, BLOCK_FINISHED, &
                                       CONTENT_NONE, CONTENT_BLOCKS, CONTENT_LINES
 use baruch_kinds_nodes,        only : NODE_DOCUMENT, NODE_BLOCK_QUOTE, NODE_LIST, NODE_ITEM, NODE_CODE_BLOCK,         &
@@ -156,7 +158,7 @@ contains
    logical                                  :: done        !< The line is consumed.
    logical                                  :: underline   !< A setext underline the core left as paragraph text.
 
-   call p%start_line(ln, doc%line_first(ln), doc%line_last(ln))
+   call p%start_line(ln, line_first_trusted(doc, ln), line_last_trusted(doc, ln))
    underline = .false.
    ! 1. continuation of the open blocks
    matched = 1_I4P
@@ -200,7 +202,7 @@ contains
       matched = d
       ! a block's span ends at its last line with content past the markers of its containers (the `>` of a line in a
       ! quote is not the content of a list inside it); a list matches every line, its span ends with its last item's
-      if (.not. p%blank .and. doc%node_kind(p%open_node(d)) /= NODE_LIST) p%open_last(d) = p%ll
+      if (.not. p%blank .and. node_kind_trusted(doc, p%open_node(d)) /= NODE_LIST) p%open_last(d) = p%ll
    enddo
    ! 2. block starts, at the deepest matched block
    cont = matched
@@ -248,7 +250,7 @@ contains
 
    match = BLOCK_UNMATCHED
    n = p%open_node(d)
-   select case(doc%node_kind(n))
+   select case(node_kind_trusted(doc, n))
    case(NODE_BLOCK_QUOTE)
       if (p%indent <= 3_I4P .and. p%char_at(p%nonspace) == '>') then
          call p%advance_columns(p%indent + 1_I4P)
@@ -260,7 +262,7 @@ contains
       if (p%blank) then
          if (p%flag(n, FLAG_LIST_LAST_LINE_BLANK) .and. p%indent == 0_I4P) then
             ! a second blank line: every open block below already closed at the first (no quadratic walk of deep lists)
-            tip = doc%node_kind(p%open_node(p%depth))
+            tip = node_kind_trusted(doc, p%open_node(p%depth))
             if (p%open_owner(p%depth) == 0_I4P .and. (tip == NODE_CODE_BLOCK .or. tip == NODE_HTML_BLOCK)) &
                call p%add_line()
             match = LINE_DONE
@@ -279,7 +281,7 @@ contains
          match = BLOCK_MATCHED
       endif
    case(NODE_CODE_BLOCK)
-      if (doc%int_slot(n, SLOT_CODE_FORM) == CODE_INDENTED) then
+      if (int_slot_trusted(doc, n, SLOT_CODE_FORM) == CODE_INDENTED) then
          if (p%indent >= CODE_INDENT) then
             call p%advance_columns(CODE_INDENT)
             match = BLOCK_MATCHED
@@ -288,11 +290,11 @@ contains
             match = BLOCK_MATCHED
          endif
       else
-         fence = achar(doc%int_slot(n, SLOT_CODE_FENCE_CHAR))
+         fence = achar(int_slot_trusted(doc, n, SLOT_CODE_FENCE_CHAR))
          length = 0_I4P
          if (p%indent <= 3_I4P .and. p%char_at(p%nonspace) == fence) &
             length = scan_close_fence(p%src(p%lf:p%ll), p%nonspace, fence)
-         if (length >= doc%int_slot(n, SLOT_CODE_FENCE_LENGTH) .and. length > 0_I4P) then
+         if (length >= int_slot_trusted(doc, n, SLOT_CODE_FENCE_LENGTH) .and. length > 0_I4P) then
             p%open_last(d) = p%ll
             call close_blocks(p, doc, slots, d, ierr, msg)
             match = BLOCK_FINISHED
@@ -371,14 +373,14 @@ contains
    content = CONTENT_NONE
    if (.not. doc%is_node(node)) then
       why = 'returned node '//istr(node)//', not a node of the document'
-   elseif (doc%node_kind(node) < NODE_EXTENSION_FIRST .or. doc%kind_is_inline(doc%node_kind(node))) then
-      why = 'returned node '//istr(node)//' of kind '//istr(doc%node_kind(node))//', not a block kind of an extension'
-   elseif (doc%parent(node) /= 0_I4P .or. doc%first_child(node) /= 0_I4P) then
+   elseif (node_kind_trusted(doc, node) < NODE_EXTENSION_FIRST .or. doc%kind_is_inline(node_kind_trusted(doc, node))) then
+      why = 'returned node '//istr(node)//' of kind '//istr(node_kind_trusted(doc, node))//', not a block kind of an extension'
+   elseif (parent_trusted(doc, node) /= 0_I4P .or. first_child_trusted(doc, node) /= 0_I4P) then
       why = 'returned node '//istr(node)//', not a new detached block (it has a parent or children)'
    else
-      content = slots(o)%ext%block_content(doc%node_kind(node))
+      content = slots(o)%ext%block_content(node_kind_trusted(doc, node))
       if (content /= CONTENT_NONE .and. content /= CONTENT_BLOCKS .and. content /= CONTENT_LINES) then
-         why = 'block_content of kind '//istr(doc%node_kind(node))//' is '//istr(content)// &
+         why = 'block_content of kind '//istr(node_kind_trusted(doc, node))//' is '//istr(content)// &
                ', not CONTENT_NONE, CONTENT_BLOCKS or CONTENT_LINES'
       elseif (consumed < 0_I4P .or. consumed > p%remaining()) then
          why = 'consumed '//istr(consumed)//' bytes of the '//istr(p%remaining())//' left in the line'
@@ -390,7 +392,7 @@ contains
       endif
    endif
    if (len(why) > 0) then
-      if (doc%is_node(node) .and. doc%parent(node) == 0_I4P .and. node /= doc%root()) call doc%unlink(node)
+      if (doc%is_node(node) .and. parent_trusted(doc, node) == 0_I4P .and. node /= doc%root()) call doc%unlink(node)
       call contract(slots, o, 'block_start', p%ln, why, ierr, msg)
       return
    endif
@@ -619,9 +621,9 @@ contains
    match = .false.
    n = p%open_node(cont)
    if (p%open_owner(cont) /= 0_I4P) return
-   if (doc%node_kind(n) /= NODE_LIST) return
-   match = doc%int_slot(n, SLOT_LIST_TYPE) == merge(LIST_ORDERED, LIST_BULLET, ordered) .and. &
-           doc%int_slot(n, SLOT_LIST_MARKER) == marker
+   if (node_kind_trusted(doc, n) /= NODE_LIST) return
+   match = int_slot_trusted(doc, n, SLOT_LIST_TYPE) == merge(LIST_ORDERED, LIST_BULLET, ordered) .and. &
+           int_slot_trusted(doc, n, SLOT_LIST_MARKER) == marker
    endfunction lists_match
 
    subroutine setext_heading(p, doc, cont, level, done, ierr, msg)
@@ -680,7 +682,7 @@ contains
 
    call p%find_nonspace()
    n = p%open_node(c)
-   k = doc%node_kind(n)
+   k = node_kind_trusted(doc, n)
    ! bookkeeping for tight and loose lists (cmark's rules)
    if (p%blank) then
       last = last_real_child(doc, n)
@@ -692,7 +694,7 @@ contains
       case(NODE_BLOCK_QUOTE, NODE_HEADING, NODE_THEMATIC_BREAK)
          blank = .false. ! a block quote line starts with `>`
       case(NODE_CODE_BLOCK)
-         blank = doc%int_slot(n, SLOT_CODE_FORM) /= CODE_FENCED ! blanks in fenced code do not count
+         blank = int_slot_trusted(doc, n, SLOT_CODE_FORM) /= CODE_FENCED ! blanks in fenced code do not count
       case(NODE_ITEM)
          blank = first_real_child(doc, n) /= 0_I4P .or. p%open_b(c) /= p%ln ! an empty item opened on this line
       endselect
@@ -773,7 +775,7 @@ contains
    integer(I4P),              intent(inout) :: ierr     !< Status.
    character(:), allocatable, intent(inout) :: msg      !< Message.
 
-   do while (.not. can_hold(p, doc, slots, p%depth, doc%node_kind(node)))
+   do while (.not. can_hold(p, doc, slots, p%depth, node_kind_trusted(doc, node)))
       call close_blocks(p, doc, slots, p%depth, ierr, msg)
       if (ierr /= BARUCH_OK) return
    enddo
@@ -798,9 +800,9 @@ contains
    if (p%open_content(d) /= CONTENT_BLOCKS) return
    o = p%open_owner(d)
    if (o > 0_I4P) then
-      can = slots(o)%ext%can_contain(doc%node_kind(p%open_node(d)), kind)
+      can = slots(o)%ext%can_contain(node_kind_trusted(doc, p%open_node(d)), kind)
    else
-      select case(doc%node_kind(p%open_node(d)))
+      select case(node_kind_trusted(doc, p%open_node(d)))
       case(NODE_DOCUMENT, NODE_BLOCK_QUOTE, NODE_ITEM)
          can = .true.
       case(NODE_LIST)
@@ -843,7 +845,7 @@ contains
             return
          endif
       else
-         select case(doc%node_kind(n))
+         select case(node_kind_trusted(doc, n))
          case(NODE_PARAGRAPH)
             call finish_paragraph(p, doc, n, ierr, msg)
          case(NODE_HEADING)
@@ -938,7 +940,7 @@ contains
    integer(I4P)                             :: last  !< Last line of the literal.
    integer(I4P)                             :: k     !< Byte.
 
-   if (doc%int_slot(n, SLOT_CODE_FORM) == CODE_FENCED) then
+   if (int_slot_trusted(doc, n, SLOT_CODE_FORM) == CODE_FENCED) then
       if (p%tip_lines > 0_I4P) then
          a = p%tip_first(1)
          b = p%tip_last(1)
@@ -981,16 +983,16 @@ contains
    integer(I4P)                           :: next  !< Next real sibling of `sub`.
 
    tight = .true.
-   item = doc%first_child(list)
+   item = first_child_trusted(doc, list)
    do while (item /= 0_I4P)
-      if (p%flag(item, FLAG_LAST_LINE_BLANK) .and. doc%next_sibling(item) /= 0_I4P) then
+      if (p%flag(item, FLAG_LAST_LINE_BLANK) .and. next_sibling_trusted(doc, item) /= 0_I4P) then
          tight = .false.
          return
       endif
       sub = first_real_child(doc, item)
       do while (sub /= 0_I4P)
          next = next_real_sibling(doc, sub)
-         if (doc%next_sibling(item) /= 0_I4P .or. next /= 0_I4P) then
+         if (next_sibling_trusted(doc, item) /= 0_I4P .or. next /= 0_I4P) then
             if (ends_with_blank_line(p, doc, sub)) then
                tight = .false.
                return
@@ -998,7 +1000,7 @@ contains
          endif
          sub = next
       enddo
-      item = doc%next_sibling(item)
+      item = next_sibling_trusted(doc, item)
    enddo
    endfunction list_is_tight
 
@@ -1016,7 +1018,7 @@ contains
    do
       if (p%flag(n, FLAG_LAST_LINE_CHECKED)) exit
       call p%set_flag(n, FLAG_LAST_LINE_CHECKED, .true.)
-      if (doc%node_kind(n) /= NODE_LIST .and. doc%node_kind(n) /= NODE_ITEM) exit
+      if (node_kind_trusted(doc, n) /= NODE_LIST .and. node_kind_trusted(doc, n) /= NODE_ITEM) exit
       last = last_real_child(doc, n)
       if (last == 0_I4P) exit
       n = last
@@ -1174,10 +1176,10 @@ contains
    integer(I4P),            intent(in) :: n   !< Node.
    integer(I4P)                        :: c   !< Child.
 
-   c = doc%first_child(n)
+   c = first_child_trusted(doc, n)
    do while (c /= 0_I4P)
-      if (doc%node_kind(c) /= NODE_LINK_REFERENCE_DEFINITION) exit
-      c = doc%next_sibling(c)
+      if (node_kind_trusted(doc, c) /= NODE_LINK_REFERENCE_DEFINITION) exit
+      c = next_sibling_trusted(doc, c)
    enddo
    endfunction first_real_child
 
@@ -1187,10 +1189,10 @@ contains
    integer(I4P),            intent(in) :: n   !< Node.
    integer(I4P)                        :: c   !< Child.
 
-   c = doc%last_child(n)
+   c = last_child_trusted(doc, n)
    do while (c /= 0_I4P)
-      if (doc%node_kind(c) /= NODE_LINK_REFERENCE_DEFINITION) exit
-      c = doc%prev_sibling(c)
+      if (node_kind_trusted(doc, c) /= NODE_LINK_REFERENCE_DEFINITION) exit
+      c = prev_sibling_trusted(doc, c)
    enddo
    endfunction last_real_child
 
@@ -1200,10 +1202,10 @@ contains
    integer(I4P),            intent(in) :: n   !< Node.
    integer(I4P)                        :: s   !< Sibling.
 
-   s = doc%next_sibling(n)
+   s = next_sibling_trusted(doc, n)
    do while (s /= 0_I4P)
-      if (doc%node_kind(s) /= NODE_LINK_REFERENCE_DEFINITION) exit
-      s = doc%next_sibling(s)
+      if (node_kind_trusted(doc, s) /= NODE_LINK_REFERENCE_DEFINITION) exit
+      s = next_sibling_trusted(doc, s)
    enddo
    endfunction next_real_sibling
 

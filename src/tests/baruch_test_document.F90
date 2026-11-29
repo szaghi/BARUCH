@@ -12,6 +12,7 @@ implicit none
 call test_empty
 call test_by_hand
 call test_misuse
+call test_public_checks
 call test_editing
 call test_attributes
 call test_kinds
@@ -153,6 +154,119 @@ contains
    call doc%set_list_type(l, LIST_ORDERED, stat=stat, errmsg=errmsg)
    call check(stat == BARUCH_OK .and. len(errmsg) == 0, 'misuse: success does not clear the status')
    endsubroutine test_misuse
+
+   subroutine test_public_checks()
+   !< The library reads its own trees through trusted procedures (plan szaghi/BARUCH#6, step 2.1); a client's handle
+   !< still goes through the public checks. On a document parsed, rendered and written by the library, each read
+   !< accessor the library now reads with the trusted procedures returns its default, the status and the message it
+   !< returned before, word for word: for a handle that is not a node (0, beyond the last node), a tombstone, a node
+   !< of another kind, a line or a byte range outside the source.
+   character(*), parameter   :: SOURCE = '# Title'//new_line('a')//new_line('a')//'Some *text* and [a link](/url "t").' !< Text.
+   character(*), parameter   :: P = 'markdown_document%' !< Prefix of the messages.
+   type(markdown_document)   :: doc     !< Document.
+   type(markdown_options)    :: options !< Options.
+   character(:), allocatable :: out     !< Rendering, Markdown.
+   character(:), allocatable :: errmsg  !< Message.
+   character(:), allocatable :: s       !< String.
+   character(:), allocatable :: none    !< Message tail of a handle that is not a node.
+   integer(I4P)              :: h, para, text, over, last, lines, bytes !< Nodes, counts.
+   integer(I4P)              :: v       !< Value.
+   integer(I4P)              :: stat    !< Status.
+   logical                   :: tight   !< A list's tightness.
+
+   call doc%load(SOURCE)
+   call options%parse(doc, stat=stat)
+   call check(stat == BARUCH_OK, 'public checks: parse')
+   call options%render_html(doc, out, stat=stat)
+   call check(stat == BARUCH_OK .and. len(out) > 0, 'public checks: render')
+   call options%write_markdown(doc, out, stat=stat)
+   call check(stat == BARUCH_OK .and. len(out) > 0, 'public checks: write')
+   h = doc%first_child(doc%root())
+   para = doc%next_sibling(h)
+   text = doc%first_child(para)
+   last = doc%last_node()
+   over = last + 1_I4P
+   lines = doc%lines_number()
+   bytes = doc%source_length()
+   none = ' is not a node (the document has '//istr(last)//')'
+   ! handles that are not nodes: BARUCH_ERR_NODE, the default result
+   v = doc%node_kind(0_I4P, stat=stat, errmsg=errmsg)
+   call expect(v == NODE_NONE, stat, errmsg, BARUCH_ERR_NODE, P//'node_kind: 0'//none, 'node_kind(0)')
+   v = doc%parent(over, stat=stat, errmsg=errmsg)
+   call expect(v == 0_I4P, stat, errmsg, BARUCH_ERR_NODE, P//'parent: '//istr(over)//none, 'parent(last + 1)')
+   v = doc%first_child(0_I4P, stat=stat, errmsg=errmsg)
+   call expect(v == 0_I4P, stat, errmsg, BARUCH_ERR_NODE, P//'first_child: 0'//none, 'first_child(0)')
+   v = doc%last_child(over, stat=stat, errmsg=errmsg)
+   call expect(v == 0_I4P, stat, errmsg, BARUCH_ERR_NODE, P//'last_child: '//istr(over)//none, 'last_child(last + 1)')
+   v = doc%next_sibling(0_I4P, stat=stat, errmsg=errmsg)
+   call expect(v == 0_I4P, stat, errmsg, BARUCH_ERR_NODE, P//'next_sibling: 0'//none, 'next_sibling(0)')
+   v = doc%prev_sibling(over, stat=stat, errmsg=errmsg)
+   call expect(v == 0_I4P, stat, errmsg, BARUCH_ERR_NODE, P//'prev_sibling: '//istr(over)//none, 'prev_sibling(last + 1)')
+   v = doc%span_first(0_I4P, stat=stat, errmsg=errmsg)
+   call expect(v == 0_I4P, stat, errmsg, BARUCH_ERR_NODE, P//'span_first: 0'//none, 'span_first(0)')
+   v = doc%span_last(over, stat=stat, errmsg=errmsg)
+   call expect(v == -1_I4P, stat, errmsg, BARUCH_ERR_NODE, P//'span_last: '//istr(over)//none, 'span_last(last + 1)')
+   v = doc%int_slot(0_I4P, 1_I4P, stat=stat, errmsg=errmsg)
+   call expect(v == 0_I4P, stat, errmsg, BARUCH_ERR_NODE, P//'int_slot: 0'//none, 'int_slot(0)')
+   s = doc%string_slot(over, 1_I4P, stat=stat, errmsg=errmsg)
+   call expect(len(s) == 0, stat, errmsg, BARUCH_ERR_NODE, P//'string_slot: '//istr(over)//none, 'string_slot(last + 1)')
+   s = doc%literal(0_I4P, stat=stat, errmsg=errmsg)
+   call expect(len(s) == 0, stat, errmsg, BARUCH_ERR_NODE, P//'literal: 0'//none, 'literal(0)')
+   ! nodes of another kind: BARUCH_ERR_KIND
+   v = doc%heading_level(para, stat=stat, errmsg=errmsg)
+   call expect(v == 0_I4P, stat, errmsg, BARUCH_ERR_KIND, P//'heading_level: node '//istr(para)//' is a paragraph, not a heading', &
+               'heading_level of a paragraph')
+   v = doc%list_type(h, stat=stat, errmsg=errmsg)
+   call expect(v == 0_I4P, stat, errmsg, BARUCH_ERR_KIND, P//'list_type: node '//istr(h)//' is a heading, not a list', &
+               'list_type of a heading')
+   v = doc%list_start(para, stat=stat, errmsg=errmsg)
+   call expect(v == 0_I4P, stat, errmsg, BARUCH_ERR_KIND, P//'list_start: node '//istr(para)//' is a paragraph, not a list', &
+               'list_start of a paragraph')
+   tight = doc%list_tight(text, stat=stat, errmsg=errmsg)
+   call expect(.not. tight, stat, errmsg, BARUCH_ERR_KIND, P//'list_tight: node '//istr(text)//' is a text, not a list', &
+               'list_tight of a text')
+   s = doc%literal(para, stat=stat, errmsg=errmsg)
+   call expect(len(s) == 0, stat, errmsg, BARUCH_ERR_KIND, &
+               P//'literal: node '//istr(para)//' is a paragraph, not a text, code, HTML, code block or extension node', &
+               'literal of a paragraph')
+   s = doc%info(text, stat=stat, errmsg=errmsg)
+   call expect(len(s) == 0, stat, errmsg, BARUCH_ERR_KIND, P//'info: node '//istr(text)//' is a text, not a code block', &
+               'info of a text')
+   s = doc%destination(text, stat=stat, errmsg=errmsg)
+   call expect(len(s) == 0, stat, errmsg, BARUCH_ERR_KIND, &
+               P//'destination: node '//istr(text)//' is a text, not a link, an image or a link reference definition', &
+               'destination of a text')
+   s = doc%title(para, stat=stat, errmsg=errmsg)
+   call expect(len(s) == 0, stat, errmsg, BARUCH_ERR_KIND, &
+               P//'title: node '//istr(para)//' is a paragraph, not a link, an image or a link reference definition', &
+               'title of a paragraph')
+   s = doc%label(h, stat=stat, errmsg=errmsg)
+   call expect(len(s) == 0, stat, errmsg, BARUCH_ERR_KIND, P//'label: node '//istr(h)//' is a heading, not a link, an image or '// &
+               'a link reference definition', 'label of a heading')
+   ! lines and byte ranges outside the source: BARUCH_ERR_ARGUMENT
+   v = doc%line_first(0_I4P, stat=stat, errmsg=errmsg)
+   call expect(v == 0_I4P, stat, errmsg, BARUCH_ERR_ARGUMENT, P//'line_first: 0 is not a line (the source has '//istr(lines)//')', &
+               'line_first(0)')
+   v = doc%line_last(lines + 1_I4P, stat=stat, errmsg=errmsg)
+   call expect(v == 0_I4P, stat, errmsg, BARUCH_ERR_ARGUMENT, &
+               P//'line_last: '//istr(lines + 1_I4P)//' is not a line (the source has '//istr(lines)//')', &
+               'line_last(lines + 1)')
+   s = doc%source_slice(2_I4P, bytes + 1_I4P, stat=stat, errmsg=errmsg)
+   call expect(len(s) == 0, stat, errmsg, BARUCH_ERR_ARGUMENT, P//'source_slice: bytes 2 to '//istr(bytes + 1_I4P)// &
+               ' are not a range of the source (1 to '//istr(bytes)//')', 'source_slice beyond the source')
+   ! a tombstone: BARUCH_ERR_NODE, the default result
+   call doc%unlink(text, stat=stat)
+   call check(stat == BARUCH_OK, 'public checks: unlink')
+   s = doc%literal(text, stat=stat, errmsg=errmsg)
+   call expect(len(s) == 0, stat, errmsg, BARUCH_ERR_NODE, P//'literal: node '//istr(text)//' was unlinked (a tombstone until '// &
+               'compact)', 'literal of a tombstone')
+   v = doc%node_kind(text, stat=stat, errmsg=errmsg)
+   call expect(v == NODE_NONE, stat, errmsg, BARUCH_ERR_NODE, P//'node_kind: node '//istr(text)//' was unlinked (a tombstone '// &
+               'until compact)', 'node_kind of a tombstone')
+   ! a live node clears the status
+   v = doc%node_kind(para, stat=stat, errmsg=errmsg)
+   call expect(v == NODE_PARAGRAPH, stat, errmsg, BARUCH_OK, '', 'node_kind of a paragraph')
+   endsubroutine test_public_checks
 
    subroutine test_editing()
    !< Prepend, insert after, moves, cycles refused, the root protected, subtree unlink, typed setters.
@@ -444,6 +558,20 @@ contains
    write(buf, '(I0)') i
    s = trim(buf)
    endfunction istr
+
+   subroutine expect(result_ok, stat, errmsg, code, message, what)
+   !< Check the default result, the status and the message of an accessor's call.
+   logical,      intent(in) :: result_ok !< The result is the documented one.
+   integer(I4P), intent(in) :: stat      !< Status obtained.
+   character(*), intent(in) :: errmsg    !< Message obtained.
+   integer(I4P), intent(in) :: code      !< Status expected.
+   character(*), intent(in) :: message   !< Message expected.
+   character(*), intent(in) :: what      !< The call.
+
+   call check(result_ok, 'public checks: the result of '//what)
+   call check(stat == code, 'public checks: the status of '//what//' is '//istr(stat))
+   call check_string(errmsg, message, 'public checks: the message of '//what)
+   endsubroutine expect
 
    subroutine check(condition, what)
    !< Stop the test if a condition is false.

@@ -63,7 +63,10 @@ module baruch_inlines
 !< processed, and a link deactivates every `[` before it (links do not nest; the walk stops at the first inactive one,
 !< as cmark's). The look-ahead for a `[label]` is bounded by 999 characters.
 use penf,                only : I4P
-use baruch_document,     only : markdown_document, insert_after_trusted, insert_before_trusted
+use baruch_document,     only : markdown_document, insert_after_trusted, insert_before_trusted, node_kind_trusted, &
+                                parent_trusted, first_child_trusted, next_sibling_trusted, span_first_trusted, &
+                                span_last_trusted, literal_trusted, destination_trusted, title_trusted, &
+                                line_first_trusted, line_last_trusted
 use baruch_extension,    only : extension_slot
 use baruch_kinds_nodes,  only : NODE_PARAGRAPH, NODE_HEADING, NODE_TEXT, NODE_SOFTBREAK, NODE_LINEBREAK, NODE_CODE, &
                                 NODE_HTML_INLINE, NODE_EMPH, NODE_STRONG, NODE_LINK, NODE_IMAGE, SLOT_EMPHASIS_CHAR,  &
@@ -182,12 +185,12 @@ contains
    last = doc%last_node()
    do n=1, last ! the blocks were all created before: the inline nodes come after `last`
       if (.not. doc%is_node(n)) cycle
-      if (doc%node_kind(n) /= NODE_PARAGRAPH .and. doc%node_kind(n) /= NODE_HEADING) then
-         if (.not. extension_inlines(p, doc, slots, doc%node_kind(n))) cycle
+      if (node_kind_trusted(doc, n) /= NODE_PARAGRAPH .and. node_kind_trusted(doc, n) /= NODE_HEADING) then
+         if (.not. extension_inlines(p, doc, slots, node_kind_trusted(doc, n))) cycle
       endif
-      t = doc%first_child(n)
+      t = first_child_trusted(doc, n)
       if (t == 0_I4P) cycle
-      if (doc%node_kind(t) /= NODE_TEXT .or. doc%next_sibling(t) /= 0_I4P) cycle
+      if (node_kind_trusted(doc, t) /= NODE_TEXT .or. next_sibling_trusted(doc, t) /= 0_I4P) cycle
       call parse_block(p, doc, slots, n, t, ierr, msg)
       if (ierr /= BARUCH_OK) exit
       parsed = .true.
@@ -338,10 +341,10 @@ contains
    character(:), allocatable, intent(inout) :: msg   !< Message.
 
    p%block = block
-   p%subj = doc%literal(t)
+   p%subj = literal_trusted(doc, t)
    p%n = len(p%subj, kind=I4P)
    p%pos = 1_I4P
-   call map_lines(p, doc, doc%span_first(t))
+   call map_lines(p, doc, span_first_trusted(doc, t))
    call doc%unlink(t, stat=ierr, errmsg=msg)
    if (ierr /= BARUCH_OK) return
    p%text_used = 0_I4P
@@ -390,7 +393,7 @@ contains
    ln = 1_I4P
    do while (lo <= hi)
       mid = (lo + hi) / 2_I4P
-      if (doc%line_first(mid) <= first) then
+      if (line_first_trusted(doc, mid) <= first) then
          ln = mid
          lo = mid + 1_I4P
       else
@@ -412,9 +415,9 @@ contains
       elseif (ln > nl) then ! not a parsed text node: keep the offsets where they are
          p%line_src(p%lines) = p%line_src(p%lines - 1_I4P) + a - p%line_subj(p%lines - 1_I4P)
       else
-         e = doc%line_last(ln)
+         e = line_last_trusted(doc, ln)
          if (k == 0_I4P) then ! the last line: its trailing white space is not in the subject
-            do while (e >= doc%line_first(ln))
+            do while (e >= line_first_trusted(doc, ln))
                if (p%src(e:e) /= ' ' .and. p%src(e:e) /= TAB) exit
                e = e - 1_I4P
             enddo
@@ -592,11 +595,11 @@ contains
       why = 'returned node '//istr(node)//', not a node of the document'
    elseif (node <= before) then
       why = 'returned node '//istr(node)//', not a node created by the call'
-   elseif (doc%node_kind(node) < NODE_EXTENSION_FIRST .or. .not. doc%kind_is_inline(doc%node_kind(node))) then
-      why = 'returned node '//istr(node)//' of kind '//istr(doc%node_kind(node))//', not an inline kind of an extension'
-   elseif (doc%parent(node) /= 0_I4P) then
+   elseif (node_kind_trusted(doc, node) < NODE_EXTENSION_FIRST .or. .not. doc%kind_is_inline(node_kind_trusted(doc, node))) then
+      why = 'returned node '//istr(node)//' of kind '//istr(node_kind_trusted(doc, node))//', not an inline kind of an extension'
+   elseif (parent_trusted(doc, node) /= 0_I4P) then
       why = 'returned node '//istr(node)//', not detached (it has a parent)'
-   elseif (childless .and. doc%first_child(node) /= 0_I4P) then
+   elseif (childless .and. first_child_trusted(doc, node) /= 0_I4P) then
       why = 'returned node '//istr(node)//' with children (the parser moves the content into it)'
    endif
    endfunction new_inline
@@ -607,7 +610,7 @@ contains
    integer(I4P),            intent(in)    :: node !< Node.
 
    if (.not. doc%is_node(node)) return
-   if (doc%parent(node) == 0_I4P .and. node /= doc%root()) call doc%unlink(node)
+   if (parent_trusted(doc, node) == 0_I4P .and. node /= doc%root()) call doc%unlink(node)
    endsubroutine drop_detached
 
    subroutine handle_newline(p, doc, ierr, msg)
@@ -696,7 +699,7 @@ contains
    if (ierr == BARUCH_OK) call doc%set_literal(node, code_content(p%subj(p%pos:closer-1)), stat=ierr, errmsg=msg)
    if (ierr == BARUCH_OK) call doc%set_int_slot(node, SLOT_CODE_TICKS, length, stat=ierr, errmsg=msg)
    if (ierr == BARUCH_OK) then ! as written, when it is not the content: line endings, padding
-      if (len(doc%literal(node)) /= closer - p%pos .or. index(p%subj(p%pos:closer-1), LF) > 0) &
+      if (len(literal_trusted(doc, node)) /= closer - p%pos .or. index(p%subj(p%pos:closer-1), LF) > 0) &
          call doc%set_string_slot(node, STRING_RAW, p%subj(p%pos:closer-1), stat=ierr, errmsg=msg)
    endif
    p%pos = closer + length
@@ -1227,9 +1230,9 @@ contains
                                                    errmsg=msg)
    endif
    if (ierr == BARUCH_OK) call doc%set_span(emph, source_byte(p, first), source_byte(p, last), stat=ierr, errmsg=msg)
-   t = doc%next_sibling(onode) ! the new node is linked after its children: no ancestor walk per child
+   t = next_sibling_trusted(doc, onode) ! the new node is linked after its children: no ancestor walk per child
    do while (ierr == BARUCH_OK .and. t /= cnode .and. t /= 0_I4P)
-      next = doc%next_sibling(t)
+      next = next_sibling_trusted(doc, t)
       call doc%append_child(emph, t, stat=ierr, errmsg=msg)
       t = next
    enddo
@@ -1392,8 +1395,8 @@ contains
       endif
       if (def /= 0_I4P) then
          ok = .true.
-         destination = doc%destination(def)
-         title = doc%title(def)
+         destination = destination_trusted(doc, def)
+         title = title_trusted(doc, def)
       endif
    endif
    if (.not. ok) then
@@ -1442,9 +1445,9 @@ contains
    if (ierr == BARUCH_OK) call doc%set_destination(link, destination, stat=ierr, errmsg=msg)
    if (ierr == BARUCH_OK .and. len(title) > 0) call doc%set_title(link, title, stat=ierr, errmsg=msg)
    if (ierr == BARUCH_OK .and. len(label) > 0) call doc%set_label(link, label, stat=ierr, errmsg=msg)
-   t = doc%next_sibling(opener) ! the new node is linked after its children: no ancestor walk per child
+   t = next_sibling_trusted(doc, opener) ! the new node is linked after its children: no ancestor walk per child
    do while (ierr == BARUCH_OK .and. t /= 0_I4P)
-      next = doc%next_sibling(t)
+      next = next_sibling_trusted(doc, t)
       call doc%append_child(link, t, stat=ierr, errmsg=msg)
       t = next
    enddo
@@ -1608,37 +1611,38 @@ contains
    integer(I4P)                             :: bytes !< Bytes of the run.
    integer(I4P)                             :: next  !< Next node in the visit.
 
-   n = doc%first_child(top)
+   n = first_child_trusted(doc, top)
    do while (n /= 0_I4P)
-      if (doc%node_kind(n) == NODE_TEXT) then
-         after = doc%next_sibling(n)
+      if (node_kind_trusted(doc, n) == NODE_TEXT) then
+         after = next_sibling_trusted(doc, n)
          if (after /= 0_I4P) then
-            if (doc%node_kind(after) == NODE_TEXT) then
+            if (node_kind_trusted(doc, after) == NODE_TEXT) then
                bytes = 0_I4P
                s = n
                do while (s /= 0_I4P)
-                  if (doc%node_kind(s) /= NODE_TEXT) exit
-                  bytes = bytes + len(doc%literal(s), kind=I4P)
-                  s = doc%next_sibling(s)
+                  if (node_kind_trusted(doc, s) /= NODE_TEXT) exit
+                  bytes = bytes + len(literal_trusted(doc, s), kind=I4P)
+                  s = next_sibling_trusted(doc, s)
                enddo
                allocate(character(bytes) :: text)
                bytes = 0_I4P
                s = n
                do while (s /= 0_I4P)
-                  if (doc%node_kind(s) /= NODE_TEXT) exit
-                  piece = doc%literal(s)
+                  if (node_kind_trusted(doc, s) /= NODE_TEXT) exit
+                  piece = literal_trusted(doc, s)
                   text(bytes+1:bytes+len(piece)) = piece
                   bytes = bytes + len(piece, kind=I4P)
                   after = s
-                  s = doc%next_sibling(s)
+                  s = next_sibling_trusted(doc, s)
                enddo
                call doc%set_literal(n, text, stat=ierr, errmsg=msg)
-               if (ierr == BARUCH_OK) call doc%set_span(n, doc%span_first(n), doc%span_last(after), stat=ierr, errmsg=msg)
+               if (ierr == BARUCH_OK) call doc%set_span(n, span_first_trusted(doc, n), span_last_trusted(doc, after), &
+                                                        stat=ierr, errmsg=msg)
                deallocate(text)
                do while (ierr == BARUCH_OK) ! unlink the others
-                  s = doc%next_sibling(n)
+                  s = next_sibling_trusted(doc, n)
                   if (s == 0_I4P) exit
-                  if (doc%node_kind(s) /= NODE_TEXT) exit
+                  if (node_kind_trusted(doc, s) /= NODE_TEXT) exit
                   call doc%unlink(s, stat=ierr, errmsg=msg)
                enddo
                if (ierr /= BARUCH_OK) return
@@ -1646,10 +1650,10 @@ contains
          endif
       endif
       ! the next node: the first child, else the next sibling of the node or of its nearest ancestor below `top`
-      next = doc%first_child(n)
+      next = first_child_trusted(doc, n)
       do while (next == 0_I4P .and. n /= top)
-         next = doc%next_sibling(n)
-         if (next == 0_I4P) n = doc%parent(n)
+         next = next_sibling_trusted(doc, n)
+         if (next == 0_I4P) n = parent_trusted(doc, n)
       enddo
       n = next
    enddo

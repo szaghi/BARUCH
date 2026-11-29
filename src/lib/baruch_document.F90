@@ -35,6 +35,11 @@ implicit none
 private
 public :: markdown_document
 public :: insert_before_trusted, insert_after_trusted ! the library's own parsers only, not exported by `baruch`
+public :: node_kind_trusted, parent_trusted, first_child_trusted, last_child_trusted, next_sibling_trusted, &
+          prev_sibling_trusted, span_first_trusted, span_last_trusted, int_slot_trusted, string_slot_trusted,  &
+          heading_level_trusted, list_type_trusted, list_start_trusted, list_tight_trusted, literal_trusted,  &
+          info_trusted, destination_trusted, title_trusted, label_trusted, source_slice_trusted,             &
+          line_first_trusted, line_last_trusted ! trusted reads, the library's own traversal: not exported by `baruch`
 
 integer(I4P), parameter :: CAPACITY_DEFAULT = 64_I4P !< Nodes allocated by `initialize` when no capacity is given.
 integer(I4P), parameter :: LITERAL_KINDS(5) = [NODE_TEXT, NODE_CODE, NODE_HTML_INLINE, NODE_HTML_BLOCK, &
@@ -1803,6 +1808,257 @@ contains
                         ' is not a line (the source has '//istr(self%lines_number())//')', stat, errmsg)
    endif
    endfunction line_ok
+
+   ! trusted reads: the library's own parsers, renderer and writer (not exported by `baruch`)
+   pure function node_kind_trusted(self, n) result(kind)
+   !< `node_kind` without the status, for the library's own traversal: the public accessor's result for every handle
+   !< (`NODE_NONE` for one that is not a node: a tombstone holds `NODE_NONE`, 0 and handles beyond the last node read
+   !< as none). The trusted reads below share this contract: no `stat`, no message, the public default on a handle
+   !< that is not a live node or a node of another kind; the public accessors keep their checks for the clients.
+   type(markdown_document), intent(in) :: self !< Document.
+   integer(I4P),            intent(in) :: n    !< Node.
+   integer(I4P)                        :: kind !< Kind.
+
+   kind = NODE_NONE
+   if (n >= 1_I4P .and. n <= self%nodes_last) kind = self%kind_(n)
+   endfunction node_kind_trusted
+
+   pure function parent_trusted(self, n) result(p)
+   !< `parent` without the status (0 for a handle that is not a node: a tombstone has no links).
+   type(markdown_document), intent(in) :: self !< Document.
+   integer(I4P),            intent(in) :: n    !< Node.
+   integer(I4P)                        :: p    !< Parent.
+
+   p = 0_I4P
+   if (n >= 1_I4P .and. n <= self%nodes_last) p = self%parent_(n)
+   endfunction parent_trusted
+
+   pure function first_child_trusted(self, n) result(c)
+   !< `first_child` without the status (0 for a handle that is not a node).
+   type(markdown_document), intent(in) :: self !< Document.
+   integer(I4P),            intent(in) :: n    !< Node.
+   integer(I4P)                        :: c    !< Child.
+
+   c = 0_I4P
+   if (n >= 1_I4P .and. n <= self%nodes_last) c = self%first_(n)
+   endfunction first_child_trusted
+
+   pure function last_child_trusted(self, n) result(c)
+   !< `last_child` without the status (0 for a handle that is not a node).
+   type(markdown_document), intent(in) :: self !< Document.
+   integer(I4P),            intent(in) :: n    !< Node.
+   integer(I4P)                        :: c    !< Child.
+
+   c = 0_I4P
+   if (n >= 1_I4P .and. n <= self%nodes_last) c = self%last_(n)
+   endfunction last_child_trusted
+
+   pure function next_sibling_trusted(self, n) result(s)
+   !< `next_sibling` without the status (0 for a handle that is not a node).
+   type(markdown_document), intent(in) :: self !< Document.
+   integer(I4P),            intent(in) :: n    !< Node.
+   integer(I4P)                        :: s    !< Sibling.
+
+   s = 0_I4P
+   if (n >= 1_I4P .and. n <= self%nodes_last) s = self%next_(n)
+   endfunction next_sibling_trusted
+
+   pure function prev_sibling_trusted(self, n) result(s)
+   !< `prev_sibling` without the status (0 for a handle that is not a node).
+   type(markdown_document), intent(in) :: self !< Document.
+   integer(I4P),            intent(in) :: n    !< Node.
+   integer(I4P)                        :: s    !< Sibling.
+
+   s = 0_I4P
+   if (n >= 1_I4P .and. n <= self%nodes_last) s = self%prev_(n)
+   endfunction prev_sibling_trusted
+
+   pure function span_first_trusted(self, n) result(first)
+   !< `span_first` without the status (0 for a handle that is not a node: a tombstone has no span).
+   type(markdown_document), intent(in) :: self  !< Document.
+   integer(I4P),            intent(in) :: n     !< Node.
+   integer(I4P)                        :: first !< First byte.
+
+   first = 0_I4P
+   if (n >= 1_I4P .and. n <= self%nodes_last) first = self%span_(1, n)
+   endfunction span_first_trusted
+
+   pure function span_last_trusted(self, n) result(last)
+   !< `span_last` without the status (-1 for a handle that is not a node).
+   type(markdown_document), intent(in) :: self !< Document.
+   integer(I4P),            intent(in) :: n    !< Node.
+   integer(I4P)                        :: last !< Last byte.
+
+   last = -1_I4P
+   if (n >= 1_I4P .and. n <= self%nodes_last) last = self%span_(2, n)
+   endfunction span_last_trusted
+
+   pure function int_slot_trusted(self, n, slot) result(value)
+   !< `int_slot` without the status (0 for a handle that is not a node); `slot` is one of the `SLOT_*` constants.
+   type(markdown_document), intent(in) :: self  !< Document.
+   integer(I4P),            intent(in) :: n     !< Node.
+   integer(I4P),            intent(in) :: slot  !< Slot, 1 to `NODE_INT_SLOTS`.
+   integer(I4P)                        :: value !< Value.
+
+   value = 0_I4P
+   if (n >= 1_I4P .and. n <= self%nodes_last) value = self%ints_(slot, n)
+   endfunction int_slot_trusted
+
+   pure function string_slot_trusted(self, n, slot) result(value)
+   !< `string_slot` without the status (empty for a handle that is not a node); `slot` is one of the `STRING_*`
+   !< constants.
+   type(markdown_document), intent(in) :: self  !< Document.
+   integer(I4P),            intent(in) :: n     !< Node.
+   integer(I4P),            intent(in) :: slot  !< Slot, 1 to `NODE_STRING_SLOTS`.
+   character(:), allocatable           :: value !< Value.
+
+   if (n >= 1_I4P .and. n <= self%nodes_last) then
+      value = self%get_string(self%strs_(slot, n))
+   else
+      value = ''
+   endif
+   endfunction string_slot_trusted
+
+   pure function heading_level_trusted(self, n) result(level)
+   !< `heading_level` without the status (0 for a handle that is not a heading).
+   type(markdown_document), intent(in) :: self  !< Document.
+   integer(I4P),            intent(in) :: n     !< Heading.
+   integer(I4P)                        :: level !< Level.
+
+   level = 0_I4P
+   if (node_kind_trusted(self, n) == NODE_HEADING) level = self%ints_(SLOT_HEADING_LEVEL, n)
+   endfunction heading_level_trusted
+
+   pure function list_type_trusted(self, n) result(ltype)
+   !< `list_type` without the status (0 for a handle that is not a list).
+   type(markdown_document), intent(in) :: self  !< Document.
+   integer(I4P),            intent(in) :: n     !< List.
+   integer(I4P)                        :: ltype !< Type.
+
+   ltype = 0_I4P
+   if (node_kind_trusted(self, n) == NODE_LIST) ltype = self%ints_(SLOT_LIST_TYPE, n)
+   endfunction list_type_trusted
+
+   pure function list_start_trusted(self, n) result(start)
+   !< `list_start` without the status (0 for a handle that is not a list).
+   type(markdown_document), intent(in) :: self  !< Document.
+   integer(I4P),            intent(in) :: n     !< List.
+   integer(I4P)                        :: start !< Start number.
+
+   start = 0_I4P
+   if (node_kind_trusted(self, n) == NODE_LIST) start = self%ints_(SLOT_LIST_START, n)
+   endfunction list_start_trusted
+
+   pure function list_tight_trusted(self, n) result(tight)
+   !< `list_tight` without the status (false for a handle that is not a list).
+   type(markdown_document), intent(in) :: self  !< Document.
+   integer(I4P),            intent(in) :: n     !< List.
+   logical                             :: tight !< Tight.
+
+   tight = .false.
+   if (node_kind_trusted(self, n) == NODE_LIST) tight = self%ints_(SLOT_LIST_TIGHT, n) == 1_I4P
+   endfunction list_tight_trusted
+
+   pure function literal_trusted(self, n) result(value)
+   !< `literal` without the status (empty for a handle that is not a text, code, HTML, code block or extension node).
+   type(markdown_document), intent(in) :: self  !< Document.
+   integer(I4P),            intent(in) :: n     !< Node.
+   character(:), allocatable           :: value !< Content.
+   integer(I4P)                        :: k     !< Kind.
+
+   k = node_kind_trusted(self, n)
+   if (any(LITERAL_KINDS == k) .or. k >= NODE_EXTENSION_FIRST) then
+      value = self%get_string(self%strs_(STRING_LITERAL, n))
+   else
+      value = ''
+   endif
+   endfunction literal_trusted
+
+   pure function info_trusted(self, n) result(value)
+   !< `info` without the status (empty for a handle that is not a code block).
+   type(markdown_document), intent(in) :: self  !< Document.
+   integer(I4P),            intent(in) :: n     !< Code block.
+   character(:), allocatable           :: value !< Info string.
+
+   if (node_kind_trusted(self, n) == NODE_CODE_BLOCK) then
+      value = self%get_string(self%strs_(STRING_INFO, n))
+   else
+      value = ''
+   endif
+   endfunction info_trusted
+
+   pure function destination_trusted(self, n) result(value)
+   !< `destination` without the status (empty for a handle that is not a link, an image or a definition).
+   type(markdown_document), intent(in) :: self  !< Document.
+   integer(I4P),            intent(in) :: n     !< Node.
+   character(:), allocatable           :: value !< Destination.
+
+   if (any(LINK_KINDS == node_kind_trusted(self, n))) then
+      value = self%get_string(self%strs_(STRING_DESTINATION, n))
+   else
+      value = ''
+   endif
+   endfunction destination_trusted
+
+   pure function title_trusted(self, n) result(value)
+   !< `title` without the status (empty for a handle that is not a link, an image or a definition).
+   type(markdown_document), intent(in) :: self  !< Document.
+   integer(I4P),            intent(in) :: n     !< Node.
+   character(:), allocatable           :: value !< Title.
+
+   if (any(LINK_KINDS == node_kind_trusted(self, n))) then
+      value = self%get_string(self%strs_(STRING_TITLE, n))
+   else
+      value = ''
+   endif
+   endfunction title_trusted
+
+   pure function label_trusted(self, n) result(value)
+   !< `label` without the status (empty for a handle that is not a link, an image or a definition).
+   type(markdown_document), intent(in) :: self  !< Document.
+   integer(I4P),            intent(in) :: n     !< Node.
+   character(:), allocatable           :: value !< Label.
+
+   if (any(LINK_KINDS == node_kind_trusted(self, n))) then
+      value = self%get_string(self%strs_(STRING_LABEL, n))
+   else
+      value = ''
+   endif
+   endfunction label_trusted
+
+   pure function source_slice_trusted(self, first, last) result(text)
+   !< `source_slice` without the status (empty for a range that is not one of the source).
+   type(markdown_document), intent(in) :: self  !< Document.
+   integer(I4P),            intent(in) :: first !< First byte.
+   integer(I4P),            intent(in) :: last  !< Last byte.
+   character(:), allocatable           :: text  !< Bytes.
+
+   if (first >= 1_I4P .and. last >= first .and. last <= self%source_length()) then
+      text = self%source_(first:last)
+   else
+      text = ''
+   endif
+   endfunction source_slice_trusted
+
+   pure function line_first_trusted(self, i) result(b)
+   !< `line_first` without the status (0 for no such line).
+   type(markdown_document), intent(in) :: self !< Document.
+   integer(I4P),            intent(in) :: i    !< Line number.
+   integer(I4P)                        :: b    !< First byte.
+
+   b = 0_I4P
+   if (i >= 1_I4P .and. i <= self%lines_number()) b = self%line_first_(i)
+   endfunction line_first_trusted
+
+   pure function line_last_trusted(self, i) result(b)
+   !< `line_last` without the status (0 for no such line).
+   type(markdown_document), intent(in) :: self !< Document.
+   integer(I4P),            intent(in) :: i    !< Line number.
+   integer(I4P)                        :: b    !< Last byte.
+
+   b = 0_I4P
+   if (i >= 1_I4P .and. i <= self%lines_number()) b = self%line_last_(i)
+   endfunction line_last_trusted
 
    ! non type-bound helpers
    pure subroutine destroy_tree(self)

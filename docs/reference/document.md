@@ -206,6 +206,14 @@ empty message on success; otherwise a code and a sentence naming the method and 
 `markdown_document%heading_level: node 2 is a paragraph, not a heading`. Without `stat` the method returns its
 default result and nothing stops.
 
+The checks are the public API's: they catch a client's wrong handle, however the tree was made. The library's own
+traversal, the parser, the HTML renderer, the walk and the tree writer, reads the tree it is working on through
+internal **trusted reads**, not exported by `use baruch` (`node_kind_trusted`, `first_child_trusted`,
+`literal_trusted`...): the same result as the public accessor for every handle (the default for one that is not a
+live node, or a node of another kind), without the status, so a read costs no check, no status reset and no dynamic
+dispatch. A client calling `node_kind`, `literal` or any other accessor gets the checks, the codes and the messages
+of this section.
+
 | Code | |
 |---|---|
 | `BARUCH_OK` | success |

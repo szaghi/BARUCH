@@ -27,7 +27,9 @@ module baruch_html
 !< can embed it) or, with `standalone`, a whole HTML5 document: doctype, `<meta charset="utf-8">`, a `<title>` (the
 !< `title` given, else the plain text of the first heading, else empty), the fragment as the body. Line endings are LF.
 use penf,               only : I4P
-use baruch_document,    only : markdown_document
+use baruch_document,    only : markdown_document, node_kind_trusted, parent_trusted, first_child_trusted, &
+                               heading_level_trusted, list_type_trusted, list_start_trusted, list_tight_trusted, &
+                               literal_trusted, info_trusted, destination_trusted, title_trusted
 use baruch_extension,   only : extension_slot
 use baruch_kinds_nodes, only : NODE_DOCUMENT, NODE_BLOCK_QUOTE, NODE_LIST, NODE_ITEM, NODE_CODE_BLOCK, NODE_HTML_BLOCK, &
                                NODE_PARAGRAPH, NODE_HEADING, NODE_THEMATIC_BREAK, NODE_LINK_REFERENCE_DEFINITION,      &
@@ -219,7 +221,7 @@ contains
    logical                                :: enter !< Entering (or a text).
 
    enter = event /= EVENT_LEAVE_BLOCK .and. event /= EVENT_LEAVE_SPAN
-   select case(doc%node_kind(n))
+   select case(node_kind_trusted(doc, n))
    case(NODE_DOCUMENT, NODE_LINK_REFERENCE_DEFINITION)
    case(NODE_BLOCK_QUOTE)
       call out%cr()
@@ -231,14 +233,14 @@ contains
    case(NODE_LIST)
       if (enter) then
          call out%cr()
-         if (doc%list_type(n) == LIST_BULLET) then
+         if (list_type_trusted(doc, n) == LIST_BULLET) then
             call out%put('<ul>'//LF)
-         elseif (doc%list_start(n) == 1_I4P) then
+         elseif (list_start_trusted(doc, n) == 1_I4P) then
             call out%put('<ol>'//LF)
          else
-            call out%put('<ol start="'//istr(doc%list_start(n))//'">'//LF)
+            call out%put('<ol start="'//istr(list_start_trusted(doc, n))//'">'//LF)
          endif
-      elseif (doc%list_type(n) == LIST_BULLET) then
+      elseif (list_type_trusted(doc, n) == LIST_BULLET) then
          call out%put('</ul>'//LF)
       else
          call out%put('</ol>'//LF)
@@ -271,7 +273,7 @@ contains
    case(NODE_HTML_BLOCK)
       if (enter) then
          call out%cr()
-         call out%put(doc%literal(n))
+         call out%put(literal_trusted(doc, n))
          call out%cr()
       endif
    case(NODE_THEMATIC_BREAK)
@@ -280,15 +282,15 @@ contains
          call out%put('<hr />'//LF)
       endif
    case(NODE_TEXT)
-      call out%put(escape_html(doc%literal(n)))
+      call out%put(escape_html(literal_trusted(doc, n)))
    case(NODE_SOFTBREAK)
       call out%put(LF)
    case(NODE_LINEBREAK)
       call out%put('<br />'//LF)
    case(NODE_CODE)
-      call out%put('<code>'//escape_html(doc%literal(n))//'</code>')
+      call out%put('<code>'//escape_html(literal_trusted(doc, n))//'</code>')
    case(NODE_HTML_INLINE)
-      call out%put(doc%literal(n))
+      call out%put(literal_trusted(doc, n))
    case(NODE_EMPH)
       if (enter) then
          call out%put('<em>')
@@ -303,26 +305,26 @@ contains
       endif
    case(NODE_LINK)
       if (enter) then
-         call out%put('<a href="'//escape_href(doc%destination(n))//'"')
-         if (len(doc%title(n)) > 0) call out%put(' title="'//escape_html(doc%title(n))//'"')
+         call out%put('<a href="'//escape_href(destination_trusted(doc, n))//'"')
+         if (len(title_trusted(doc, n)) > 0) call out%put(' title="'//escape_html(title_trusted(doc, n))//'"')
          call out%put('>')
       else
          call out%put('</a>')
       endif
    case(NODE_IMAGE)
       if (enter) then
-         call out%put('<img src="'//escape_href(doc%destination(n))//'" alt="')
+         call out%put('<img src="'//escape_href(destination_trusted(doc, n))//'" alt="')
          plain = n
       else
-         if (len(doc%title(n)) > 0) call out%put('" title="'//escape_html(doc%title(n)))
+         if (len(title_trusted(doc, n)) > 0) call out%put('" title="'//escape_html(title_trusted(doc, n)))
          call out%put('" />')
       endif
    case default ! an extension kind no extension writes: transparent
-      if (doc%first_child(n) /= 0_I4P) then
+      if (first_child_trusted(doc, n) /= 0_I4P) then
          if (event == EVENT_ENTER_BLOCK .or. event == EVENT_LEAVE_BLOCK) call out%cr()
       elseif (enter) then
          if (event == EVENT_ENTER_BLOCK) call out%cr()
-         call out%put(escape_html(doc%literal(n)))
+         call out%put(escape_html(literal_trusted(doc, n)))
          if (event == EVENT_ENTER_BLOCK) call out%cr()
       endif
    endselect
@@ -337,7 +339,7 @@ contains
    integer                                :: e    !< End of its first word.
 
    call out%cr()
-   info = doc%info(n)
+   info = info_trusted(doc, n)
    if (len(info) == 0) then
       call out%put('<pre><code>')
    else
@@ -345,7 +347,7 @@ contains
       if (e == 0) e = len(info) + 1
       call out%put('<pre><code class="language-'//escape_html(info(1:e-1))//'">')
    endif
-   call out%put(escape_html(doc%literal(n))//'</code></pre>'//LF)
+   call out%put(escape_html(literal_trusted(doc, n))//'</code></pre>'//LF)
    endsubroutine code_block
 
    function plain_text(doc, n) result(text)
@@ -355,11 +357,11 @@ contains
    integer(I4P),            intent(in) :: n    !< Node.
    character(:), allocatable           :: text !< Text.
 
-   select case(doc%node_kind(n))
+   select case(node_kind_trusted(doc, n))
    case(NODE_SOFTBREAK, NODE_LINEBREAK)
       text = ' '
    case default
-      text = escape_html(doc%literal(n))
+      text = escape_html(literal_trusted(doc, n))
    endselect
    endfunction plain_text
 
@@ -384,16 +386,16 @@ contains
       call walk_step(doc, slots, doc%root(), node, event, ierr, msg)
       if (ierr /= BARUCH_OK .or. node == 0_I4P) exit
       if (heading == 0_I4P) then
-         if (event == EVENT_ENTER_BLOCK .and. doc%node_kind(node) == NODE_HEADING) heading = node
+         if (event == EVENT_ENTER_BLOCK .and. node_kind_trusted(doc, node) == NODE_HEADING) heading = node
       elseif (node == heading) then
          exit
       elseif (event == EVENT_TEXT) then
-         select case(doc%node_kind(node))
+         select case(node_kind_trusted(doc, node))
          case(NODE_SOFTBREAK, NODE_LINEBREAK)
             text = text//' '
          case(NODE_HTML_INLINE)
          case default
-            text = text//doc%literal(node)
+            text = text//literal_trusted(doc, node)
          endselect
       endif
    enddo
@@ -407,10 +409,10 @@ contains
    integer(I4P)                        :: g     !< Grandparent.
 
    tight = .false.
-   if (doc%parent(n) == 0_I4P) return
-   g = doc%parent(doc%parent(n))
+   if (parent_trusted(doc, n) == 0_I4P) return
+   g = parent_trusted(doc, parent_trusted(doc, n))
    if (g == 0_I4P) return
-   if (doc%node_kind(g) == NODE_LIST) tight = doc%list_tight(g)
+   if (node_kind_trusted(doc, g) == NODE_LIST) tight = list_tight_trusted(doc, g)
    endfunction in_tight_list
 
    function heading_level(doc, n) result(level)
@@ -419,7 +421,7 @@ contains
    integer(I4P),            intent(in) :: n     !< Heading.
    integer(I4P)                        :: level !< Level.
 
-   level = max(1_I4P, min(6_I4P, doc%heading_level(n)))
+   level = max(1_I4P, min(6_I4P, heading_level_trusted(doc, n)))
    endfunction heading_level
 
    pure function istr(i) result(s)

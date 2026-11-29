@@ -17,7 +17,8 @@ module baruch_references
 !<   characters, longer labels never match) plus O(1) probes on average.
 use penf,                only : I4P, I8P
 use stringifor,          only : string
-use baruch_document,     only : markdown_document
+use baruch_document,     only : markdown_document, node_kind_trusted, parent_trusted, first_child_trusted, &
+                                next_sibling_trusted, label_trusted
 use baruch_kinds_nodes,  only : NODE_LINK_REFERENCE_DEFINITION
 use baruch_blocks_definitions, only : LABEL_MAX
 implicit none
@@ -61,7 +62,7 @@ contains
    total = 0_I4P
    do n=1, doc%last_node()
       if (.not. doc%is_node(n)) cycle
-      if (doc%node_kind(n) == NODE_LINK_REFERENCE_DEFINITION) total = total + 1_I4P
+      if (node_kind_trusted(doc, n) == NODE_LINK_REFERENCE_DEFINITION) total = total + 1_I4P
    enddo
    size_ = 16_I4P
    do while (size_ < 2_I4P * total)
@@ -81,8 +82,8 @@ contains
    ! the document order: from a node to its first child, else to the next sibling of it or of its nearest ancestor
    n = doc%root()
    do while (n /= 0_I4P)
-      if (doc%node_kind(n) == NODE_LINK_REFERENCE_DEFINITION) then
-         key = normalize_label(doc%label(n))
+      if (node_kind_trusted(doc, n) == NODE_LINK_REFERENCE_DEFINITION) then
+         key = normalize_label(label_trusted(doc, n))
          if (len(key) > 0) then
             call probe(self, key, s, found)
             if (.not. found) call add_entry(self, key, n, s, used)
@@ -218,11 +219,11 @@ contains
    integer(I4P)                        :: next !< Next node.
    integer(I4P)                        :: c    !< Current node.
 
-   next = doc%first_child(n)
+   next = first_child_trusted(doc, n)
    c = n
    do while (next == 0_I4P .and. c /= 0_I4P)
-      next = doc%next_sibling(c)
-      if (next == 0_I4P) c = doc%parent(c)
+      next = next_sibling_trusted(doc, c)
+      if (next == 0_I4P) c = parent_trusted(doc, c)
    enddo
    endfunction next_in_order
 
