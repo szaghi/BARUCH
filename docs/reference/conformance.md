@@ -693,8 +693,8 @@ down:
 | 1904326445 | 10^6 | `tests-gnu` | 3: D, a code span spanning lines right after a definition (fixed since); E, an ordered marker written narrower than the source's (fixed since); F, emphases whose only writing merges the runs of one delimiter character (fixed since) | 199 s |
 
 Earlier campaigns found the bugs of the next section; each was fixed and its shrunk input added to the regression
-inputs, which the CI campaign checks first: 76 inputs, 60 sources and 16 trees built by hand. With the writer as it was
-before those fixes, 58 of the first 67 fail (the last nine, C to F, each with the writer before its fix), and so do
+inputs, which the CI campaign checks first: 77 inputs, 61 sources and 16 trees built by hand. With the writer as it was
+before those fixes, 58 of the first 67 fail (the last ten, C to G, each with the writer before its fix), and so do
 5322 of the 20000 inputs of the CI campaign. With the writer as it is now, the three campaigns of 10^6 (seeds
 2887831255, 3840981700, 1904326445) run again give 0 failures (digests `0C417DCC`, `65A8AE09`, `54B5658F`).
 
@@ -724,8 +724,11 @@ digests of the other two fuzzers are unchanged.
 | 1904326445 | 10^6 | `tests-gnu` | 316 | `83AAC8EF` | 51 s |
 | 3840981700 | 10^6 | `tests-gnu` | 307 | `B4EDF30B` | 49 s |
 
-The class is not empty, and the failures are of two kinds ([What is left](#what-is-left)), so the generator is not part
-of the CI campaign (`--runs` is 0 by default): it would fail it until the writer covers them.
+The class is not empty, and the failures are of two kinds (szaghi/BARUCH#13): G, a text's `_` run joining the next
+opener's run escaped as a closer, 91, 92 and 82 of them ([Bugs found and fixed](#bugs-found-and-fixed)); and the rest
+([What is left](#what-is-left)). With G fixed the three seeds give 234, 224 and 225 failures (the digests unchanged: the
+sources are the same), so the generator is not part of the CI campaign (`--runs` is 0 by default): it would fail it
+until the writer covers them.
 
 ### Bugs found and fixed
 
@@ -762,6 +765,7 @@ when the writer wrote it back wrong).
 | emphases four deep from runs of `*`, written in the canonical style (`_************!*********\**_`, B above) | the writings that read back (4 of the 128 delimiter choices) are a change or two from all `*` or all `_`, three to five from the first choice; the search changed one or two emphases from the first choice only | single and paired changes around every base: the first choice, the recorded characters, all `*`, all `_` |
 | emphases four deep from runs of `*` split by punctuation (`****.*.*****.******.*\*a`, C above) | the writings that read back (2 of the 64 delimiter choices) are three changes from every base (the first choice, all `*`, all `_`); the search changed one or two emphases around a base, then all or all but one: three to k - 2 changes were never tried | in a block of at most ten emphases, every choice left, by the number of changes from the first choice |
 | emphases from runs of `_` and `*` whose text's `_` run must join a delimiter's while its `*` run stays escaped (`___\**_o*_1__`, F above) | the escape modes acted on both characters alike: every text run that can open or close escaped, or every one touching a delimiter of its character left to join it; the only writing that reads back merges the `_` runs and escapes the `*` one, and none of the 8 choices in either mode reads back | two more modes, the runs of `_` alone, then of `*` alone, left to join, tried after the first two for each choice |
+| emphases from runs of `_` and `*`, a text's `_` run ending where an opener of `_` starts (`_*___o_**_*_`, G, the [emphasis runs](#emphasis-runs)) | in the joining modes the run was judged alone, as a closer, with the opener's `_` after it, and escaped inside an emphasis of `_`: the opener left a run of two, the inner closer of one refused by the rule of 3; the writing that reads back, `_*___o_\*\*_*_`, joins it | each joining mode tried again, after the first four, with such a run left raw, where its pass escaped one; other sources need it escaped, which the first four keep |
 
 ### What is left
 
@@ -770,17 +774,11 @@ emphases in a block of more than ten emphases the writer's search of delimiter c
 writer](/reference/writer#trees-that-cannot-be-written)); a mutant is a parsed tree, whose source is one writing, but
 the search may still miss it. The fuzzer reports such an input.
 
-The [emphasis runs](#emphasis-runs) fail about 3 in 10<sup>4</sup> of their sources, in both styles, in blocks of few
-emphases (three or four in the inputs examined), where every delimiter choice is tried. Two mechanisms are known,
-neither fixed:
-
-- the class named in [Tree writer](/reference/writer#trees-that-cannot-be-written), a writing that leaves one of a
-  text's `_` runs, or part of one, to join a delimiter's run and escapes another: `__*1*_1__\_a` (the first `_`
-  escaped, the outer opener is a run of one that the rule of 3 refuses; the last merged, the closer `___` sits
-  between `1` and `a` and cannot close);
-- a writing inside the four escape modes that the writer does not produce: `_*___o_**_*_` reads back written
-  `_*___o_\*\*_*_` (the `_` runs merged, the `*` run escaped), but in that mode the text's `_` before the openers
-  `__` is judged a closer on its own and escaped; an experimental change that skips that test (not in the library)
-  removes 88 of the 325 failures of the seed 20261127.
-
-The other failures are not yet classified.
+The [emphasis runs](#emphasis-runs) fail about 2 in 10<sup>4</sup> of their sources, in both styles, in blocks of few
+emphases, where every delimiter choice is tried. All of them are the class named in [Tree
+writer](/reference/writer#trees-that-cannot-be-written), a writing that leaves one of a text's `_` runs, or part of
+one, to join a delimiter's run and escapes another: `__*1*_1__\_a` (the first `_` escaped, the outer opener is a run of
+one that the rule of 3 refuses; the last merged, the closer `___` sits between `1` and `a` and cannot close). Of the 683
+failures of the three seeds, 681 read back once one text's run is written another way than a mode writes it (raw,
+escaped, or a raw prefix or suffix joining a delimiter), from some delimiter choice, and 2 once two runs are
+(szaghi/BARUCH#13, T1).

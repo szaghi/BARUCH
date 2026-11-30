@@ -370,7 +370,7 @@ contains
           '[a]:b'//LF//'    '//repeat(BQ, 3)//LF//'c'//repeat(BQ, 3)//US//                                        &
           '[!]:a'//LF//'    '//repeat(BQ, 3)//LF//'    '//repeat(BQ, 3)//US//                                 &
           '01. '//LF//'   -'//US//'01.'//LF//'   x'//US//'01. a'//LF//'   2. b'//US//                     &
-          '___'//BS//'**_o*_1__'//US//'_o __'//BS//'**_o*_1__'
+          '___'//BS//'**_o*_1__'//US//'_o __'//BS//'**_o*_1__'//US//'_*___o_**_*_'
    call pool_from(list, cases)
    do k=1, size(cases%first)
       code = check_source(item(cases, k), what)
