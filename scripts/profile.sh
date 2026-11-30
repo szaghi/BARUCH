@@ -46,10 +46,12 @@
 #   --all            the documented sweep (plan szaghi/BARUCH#5, G3): callgrind on every stage (load, parse, render,
 #                    write) of spec, generated and docs, and the streaming writer, with --mode, four runs at a time;
 #                    each total compared with the committed summary it reproduces (scripts/bench/profiles/, the latest
-#                    DATE-COMPILER-CORPUS-STAGE.tsv): `same`, `DIFFERS` (exit 1), or `other corpus` when the input's
-#                    SHA-256 is not the summary's (the docs corpus is made from repositories that change: the
-#                    committed summaries read build/bench/corpus/docs.md of sha256 5d648f0c). With --save, each
-#                    summary is also saved (as --save does), and compared with the one saved before it.
+#                    DATE-COMPILER-CORPUS-STAGE.tsv, chosen before the runs), with the ratio of the two: `same`,
+#                    `DIFFERS, slower` or `DIFFERS, faster` (exit 1), or `other corpus` when the input's SHA-256 is
+#                    not the summary's (the docs corpus is made from repositories that change: the committed
+#                    summaries read build/bench/corpus/docs.md of sha256 5d648f0c). With --save, each summary is also
+#                    saved (as --save does), and still compared with the latest one saved before the sweep, never
+#                    with itself.
 #   -h, --help       this text.
 #
 # The driver runs the stage once (--stage STAGE --repeat 1, after the stage's untimed setup) under valgrind. Each
@@ -199,6 +201,17 @@ if [[ $all -eq 1 ]]; then
   runs=()
   for c in spec generated docs; do for s in load parse render write; do runs+=("$c $s"); done; done
   runs+=("- stream")
+  # the summary each run is compared with, chosen before any run: with --save each run saves its own summary as the
+  # latest of its name, and a lookup made after the runs would find it (every total the same as itself)
+  prevs=()
+  for r in "${runs[@]}"; do
+    read -r c s <<< "$r"
+    name=$c; [[ "$c" == - ]] && name=report
+    read -r d n <<< "$(latest_saved "$compiler-$name-$s")"
+    if [[ -z "$d" ]]; then prevs+=('')
+    elif [[ $n -eq 1 ]]; then prevs+=("scripts/bench/profiles/$d-$compiler-$name-$s.tsv")
+    else prevs+=("scripts/bench/profiles/$d-$compiler-$name-$s-$n.tsv"); fi
+  done
   status=0
   for ((i = 0; i < ${#runs[@]}; i += 4)); do
     pids=()
@@ -212,33 +225,27 @@ if [[ $all -eq 1 ]]; then
     done
     for p in "${pids[@]}"; do wait "$p" || status=1; done
   done
-  printf '%-10s %-6s %15s %15s  %s\n' corpus stage collected committed result
-  for r in "${runs[@]}"; do
-    read -r c s <<< "$r"
+  printf '%-10s %-6s %15s %15s %8s  %s\n' corpus stage collected committed ratio result
+  for ((i = 0; i < ${#runs[@]}; i++)); do
+    read -r c s <<< "${runs[i]}"
     name=$c; [[ "$c" == - ]] && name=report
     got=$(awk '$1 == "total" { print $6 }' "build/profile/all/$mode-$c-$s.log")
-    sum=$(python3 -I - "$compiler" "$name" "$s" <<'PY'
-import re, sys
-from pathlib import Path
-compiler, corpus, stage = sys.argv[1:]
-rx = re.compile(rf'^(\d{{4}}-\d{{2}}-\d{{2}})-{re.escape(compiler)}-{re.escape(corpus)}-{stage}(?:-(\d+))?\.tsv$')
-found = sorted((m.group(1), int(m.group(2) or 1), p) for p in Path('scripts/bench/profiles').glob('*.tsv')
-               if (m := rx.match(p.name)))
-print(found[-1][2] if found else '')
-PY
-)
-    if [[ -z "$got" ]]; then result='FAILED (see build/profile/all/)'; status=1; committed='-'
-    elif [[ -z "$sum" ]]; then result='no committed summary'; committed='-'; status=1
+    sum=${prevs[i]}
+    committed='-'; ratio='-'
+    if [[ -z "$got" ]]; then result='FAILED (see build/profile/all/)'; status=1
+    elif [[ -z "$sum" ]]; then result='no committed summary'; status=1
     else
       committed=$(sed -n 's/^# total: \([0-9]*\) .*/\1/p' "$sum")
       want=$(sed -n 's/^# corpus: .*sha256 \([0-9a-f]*\).*/\1/p' "$sum")
       file=build/bench/corpus/$name.md; [[ "$name" == report ]] && file=build/profile/out/$mode-report.md
       have=$(sha256sum "$file" | cut -c1-16)
+      ratio=$(awk -v a="$got" -v b="$committed" 'BEGIN { printf "%.4f", a / b }')
       if [[ "$have" != "$want" ]]; then result="other corpus ($have, summary $want)"
       elif [[ "$got" == "$committed" ]]; then result="same ($(basename "$sum"))"
-      else result="DIFFERS ($(basename "$sum"))"; status=1; fi
+      elif [[ "$got" -gt "$committed" ]]; then result="DIFFERS, slower ($(basename "$sum"))"; status=1
+      else result="DIFFERS, faster ($(basename "$sum"))"; status=1; fi
     fi
-    printf '%-10s %-6s %15s %15s  %s\n' "$name" "$s" "${got:--}" "$committed" "$result"
+    printf '%-10s %-6s %15s %15s %8s  %s\n' "$name" "$s" "${got:--}" "$committed" "$ratio" "$result"
   done
   exit $status
 fi

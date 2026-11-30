@@ -254,11 +254,18 @@ bash scripts/profile.sh --all --mode profile-gnu
 
 `profile.sh --all` runs callgrind on every stage (load, parse, render, write) of the specification, the generated
 document and the docs corpus, and on the streaming writer, four runs at a time, and compares each total with the
-committed summary it reproduces (the latest `DATE-COMPILER-CORPUS-STAGE.tsv`): `same`, `DIFFERS` (exit status 1),
-or `other corpus` when the input is not the summary's (its SHA-256: the docs corpus is made from repositories that
-change, and the committed summaries read the one of SHA-256 `5d648f0c`, kept in `build/bench/corpus/docs.md`). Run
-from the repository's directory with that docs corpus, it reproduces the 13 gfortran totals exactly; from a copy of
-the repository at another path, the totals that depend on the stack's alignment can move by the amounts above.
+committed summary it reproduces: the latest `DATE-COMPILER-CORPUS-STAGE.tsv` of the same compiler, corpus and stage,
+chosen before the runs start. It prints both totals and their ratio (new / committed) with the result: `same` (the
+instructions exact), `DIFFERS, slower` or `DIFFERS, faster` (exit status 1), or `other corpus` when the input is not
+the summary's (its SHA-256: the docs corpus is made from repositories that change, and the committed summaries read
+the one of SHA-256 `5d648f0c`, kept in `build/bench/corpus/docs.md`). With `--save` each new summary is also saved
+as the latest of its name, and the comparison is still with the one saved before the sweep: a new summary is never
+compared with itself, and the next sweep compares with it. Run from the repository's directory with that docs corpus,
+at the commit of the committed summaries, it reproduced the 13 gfortran totals exactly; from a copy of the repository
+at another path, the totals that depend on the stack's alignment can move by the amounts above. The writer's fixes
+made since (szaghi/BARUCH#9 to #12, in v0.2.0) change the write stage and the streaming writer, and the build they
+change moves the other stages by a few instructions: at v0.2.0 the sweep reads `DIFFERS` on most rows, the ratio
+1.0000 outside the writer, until the summaries of a sweep with `--save` are committed.
 
 ## The parse
 
