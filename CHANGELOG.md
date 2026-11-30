@@ -4,6 +4,19 @@ All notable changes to this project are documented here.
 Versions follow [Semantic Versioning](https://semver.org/).
 Format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.2.1] — 2026-11-30
+### Documentation
+- **performance**: The data of v0.2.0
+
+
+### Fixed
+- **profile**: --all compares a new summary with the previous one
+
+- **writer**: A text's run joining an opener's run is not a closer
+
+- **writer**: Choose a text's runs of * and _ one by one
+
+
 ## [0.2.0] — 2026-11-30
 ### Added
 - **stream**: Table columns aligned by begin_table's align=
