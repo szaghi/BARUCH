@@ -612,7 +612,7 @@ the same ratio (about 19 with gfortran: loading 13 times slower, rendering 20 ti
 
 Two fuzzers check what the spec examples cannot: inputs nobody wrote by hand. They live in one test,
 `src/tests/baruch_test_fuzz.F90`; `scripts/run_tests.sh` and `fpm test` run a fixed campaign, `scripts/fuzz.sh` the long
-ones.
+ones. A third, aimed at one class of the writer, runs only on request ([Emphasis runs](#emphasis-runs)).
 
 ```bash
 bash scripts/fuzz.sh 100000                    # 10^5 mutations and 10^5 trees, a seed drawn and printed (gfortran)
@@ -698,6 +698,35 @@ before those fixes, 58 of the first 67 fail (the last nine, C to F, each with th
 5322 of the 20000 inputs of the CI campaign. With the writer as it is now, the three campaigns of 10^6 (seeds
 2887831255, 3840981700, 1904326445) run again give 0 failures (digests `0C417DCC`, `65A8AE09`, `54B5658F`).
 
+### Emphasis runs
+
+The writer's last named residual ([What is left](#what-is-left)) is a writing that leaves one of a text's `_` runs to
+join a delimiter's run and escapes another. The two fuzzers rarely reach it: it needs sources dense in `_` runs at the
+edges of emphases. A third generator in the same test makes such sources:
+
+```bash
+# 10^6 sources, the seed 20261127; any seed, --start I and --runs 1 to replay one
+build/fuzz/tests-gnu/baruch_test_fuzz --mutations 0 --trees 0 --runs 1000000 --seed 20261127
+```
+
+Each source is a paragraph of runs of `_` (one to three, escaped, half escaped) and of `*` (one to three, escaped),
+letters, punctuation and a space. It is either 4 to 12 such pieces in a row, or emphases laid out: one, or one holding
+another, then maybe one more after it, each delimiter a run of one to three `_` (two times in three) or `*`, opener and
+closer drawn apart, with 0 to 2 pieces around each. A source is kept when its tree has two or more of a text's `_` runs
+at an emphasis's edge (`runs_at_edges`: a text ending with `_` before an emphasis or last in one, starting with `_`
+after an emphasis or first in one); the others are drawn again, about 1.27 per source kept. Each source is checked as
+a mutant is. The generator has its own stream and its own digest, on a line of its own before the summary, so the
+digests of the other two fuzzers are unchanged.
+
+| Seed | Sources | Mode | Failures | Digest | Time |
+|---|---:|---|---:|---|---:|
+| 20261127 | 10^6 | `tests-gnu` | 325 | `CEF706EE` | 47 s |
+| 1904326445 | 10^6 | `tests-gnu` | 316 | `83AAC8EF` | 51 s |
+| 3840981700 | 10^6 | `tests-gnu` | 307 | `B4EDF30B` | 49 s |
+
+The class is not empty, and the failures are of two kinds ([What is left](#what-is-left)), so the generator is not part
+of the CI campaign (`--runs` is 0 by default): it would fail it until the writer covers them.
+
 ### Bugs found and fixed
 
 All in the writer; the parser had none (every mutant parsed, rendered and walked; a mutant's round trip failed only
@@ -736,8 +765,22 @@ when the writer wrote it back wrong).
 
 ### What is left
 
-Nothing the campaigns above found. Some trees built by hand have no Markdown, and for deep nests of emphases in a
-block of more than ten emphases the writer's search of delimiter characters is bounded, and a writing that leaves
-some of a text's runs of one character to join a delimiter's run while escaping others of the same character is outside
-it ([Tree writer](/reference/writer#trees-that-cannot-be-written)); a mutant
-is a parsed tree, whose source is one writing, but the search may still miss it. The fuzzer reports such an input.
+Nothing the mutation and tree campaigns above found. Some trees built by hand have no Markdown, and for deep nests of
+emphases in a block of more than ten emphases the writer's search of delimiter characters is bounded ([Tree
+writer](/reference/writer#trees-that-cannot-be-written)); a mutant is a parsed tree, whose source is one writing, but
+the search may still miss it. The fuzzer reports such an input.
+
+The [emphasis runs](#emphasis-runs) fail about 3 in 10<sup>4</sup> of their sources, in both styles, in blocks of few
+emphases (three or four in the inputs examined), where every delimiter choice is tried. Two mechanisms are known,
+neither fixed:
+
+- the class named in [Tree writer](/reference/writer#trees-that-cannot-be-written), a writing that leaves one of a
+  text's `_` runs, or part of one, to join a delimiter's run and escapes another: `__*1*_1__\_a` (the first `_`
+  escaped, the outer opener is a run of one that the rule of 3 refuses; the last merged, the closer `___` sits
+  between `1` and `a` and cannot close);
+- a writing inside the four escape modes that the writer does not produce: `_*___o_**_*_` reads back written
+  `_*___o_\*\*_*_` (the `_` runs merged, the `*` run escaped), but in that mode the text's `_` before the openers
+  `__` is judged a closer on its own and escaped; an experimental change that skips that test (not in the library)
+  removes 88 of the 325 failures of the seed 20261127.
+
+The other failures are not yet classified.

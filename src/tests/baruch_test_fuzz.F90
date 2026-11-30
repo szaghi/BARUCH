@@ -13,7 +13,11 @@ program baruch_test_fuzz
 !< - **random trees of the writer**: a document built with the document API (every core kind, nested, texts with
 !<   special characters and Unicode, links with odd destinations and titles, code with backticks, random recorded
 !<   style slots), written in both styles, read back and compared the same way. A tree is drawn among the trees
-!<   Markdown can express ([Writer](/reference/writer), "Trees that cannot be written"): `writable` below.
+!<   Markdown can express ([Writer](/reference/writer), "Trees that cannot be written"): `writable` below;
+!< - **emphasis runs of the writer**: a paragraph of runs of `_` and `*`, some escaped, between letters, punctuation and
+!<   spaces, in a row or laid out as emphases (nested, side by side), kept when its tree has two or more of a text's `_`
+!<   runs at an emphasis's edge (`runs_at_edges`), checked as a mutant is: the class of szaghi/BARUCH#12's residual, a
+!<   writing that leaves one of a text's `_` runs to join a delimiter's run and escapes another.
 !<
 !< Every draw comes from a xoshiro128** generator held in a variable (no module state, no `random_number`), seeded
 !< from the seed, the fuzzer and the iteration by integer arithmetic that never overflows: iteration `i` is the same
@@ -25,16 +29,19 @@ program baruch_test_fuzz
 !< found, fixed since, are checked first (`test_regressions`).
 !<
 !< With no argument (as `scripts/run_tests.sh` and `fpm test` run it): 10^4 mutations and 10^4 trees with the seed
-!< 20261127. `scripts/fuzz.sh` runs longer campaigns:
+!< 20261127, no emphasis runs (`--runs N` runs them: they fail on the writer's known residual, docs/reference/
+!< conformance.md "What is left"). `scripts/fuzz.sh` runs longer campaigns:
 !<
-!<    baruch_test_fuzz [--seed S] [--mutations N] [--trees N] [--start I] [--progress K] [--trace FILE] [--out DIR]
+!<    baruch_test_fuzz [--seed S] [--mutations N] [--trees N] [--runs N] [--start I] [--progress K] [--trace FILE]
+!<                     [--out DIR]
 !<    baruch_test_fuzz --dump FILE
 !<    baruch_test_fuzz --check FILE
 !<
-!< `--progress K` prints a line every `K` iterations, `--trace FILE` writes each input to `FILE` before checking it (a
-!< crash leaves the culprit there), `--out DIR` saves the shrunk failing inputs, `--dump FILE` prints the tree of a
-!< Markdown file, `--check FILE` checks one file as a mutant is checked. The exit status is 1 when an input fails, 2 on
-!< a misuse.
+!< The emphasis runs have their own digest, on their own line: the summary's digest is that of the mutations and the
+!< trees, as before the emphasis runs were added. `--progress K` prints a line every `K` iterations, `--trace FILE`
+!< writes each input to `FILE` before checking it (a crash leaves the culprit there), `--out DIR` saves the shrunk
+!< failing inputs, `--dump FILE` prints the tree of a Markdown file, `--check FILE` checks one file as a mutant is
+!< checked. The exit status is 1 when an input fails, 2 on a misuse.
 use, intrinsic :: iso_fortran_env, only : output_unit
 use baruch
 use penf,       only : I4P, I8P
@@ -60,6 +67,7 @@ integer(I8P), parameter :: SEED_DEFAULT = 20261127_I8P   !< The seed of the CI r
 integer,      parameter :: RUNS_DEFAULT = 10000          !< Mutations and trees of the CI run.
 integer,      parameter :: STREAM_MUTATION = 1           !< Stream of the mutation fuzzer.
 integer,      parameter :: STREAM_TREE = 2               !< Stream of the tree fuzzer.
+integer,      parameter :: STREAM_RUNS = 3               !< Stream of the emphasis-runs fuzzer.
 integer,      parameter :: SHRINK_BUDGET = 4000          !< Checks a shrink may spend.
 ! what failed
 integer,      parameter :: F_NONE = 0, F_LOAD = 1, F_PARSE = 2, F_HTML = 3, F_HTML_UTF8 = 4, F_WALK = 5, F_WRITE = 6, &
@@ -85,6 +93,9 @@ integer                   :: reported     !< Failures reported in full.
 integer(I8P)              :: seed         !< Seed.
 integer                   :: mutations    !< Mutations to run.
 integer                   :: trees        !< Trees to run.
+integer                   :: runs         !< Emphasis runs to run.
+integer                   :: runs_redrawn !< Emphasis-runs sources drawn with fewer than two runs at an edge.
+integer(I8P)              :: runs_digest  !< FNV-1a of every emphasis-runs source checked.
 integer                   :: start        !< First iteration.
 integer                   :: progress     !< Print a line every so many iterations (0: never).
 integer                   :: reports_max  !< Failures reported in full; the others are counted.
@@ -100,16 +111,20 @@ type(pool_t)              :: url_pieces   !< What destinations are made of.
 type(pool_t)              :: html_inlines !< Raw inline HTML.
 type(pool_t)              :: html_blocks  !< HTML blocks.
 type(pool_t)              :: labels       !< Reference labels.
+type(pool_t)              :: run_tokens   !< What the emphasis-runs sources are made of.
 
 failures = 0
 reported = 0
 rejected = 0
 digest = FNV_BASIS
+runs_redrawn = 0
+runs_digest = FNV_BASIS
 call read_arguments
 call build_tables
 call test_regressions
 call fuzz_mutations
 call fuzz_trees
+call fuzz_runs
 print '(A,I0,A,I0,A,I0,A,I0,A,I0,A,Z8.8,A,I0,A)', 'fuzz: seed ', seed, ', mutations ', start, '-', &
    start + mutations - 1, ', trees ', trees, ' (', rejected, ' redrawn), digest ', digest, ', ', failures, ' failure(s)'
 if (failures > 0) then
@@ -175,6 +190,150 @@ contains
       endif
    enddo
    endsubroutine fuzz_trees
+
+   subroutine fuzz_runs()
+   !< Draw paragraphs of `_` and `*` runs, escaped or not, keep those whose tree has two or more of a text's `_` runs at
+   !< an emphasis's edge (`runs_at_edges`; the others are drawn again), check every one as a mutant is checked.
+   type(rng_t)               :: r       !< Generator.
+   type(markdown_document)   :: doc     !< The source's tree.
+   type(markdown_options)    :: options !< No extension.
+   character(:), allocatable :: s       !< The source.
+   character(:), allocatable :: what    !< What failed.
+   integer                   :: i       !< Iteration.
+   integer                   :: code    !< Check result.
+   integer                   :: before  !< Failures before the emphasis runs.
+
+   if (runs == 0) return
+   before = failures
+   do i=start, start + runs - 1
+      call rng_seed(r, seed, STREAM_RUNS, i)
+      do
+         call draw_runs(r, s)
+         call doc%load(s)
+         call options%parse(doc)
+         if (runs_at_edges(doc) >= 2) exit
+         runs_redrawn = runs_redrawn + 1
+      enddo
+      call fold(runs_digest, s)
+      if (len(trace) > 0) call write_bytes(trace, s)
+      code = check_source(s, what)
+      if (code /= F_NONE) call report_source('run '//str(i), s, code, what)
+      if (progress > 0) then
+         if (mod(i - start + 1, progress) == 0) then
+            print '(A,I0,A,I0)', 'runs: ', i - start + 1, ' done, failures ', failures
+            flush(output_unit)
+         endif
+      endif
+   enddo
+   print '(A,I0,A,I0,A,I0,A,I0,A,Z8.8,A,I0,A)', 'emphasis runs: seed ', seed, ', runs ', start, '-', &
+      start + runs - 1, ' (', runs_redrawn, ' redrawn), digest ', runs_digest, ', ', failures - before, ' failure(s)'
+   endsubroutine fuzz_runs
+
+   subroutine draw_runs(r, s)
+   !< Draw a paragraph of runs of `_` (one to three, escaped, half escaped) and of `*`, letters, punctuation and spaces:
+   !< either 4 to 12 pieces in a row, or emphases laid out (one, or one holding another, then maybe one more after it),
+   !< each delimiter a run of one to three `_` or `*`, opener and closer drawn apart, with 0 to 2 pieces around each.
+   type(rng_t),               intent(inout) :: r     !< Generator.
+   character(:), allocatable, intent(out)   :: s     !< The source.
+   character                                :: outer !< Delimiter character of the outer emphasis.
+   character                                :: inner !< Delimiter character of the inner one.
+   integer                                  :: n     !< Pieces.
+   integer                                  :: k     !< Piece, or run length.
+   integer                                  :: j     !< Counter.
+
+   s = ''
+   if (uniform(r, 2) == 0) then
+      n = 4 + uniform(r, 9)
+      do j=1, n
+         k = 1 + uniform(r, size(run_tokens%first))
+         s = s//item(run_tokens, k)
+      enddo
+      return
+   endif
+   call add_pieces(r, s, 0)
+   outer = merge('_', '*', uniform(r, 3) > 0)
+   k = 1 + uniform(r, 3)
+   s = s//repeat(outer, k)
+   call add_pieces(r, s, 0)
+   if (uniform(r, 2) == 0) then
+      inner = merge('_', '*', uniform(r, 3) > 0)
+      k = 1 + uniform(r, 3)
+      s = s//repeat(inner, k)
+      call add_pieces(r, s, 1)
+      k = 1 + uniform(r, 3)
+      s = s//repeat(inner, k)
+      call add_pieces(r, s, 0)
+   endif
+   k = 1 + uniform(r, 3)
+   s = s//repeat(outer, k)
+   call add_pieces(r, s, 0)
+   if (uniform(r, 2) == 0) then
+      inner = merge('_', '*', uniform(r, 3) > 0)
+      k = 1 + uniform(r, 3)
+      s = s//repeat(inner, k)
+      call add_pieces(r, s, 1)
+      k = 1 + uniform(r, 3)
+      s = s//repeat(inner, k)
+      call add_pieces(r, s, 0)
+   endif
+   endsubroutine draw_runs
+
+   subroutine add_pieces(r, s, least)
+   !< Append `least` to 2 pieces of the emphasis runs to a source.
+   type(rng_t),               intent(inout) :: r     !< Generator.
+   character(:), allocatable, intent(inout) :: s     !< The source.
+   integer,                   intent(in)    :: least !< Fewest pieces.
+   integer                                  :: n     !< Pieces.
+   integer                                  :: k     !< Piece.
+   integer                                  :: j     !< Counter.
+
+   n = least + uniform(r, 3 - least)
+   do j=1, n
+      k = 1 + uniform(r, size(run_tokens%first))
+      s = s//item(run_tokens, k)
+   enddo
+   endsubroutine add_pieces
+
+   function runs_at_edges(doc) result(edges)
+   !< Return the edges of emphases a text's `_` run touches: a text ending with `_` before an emphasis or last in one,
+   !< a text starting with `_` after an emphasis or first in one.
+   type(markdown_document), intent(in) :: doc   !< The tree.
+   integer                             :: edges !< Edges.
+   integer(I4P)                        :: n     !< Node.
+   integer(I4P)                        :: p     !< Its parent.
+   character(:), allocatable           :: t     !< Its literal.
+
+   edges = 0
+   do n=2_I4P, doc%last_node()
+      if (.not. doc%is_node(n)) cycle
+      if (doc%node_kind(n) /= NODE_TEXT) cycle
+      t = doc%literal(n)
+      if (len(t) == 0) cycle
+      p = doc%parent(n)
+      if (t(1:1) == '_') then
+         if (is_emphasis(doc, doc%prev_sibling(n))) edges = edges + 1
+         if (is_emphasis(doc, p)) then
+            if (doc%first_child(p) == n) edges = edges + 1
+         endif
+      endif
+      if (t(len(t):len(t)) == '_') then
+         if (is_emphasis(doc, doc%next_sibling(n))) edges = edges + 1
+         if (is_emphasis(doc, p)) then
+            if (doc%last_child(p) == n) edges = edges + 1
+         endif
+      endif
+   enddo
+   endfunction runs_at_edges
+
+   logical function is_emphasis(doc, n)
+   !< Return true if a node is an emphasis or a strong emphasis (false for 0, no node).
+   type(markdown_document), intent(in) :: doc !< The tree.
+   integer(I4P),            intent(in) :: n   !< Node, or 0.
+
+   is_emphasis = .false.
+   if (n <= 0_I4P) return
+   is_emphasis = doc%node_kind(n) == NODE_EMPH .or. doc%node_kind(n) == NODE_STRONG
+   endfunction is_emphasis
 
    subroutine test_regressions()
    !< Inputs the fuzzers found failing (shrunk), fixed since: each must now pass every check. Sources from the mutation
@@ -1698,6 +1857,11 @@ contains
           LF//'</div>'//LF//US//'<table><tr><td>'//LF//'x'//LF//'</td></tr></table>'//LF//US//'<div class="a">'// &
           LF//US//'<a href="u">'//LF//US//'<custom-tag>'//LF//US//'</b>'//LF
    call pool_from(list, html_blocks)
+   ! the emphasis runs' pieces: `_` runs (weighted, escaped, half escaped), `*` runs, letters, punctuation, a space
+   list = '_'//US//'_'//US//'__'//US//'__'//US//'___'//US//BS//'_'//US//BS//'_'//US//BS//'__'//US//'_'//BS//'_'// &
+          US//BS//'_'//BS//'_'//US//'*'//US//'**'//US//'***'//US//BS//'*'//US//'o'//US//'a'//US//'1'//US//' '//  &
+          US//'.'//US//QT//US//'('//US//')'//US//'!'
+   call pool_from(list, run_tokens)
    ! labels: case, Unicode case folding (U+1E9E and ss), white space inside, emphasis characters
    list = 'a'//US//'A'//US//'foo'//US//'Foo Bar'//US//'foo  bar'//US//'x1'//US//by([195, 132, 195, 150])//US// &
           by([195, 164, 195, 182])//US//by([225, 186, 158])//US//'ss'//US//'a*b*'//US//'c_d'
@@ -1911,6 +2075,7 @@ contains
    seed = SEED_DEFAULT
    mutations = RUNS_DEFAULT
    trees = RUNS_DEFAULT
+   runs = 0
    start = 1
    progress = 0
    reports_max = 20
@@ -1933,6 +2098,9 @@ contains
       case('--trees')
          read(val, *, iostat=ios) trees
          if (ios /= 0 .or. trees < 0) call usage('--trees needs an integer >= 0')
+      case('--runs')
+         read(val, *, iostat=ios) runs
+         if (ios /= 0 .or. runs < 0) call usage('--runs needs an integer >= 0')
       case('--start')
          read(val, *, iostat=ios) start
          if (ios /= 0 .or. start < 0) call usage('--start needs an integer >= 0')
@@ -1981,8 +2149,8 @@ contains
    character(*), intent(in) :: message !< What is wrong.
 
    print '(A)', 'baruch_test_fuzz: '//message
-   print '(A)', 'usage: baruch_test_fuzz [--seed S] [--mutations N] [--trees N] [--start I] [--progress K] '// &
-                '[--reports N] [--trace FILE] [--out DIR] | --dump FILE | --check FILE'
+   print '(A)', 'usage: baruch_test_fuzz [--seed S] [--mutations N] [--trees N] [--runs N] [--start I] '// &
+                '[--progress K] [--reports N] [--trace FILE] [--out DIR] | --dump FILE | --check FILE'
    error stop 2
    endsubroutine usage
 endprogram baruch_test_fuzz
