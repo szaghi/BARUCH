@@ -4,6 +4,49 @@ All notable changes to this project are documented here.
 Versions follow [Semantic Versioning](https://semver.org/).
 Format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.2.0] — 2026-11-30
+### Added
+- **stream**: Table columns aligned by begin_table's align=
+
+
+### Changed
+- **parse**: Drop the messages step 2.2 left unused
+
+
+### Documentation
+- **stream**: The report and the residual table right-align their numbers
+
+- **performance**: The analysis after the optimisation
+
+- **performance**: The structural costs, measured again
+
+
+### Fixed
+- **writer**: Every delimiter choice tried for ten emphases or fewer
+
+- **profile**: Unique outputs and summary names that sort by date
+
+- **writer**: A code span right after a definition opens no fence
+
+- **writer**: Ordered markers keep the source's digits
+
+- **writer**: Merge a text's runs into a delimiter's per character
+
+
+### Performance
+- **html**: Escape into the output buffer
+
+- **document**: Reserve the tree from the input size
+
+- Integers written without an internal write
+
+- **html**: Literals written from the pool in one pass
+
+- **inlines**: Fewer nodes created to be unlinked
+
+- **document**: Trusted writes inside the parser
+
+
 ## [0.1.0] — 2026-11-29
 ### Added
 - Scaffold BARUCH, the Markdown parser and emitter in pure Fortran
