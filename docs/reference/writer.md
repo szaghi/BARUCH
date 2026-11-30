@@ -148,15 +148,17 @@ not, the writer tries, in order: the texts' runs that can open or close escaped;
 its character left to join the delimiter's run (as a source like `**a*b***` has it; such a run is part of a closer,
 not an opener, and a closer later in the text does not escape it: `**-**a*#**>**)*` is written as it stands, the outer
 closer `*` and the text's `*` one run of two, where `*\*)` would leave a closer of one, which the rule of 3 does not
-pair with its opener of two); every emphasis with its recorded character (not in the canonical style), all `*`, all `_`; one
-emphasis, then two, with the other character, around each of these bases in turn: the first choice, the recorded
-characters, all `*`, all `_` (a tree whose only writings are a change or two from all `*` is found from there, though
-they are far from the first choice); then all, then all but one, from the first choice; then, in a block of at most
+pair with its opener of two); the same for the runs of `_` alone, then of `*` alone, the other character's escaped
+(`___\**_o*_1__` reads back only with the text's `__` joining the opener and its `*` escaped). Each choice of
+delimiters is written in these four ways, in this order, and the choices tried after the first are: every emphasis with
+its recorded character (not in the canonical style), all `*`, all `_`; one emphasis, then two, with the other
+character, around each of these bases in turn: the first choice, the recorded characters, all `*`, all `_` (a tree
+whose only writings are a change or two from all `*` is found from there, though they are far from the first choice); then all, then all but one, from the first choice; then, in a block of at most
 ten emphases, every choice left, by the number of changes from the first choice (three, four, and so on: the only
 writings of `****.*.*****.******.*\*a` are three changes from every base, and it is written
 `\*___._.*****.*****_._\*a`). The first that reads back is written; if none does (a tree with no Markdown, or, past
-ten emphases, one past the bounded search: per base 64 single changes and 256 pairs, no pairs past 32 emphases), the
-first choice is. A paragraph with no failing emphasis is written
+ten emphases, one past the bounded search: per base 64 single changes and 256 pairs, no pairs past 32 emphases, each
+choice up to four passes), the first choice is. A paragraph with no failing emphasis is written
 once; the search is for the rare ones, and found by the fuzzer ([Conformance](/reference/conformance#fuzzing)).
 
 `escape_markdown(text, line_start, first_line, line_end)` (module `baruch_writer`) is the text rule for a text whose
@@ -241,6 +243,7 @@ The writer writes any tree the parser makes. A tree built by hand can hold what 
 - some emphases nested at one edge: an emphasis in an emphasis in an emphasis whose content starts with punctuation
   (whatever the characters, the innermost opener can also close and closes the outermost), strong holding two strong
   of punctuation; for other deep nests in a block of more than ten emphases, the writer's search of delimiter
-  characters ([Emphasis](#emphasis)) is bounded.
+  characters ([Emphasis](#emphasis)) is bounded, and a writing that leaves some of a text's runs of one character to
+  join a delimiter's run while escaping others of the same character is outside it.
 
 Such a tree is written as close as Markdown allows, and reads back to a different tree: `equal` says where.

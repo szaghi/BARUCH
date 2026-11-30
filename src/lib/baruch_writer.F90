@@ -156,7 +156,8 @@ type :: inline_state
    integer(I4P)              :: segs = 0_I4P           !< Link texts opened.
    logical                   :: escape_first = .false. !< Escape a `[` starting the content (a definition otherwise).
    logical                   :: paranoid = .false.     !< Escape every text's run of `*`, `_` that can open or close.
-   logical                   :: merge_runs = .false.   !< Leave a text's run touching a delimiter of its character.
+   logical                   :: merges(2) = .false.    !< Leave a text's run of `*` (1), `_` (2) touching a delimiter of
+                                                       !< its character.
    integer(I4P)              :: indent = 0_I4P         !< Spaces to write before the next line's first byte.
 endtype inline_state
 
@@ -1330,7 +1331,8 @@ contains
    !< Return the inline content of a block (its nodes `first` to `last`), lines joined by LF, no prefix. The emphases'
    !< delimiters chosen (`prepass`), the content is written, and its delimiters are read back as the parser reads them
    !< (`emphasis_reads_back`); when they would pair otherwise, the texts' runs of `*` and `_` that can open or close
-   !< are escaped, or a text's run touching a delimiter of its character left to join the delimiter's run; then every
+   !< are escaped, or a text's run touching a delimiter of its character left to join the delimiter's run (both
+   !< characters, then `_` alone, then `*` alone); then every
    !< emphasis takes its recorded delimiter (not in the canonical style), all `*`, all `_`; then one emphasis, then
    !< two, take the other delimiter character around each of these bases and the first choice; then all, all but one
    !< from the first choice; then, for few emphases (`EXHAUSTIVE_MAX`), every other choice, three changes from the first
@@ -1365,11 +1367,13 @@ contains
    logical                                  :: found    !< A choice reads back.
    logical                                  :: paranoid !< The texts' runs that can open or close escaped.
    logical                                  :: merged   !< A text's run joins a delimiter's run.
+   integer(I4P)                             :: merge_char !< The character of the runs joined: 0 both, 1 `*`, 2 `_`.
 
    text = ''
    if (first == 0_I4P) return
    paranoid = .false.
    merged = .false.
+   merge_char = 0_I4P
    call inline_pass(w, doc, slots, block, first, last, mode, .true., s, ierr, msg)
    if (ierr /= BARUCH_OK) return
    found = emphasis_reads_back(s)
@@ -1458,6 +1462,7 @@ contains
          w%mark(emphs(1:k)) = first_marks
          paranoid = .true.
          merged = .false.
+         merge_char = 0_I4P
          call inline_pass(w, doc, slots, block, first, last, mode, .false., s, ierr, msg, paranoid=paranoid)
          if (ierr /= BARUCH_OK) return
       endif
@@ -1469,7 +1474,7 @@ contains
        s%buf%used > 0_I4P) then
       if (s%buf%chars(1:1) == '[' .and. reads_as_definition(s%buf%chars(1:s%buf%used))) then
          call inline_pass(w, doc, slots, block, first, last, mode, .false., s, ierr, msg, escape_first=.true., &
-                          paranoid=paranoid, merge_runs=merged)
+                          paranoid=paranoid, merge_runs=merged, merge_char=merge_char)
          if (ierr /= BARUCH_OK) return
       endif
    endif
@@ -1527,19 +1532,21 @@ contains
       endsubroutine flip
 
       subroutine attempt(done)
-      !< Write the content with the delimiters as they are, the texts' runs escaped, then joining the delimiters' runs;
-      !< `found` if one reads back. `done` (one read back, or a pass failed) is the stop test of a sibling caller: a
-      !< sibling must not read `found` or `ierr` right after the call (nvfortran 25.11 to 26.9 with -O2 -mp loads
-      !< them before it: szaghi/BARUCH#2 B5, reproducer notes/omp-nvfortran-mp-host-assoc-stale.f90).
+      !< Write the content with the delimiters as they are, the texts' runs escaped, then joining the delimiters' runs
+      !< (a text's runs of both characters, of `_` alone, of `*` alone); `found` if one reads back. `done` (one read
+      !< back, or a pass failed) is the stop test of a sibling caller: a sibling must not read `found` or `ierr` right
+      !< after the call (nvfortran 25.11 to 26.9 with -O2 -mp loads them before it: szaghi/BARUCH#2 B5, reproducer
+      !< notes/omp-nvfortran-mp-host-assoc-stale.f90).
       logical, intent(out), optional :: done !< One read back, or a pass failed.
       integer                        :: m    !< Mode.
 
       if (present(done)) done = .true.
-      do m=1, 2
+      do m=1, 4
          paranoid = m == 1
-         merged = m == 2
+         merged = m >= 2
+         merge_char = merge(0_I4P, int(5 - m, I4P), m <= 2) ! 3: `_` (2), 4: `*` (1)
          call inline_pass(w, doc, slots, block, first, last, mode, .false., s, ierr, msg, paranoid=paranoid, &
-                          merge_runs=merged)
+                          merge_runs=merged, merge_char=merge_char)
          if (ierr /= BARUCH_OK) return
          found = emphasis_reads_back(s)
          if (found) return
@@ -1549,11 +1556,11 @@ contains
    endsubroutine inline_content
 
    subroutine inline_pass(w, doc, slots, block, first, last, mode, choose, s, ierr, msg, escape_first, paranoid, &
-                          merge_runs)
+                          merge_runs, merge_char)
    !< Write the inline content of a block once, into a new state: the delimiters chosen first (`choose`), or as they
    !< are; with `escape_first`, a `[` of a text starting the content escaped; with `paranoid`, every text's run of `*`
    !< and `_` that can open or close escaped; with `merge_runs`, a text's run touching a delimiter of its character left
-   !< to join it (as `***a**` reads, and as a source may have it).
+   !< to join it (as `***a**` reads, and as a source may have it), of `merge_char` alone when given (1 `*`, 2 `_`).
    type(md_writer),           intent(inout) :: w        !< Writer.
    type(markdown_document),   intent(in)    :: doc      !< Document.
    type(extension_slot),      intent(in)    :: slots(:) !< Extensions.
@@ -1568,6 +1575,7 @@ contains
    logical, optional,         intent(in)    :: escape_first !< Escape a text's `[` starting the content.
    logical, optional,         intent(in)    :: paranoid !< Escape every text's run that can open or close.
    logical, optional,         intent(in)    :: merge_runs !< Leave a text's run touching a delimiter unescaped.
+   integer(I4P), optional,    intent(in)    :: merge_char !< The character `merge_runs` acts on: 0 both, 1 `*`, 2 `_`.
    integer(I4P)                             :: node     !< Current node.
    integer(I4P)                             :: skip     !< Last node of a text run.
    logical                                  :: descend  !< Visit the children.
@@ -1576,7 +1584,10 @@ contains
 
    if (present(escape_first)) s%escape_first = escape_first
    if (present(paranoid)) s%paranoid = paranoid
-   if (present(merge_runs)) s%merge_runs = merge_runs
+   if (present(merge_runs)) s%merges = merge_runs
+   if (present(merge_char)) then
+      if (merge_char > 0_I4P) s%merges(3_I4P - merge_char) = .false.
+   endif
    allocate(character(256) :: s%buf%chars)
    allocate(s%link_start(8), s%saved(4, 8), s%lone(8), s%emph(3, 8), s%delims(5, 16), s%seg(8))
    s%mode = mode
@@ -2649,6 +2660,7 @@ contains
    integer(I4P)                      :: closer_after(2) !< Start of the text's last run of `*`, `_` that can close.
    logical                           :: line_end   !< A line end follows the run.
    logical                           :: open_start !< The run starts an emphasis's content.
+   logical                           :: merging !< This character's runs join a delimiter's (`merge_runs`).
    logical                           :: esc    !< Escape.
    logical                           :: bs, bp       !< Space and punctuation of a character.
    logical                           :: can_open, can_close !< A delimiter run can open, close emphasis.
@@ -2752,21 +2764,22 @@ contains
          endif
          call run_flanking(c, pc, ac, can_open, can_close)
          d = merge(1_I4P, 2_I4P, c == '*')
+         merging = s%merges(d)
          ! a closer pairs with an opener before it (a text's, or an emphasis's still open); an opener with a closer
          ! after it: of the text's later runs (each checks the openers before it) or of an emphasis around it
          esc = can_close .and. (s%openers(d) > 0_I4P .or. s%inside(d) > 0_I4P)
-         if (can_open .and. s%both_open(d) .and. .not. s%merge_runs) esc = .true. ! an emphasis's opener could close it
+         if (can_open .and. s%both_open(d) .and. .not. merging) esc = .true. ! an emphasis's opener could close it
          if (s%paranoid .and. (can_open .or. can_close)) esc = .true.
          if (can_open .and. s%emphs > 0_I4P) esc = esc .or. s%emph(1, s%emphs) == iachar(c) .or. &
                                                     s%emph(1, s%emphs) == 0_I4P
-         if (.not. s%merge_runs) then ! touching a delimiter of its character, it would join the delimiter's run
+         if (.not. merging) then ! touching a delimiter of its character, it would join the delimiter's run
             if (i == 1_I4P .and. s%delim_end == s%buf%used .and. len(pc) > 0) esc = esc .or. pc == c
             if (k > n .and. (next == NEXT_OPEN .or. next == NEXT_CLOSE)) esc = esc .or. nc == c
          endif
          if (index(w%ext_chars, c) > 0) esc = .true.
          ! a closer later in the text: escape the opener rather than the closer; but a run joining a closer's run (merged
          ! runs) is part of that closer, not an opener: escaped, it would leave the closer short (`**)` written `*\*)`)
-         joins = s%merge_runs .and. i == 1_I4P .and. s%delim_end == s%buf%used .and. .not. s%delim_open .and. &
+         joins = merging .and. i == 1_I4P .and. s%delim_end == s%buf%used .and. .not. s%delim_open .and. &
                  len(pc) > 0
          if (joins) joins = pc == c
          if (.not. esc .and. can_open .and. .not. joins) then

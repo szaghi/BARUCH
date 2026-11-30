@@ -690,12 +690,13 @@ down:
 | 2673062487 | 10^5 | `tests-nvf` | 1: B, emphases four deep from runs of `*`, a writing the canonical style's search never reached (fixed since) | 42 s |
 | 777 | 10^5 | `tests-gnu-debug` | 1: a definition then a setext heading starting with raw HTML (fixed since) | 35 s |
 | 3840981700 | 10^6 | `tests-gnu` | 1: C, emphases four deep from runs of `*` split by punctuation, writings three changes from every choice the search started from (fixed since) | 176 s |
-| 1904326445 | 10^6 | `tests-gnu` | 3: D, a code span spanning lines right after a definition (fixed since); E, an ordered marker written narrower than the source's (fixed since); F, emphases whose only writing merges the runs of one delimiter character (szaghi/BARUCH#12) | 199 s |
+| 1904326445 | 10^6 | `tests-gnu` | 3: D, a code span spanning lines right after a definition (fixed since); E, an ordered marker written narrower than the source's (fixed since); F, emphases whose only writing merges the runs of one delimiter character (fixed since) | 199 s |
 
 Earlier campaigns found the bugs of the next section; each was fixed and its shrunk input added to the regression
-inputs, which the CI campaign checks first: 74 inputs, 58 sources and 16 trees built by hand. With the writer as it was
-before those fixes, 58 of the first 67 fail (the last seven, C, D and E, each with the writer before its fix), and so
-do 5322 of the 20000 inputs of the CI campaign.
+inputs, which the CI campaign checks first: 76 inputs, 60 sources and 16 trees built by hand. With the writer as it was
+before those fixes, 58 of the first 67 fail (the last nine, C to F, each with the writer before its fix), and so do
+5322 of the 20000 inputs of the CI campaign. With the writer as it is now, the three campaigns of 10^6 (seeds
+2887831255, 3840981700, 1904326445) run again give 0 failures (digests `0C417DCC`, `65A8AE09`, `54B5658F`).
 
 ### Bugs found and fixed
 
@@ -731,10 +732,12 @@ when the writer wrote it back wrong).
 | emphases four deep from runs of `*`, a text's `*` joining the outer closer (`**-**a*#**>**)*`, A above) | with the delimiters' runs merged, the text's run was still escaped as an opener because a closer follows in the text: the closer's run left at one, the rule of 3 does not pair it with its opener of two | a text's run joining a closer's run is part of it, not an opener: not escaped for a later closer |
 | emphases four deep from runs of `*`, written in the canonical style (`_************!*********\**_`, B above) | the writings that read back (4 of the 128 delimiter choices) are a change or two from all `*` or all `_`, three to five from the first choice; the search changed one or two emphases from the first choice only | single and paired changes around every base: the first choice, the recorded characters, all `*`, all `_` |
 | emphases four deep from runs of `*` split by punctuation (`****.*.*****.******.*\*a`, C above) | the writings that read back (2 of the 64 delimiter choices) are three changes from every base (the first choice, all `*`, all `_`); the search changed one or two emphases around a base, then all or all but one: three to k - 2 changes were never tried | in a block of at most ten emphases, every choice left, by the number of changes from the first choice |
+| emphases from runs of `_` and `*` whose text's `_` run must join a delimiter's while its `*` run stays escaped (`___\**_o*_1__`, F above) | the escape modes acted on both characters alike: every text run that can open or close escaped, or every one touching a delimiter of its character left to join it; the only writing that reads back merges the `_` runs and escapes the `*` one, and none of the 8 choices in either mode reads back | two more modes, the runs of `_` alone, then of `*` alone, left to join, tried after the first two for each choice |
 
 ### What is left
 
-Of what the campaigns above found, F (seed 1904326445; szaghi/BARUCH#12): a tree whose only writing merges a text's
-runs of one delimiter character and escapes those of the other is outside the writer's search. Some trees built by hand have no Markdown, and for deep nests of emphases in a
-block of more than ten emphases the writer's search of delimiter characters is bounded ([Tree writer](/reference/writer#trees-that-cannot-be-written)); a mutant
+Nothing the campaigns above found. Some trees built by hand have no Markdown, and for deep nests of emphases in a
+block of more than ten emphases the writer's search of delimiter characters is bounded, and a writing that leaves
+some of a text's runs of one character to join a delimiter's run while escaping others of the same character is outside
+it ([Tree writer](/reference/writer#trees-that-cannot-be-written)); a mutant
 is a parsed tree, whose source is one writing, but the search may still miss it. The fuzzer reports such an input.
