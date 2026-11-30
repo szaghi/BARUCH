@@ -1,0 +1,51 @@
+# mode: profile-nvf (nvfortran 26.9-0 64-bit target on x86-64 Linux -tp alderlake )
+# corpus: docs, 6330965 bytes, sha256 5d648f0c4f0aa7dc
+# stage: parse (inside baruch_options_parse_)
+# extensions: none
+# runtime: /opt/nvidia/hpc_sdk/Linux_x86_64/26.9/compilers/lib/libnvf.so
+# profiler: valgrind-3.22.0
+# driver: stage parse bytes 6330965 repeat 1 best  4.52195E+00 total  4.52195E+00 lines 111958 nodes 313202 texts 150427 text 4346165 output 0
+# tool: callgrind, event Ir, top 40 functions by exclusive Ir
+# total: 1371593958 Ir collected, 216.6 per input byte (6330965 bytes)
+function	object	exclusive	inclusive	calls	exclusive/byte	inclusive/byte	calls/byte
+pgf90_str_copy_klen	libnvf.so	277702207	334956402	1267235	43.86	52.91	0.2002
+pgf90_str_index_klen	libnvf.so	100912491	100912491	205537	15.94	15.94	0.03247
+pgf90_alloc04a_i8	libnvf.so	65718730	100325923	529561	10.38	15.85	0.08365
+__builtin_va_gparg1	libnvc.so	57254195	57254195	2385610	9.044	9.044	0.3768
+baruch_inlines_parse_inline_	baruch_bench	53944460	589648762	339077	8.521	93.14	0.05356
+baruch_inlines_source_byte_	baruch_bench	46080306	46080306	600038	7.279	7.279	0.09478
+baruch_document_clear_node_	baruch_bench	32512596	49515831	373708	5.135	7.821	0.05903
+_int_free	libc.so.6	30669020	31060845	568631	4.844	4.906	0.08982
+pgf90_dealloc03a_i8	libnvf.so	29048085	79039087	528147	4.588	12.48	0.08342
+baruch_blocks_incorporate_line_	baruch_bench	25664865	375883050	111958	4.054	59.37	0.01768
+malloc	libc.so.6	25584873	26832632	568618	4.041	4.238	0.08982
+baruch_document_put_string_	baruch_bench	21676731	98734406	285222	3.424	15.6	0.04505
+baruch_blocks_state_find_nonspace_	baruch_bench	19140860	25379848	337984	3.023	4.009	0.05339
+baruch_document_node_kind_trusted_	baruch_bench	18709936	18709936	1336424	2.955	2.955	0.2111
+baruch_blocks_try_core_starts_	baruch_bench	18426491	109144581	110226	2.911	17.24	0.01741
+baruch_document_line_first_trusted_	baruch_bench	17867074	32037512	616106	2.822	5.06	0.09732
+free	libc.so.6	17627199	48686100	568619	2.784	7.69	0.08982
+baruch_document_append_child_trusted_	baruch_bench	17578094	30826094	374002	2.777	4.869	0.05908
+baruch_document_detach_	baruch_bench	16649132	16649132	451957	2.63	2.63	0.07139
+baruch_document_compact_	baruch_bench	16090353	95081898	1	2.542	15.02	1.58e-07
+__c_mset4_avx	libnvc.so	15510652	15686712	747507	2.45	2.478	0.1181
+baruch_document_new_node_trusted_	baruch_bench	14746673	64163716	313759	2.329	10.13	0.04956
+baruch_document_move_nodes_	baruch_bench	14411222	14411222	1	2.276	2.276	1.58e-07
+baruch_document_lines_number_	baruch_bench	14381280	18376080	798960	2.272	2.903	0.1262
+baruch_inlines_add_node_	baruch_bench	13280555	140876465	282565	2.098	22.25	0.04463
+pgf90_allocated_i8	libnvf.so	13128035	13128035	2625607	2.074	2.074	0.4147
+pgf90_alloc04_chka_i8	libnvf.so	12919295	94712842	430627	2.041	14.96	0.06802
+baruch_inlines_map_lines_	baruch_bench	12614047	115738027	29261	1.992	18.28	0.004622
+baruch_blocks_add_text_	baruch_bench	12329542	175229404	109544	1.947	27.68	0.0173
+baruch_blocks_lines_text_	baruch_bench	11175235	76297907	26182	1.765	12.05	0.004136
+baruch_document_set_string_trusted_	baruch_bench	10838436	109572842	285222	1.712	17.31	0.04505
+baruch_inlines_add_text_	baruch_bench	10294812	61137780	199815	1.626	9.657	0.03156
+baruch_blocks_state_set_flag_	baruch_bench	10043477	11469215	266362	1.586	1.812	0.04207
+baruch_blocks_definitions_scan_destination_	baruch_bench	10020929	10020929	8628	1.583	1.583	0.001363
+__fort_gmalloc_without_abort	libnvf.so	9553032	34680434	530724	1.509	5.478	0.08383
+baruch_document_literal_trusted_	baruch_bench	9546912	136438913	99447	1.508	21.55	0.01571
+baruch_inlines_merge_texts_	baruch_bench	9447898	48227826	29261	1.492	7.618	0.004622
+baruch_document_get_string_	baruch_bench	9349138	59745345	99460	1.477	9.437	0.01571
+baruch_inlines_handle_backticks_	baruch_bench	9053381	271300984	59159	1.43	42.85	0.009344
+baruch_inlines_parse_block_	baruch_bench	8996336	876690494	29261	1.421	138.5	0.004622
+other (223 functions)	-	231095373	-	9353407	36.5	-	1.477

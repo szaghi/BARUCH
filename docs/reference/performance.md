@@ -97,36 +97,47 @@ repositories it is made from).
 
 ## The baseline
 
-The baseline after the optimisation plan (szaghi/BARUCH#6, phases 1 to 4: v0.1.0 and the steps after it), taken on a
-machine at load 3 to 5 shared with other work, so the rates are low bounds:
+The baseline of v0.2.0 (2026-11-30, commit `f306b3b`: v0.2.0's library and two commits of scripts and tests after the
+tag), taken on a machine at load 2.6 to 3.9 shared with other work, so the rates are low bounds:
 
-<!--@include: ../../scripts/bench/baselines/2026-11-29-5.md-->
+<!--@include: ../../scripts/bench/baselines/2026-11-30.md-->
 
-The first baseline, before the optimisation, is `scripts/bench/baselines/2026-11-28.md`, and the one after phases 1 to
-3 is `2026-11-29-4.md`; `bash scripts/bench.sh --compare scripts/bench/baselines/2026-11-28.tsv` prints a run over the
+A run repeated after it (`--compare`) agreed within 5 % on the generated document and the docs corpus but for five
+rates: the gfortran build's parse of the generated document (1.06 times the baseline's) and rendering of the docs
+corpus (1.07) and of the docs corpus with the extensions (0.89), nvfortran's rendering with the extensions (1.06), and
+cmark's parse + render of the docs corpus (1.20); the specification, 0.2 MB, moved by up to 18 %.
+
+The first baseline, before the optimisation, is `scripts/bench/baselines/2026-11-28.md`, the one after phases 1 to 3
+is `2026-11-29-4.md` and the one after the plan (szaghi/BARUCH#6, phases 1 to 4: v0.1.0 and the steps after it)
+`2026-11-29-5.md`; `bash scripts/bench.sh --compare scripts/bench/baselines/2026-11-28.tsv` prints a run over the
 first. The docs corpus of `2026-11-29-5` is made from the same frozen pages as `2026-11-29-4`'s but is two bytes longer
-(its SHA-256 differs), so the two docs rows compare as close corpora, not the same one.
+(its SHA-256 differs), so the two docs rows compare as close corpora, not the same one; `2026-11-30` reads the corpus
+of `2026-11-29-5` (the same SHA-256), so their rows compare as they are. Between the two the instructions moved by
+0.38 % at most ([Performance analysis](/reference/performance-analysis#the-sweep)), while most rates of `2026-11-30`
+are higher, by up to 59 %, and a few lower (the rendering of the specification, 0.80 and 0.83 times with gfortran and
+nvfortran); cmark's are 7 to 23 % higher too: the machine, not the library.
 
 ## Reading the numbers
 
-What the 2026-11-29-5 baseline says (one run: on this shared machine the instruction counts of the
+What the 2026-11-30 baseline says (one run: on this shared machine the instruction counts of the
 [analysis](/reference/performance-analysis#after-the-optimisation) are the measure of a change, the rates its
 consequence):
 
-- **cmark is faster, by less.** On parse + render it runs 1.4 to 1.5 times faster than BARUCH built with gfortran, 1.7
-  to 2.1 times with ifx, 1.9 to 2.5 times with nvfortran; on parse + write 1.7, 2.2 to 2.5 and 2.8 to 3.7 times (before
-  the optimisation: 2.6 to 3.2 and 3.0 to 3.3 times with gfortran). A C library tuned for over a decade against a
+- **cmark is faster, by less.** On parse + render it runs 1.3 to 1.6 times faster than BARUCH built with gfortran, 1.5
+  to 1.9 times with ifx, 1.8 to 2.5 times with nvfortran; on parse + write 1.7 to 1.8, 2.1 to 2.3 and 2.9 to 3.2 times
+  (before the optimisation: 2.6 to 3.2 and 3.0 to 3.3 times with gfortran). A C library tuned for over a decade against a
   Fortran one written for conformance first. Stage by stage, in instructions per input byte, the analysis compares the
   two, at v0.1.0 and now ([Against cmark](/reference/performance-analysis#against-cmark)): with gfortran the parse
   runs 1.6 to 2.4 times cmark's instructions, the rendering 1.5 to 2.1 times, the writer 1.2 to 1.6 times.
-- **The parse dominates the reading.** Rendering the tree runs at 277 to 699 MB/s, six to eleven times the parse
-  (CommonMark alone, 36 to 111 MB/s). Inline parsing is about half of the parse's instructions
+- **The parse dominates the reading.** Rendering the tree runs at 263 to 613 MB/s, 3.5 to 8.5 times the parse
+  (CommonMark alone, 43 to 110 MB/s). Inline parsing is about half of the parse's instructions
   ([The parse](/reference/performance-analysis#the-parse)).
-- **The writer is the slowest stage:** 22 to 66 MB/s (CommonMark alone). It escapes each text against the rules of
+- **The writer is the slowest stage:** 26 to 85 MB/s (CommonMark alone). It escapes each text against the rules of
   every construct it could be read back as, and keeps the recorded style ([Tree writer](/reference/writer)).
-- **gfortran builds the fastest BARUCH** on every stage and corpus; ifx comes next, but for the rendering of the
-  specification and of the generated document, where nvfortran is a little faster; nvfortran last everywhere else.
-- **The extensions cost** 2.6 to 3.0 times the parse and 11 to 16 times the rendering on the docs corpus, depending on
+- **gfortran builds the fastest BARUCH** on every stage and corpus, ifx the next, nvfortran the slowest (in the
+  2026-11-29-5 baseline nvfortran rendered the specification and the generated document a little faster than ifx;
+  ifx runs fewer instructions there, and the repeat agrees with this order).
+- **The extensions cost** 2.8 to 2.9 times the parse and 8.8 to 13 times the rendering on the docs corpus, depending on
   the compiler (2.1 to 2.3 and 3.3 to 5.1 before the optimisation, which made the core faster than the hooks): their
   hooks are called at every line, every inline trigger and every node rendered
   ([Extensions](/reference/extensions#the-hooks)).

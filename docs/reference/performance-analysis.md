@@ -13,14 +13,20 @@ measured on patched copies of the library ([What-if](#what-if)); and the optimis
 `scripts/bench/baselines/` or an experiment under `scripts/bench/experiments/`, and the script that wrote it, so that
 the analysis can be run again and checked (`scripts/docs_perf_trace.py` finds each number of the page in them).
 
+**The data of v0.2.0** (2026-11-30, commit `f306b3b`: v0.2.0's library, two commits of scripts and tests after the
+tag). The callgrind sweep of every stage and the benchmark's baseline `2026-11-30` were measured on it; the other
+tools' summaries (phases, call trees, callers, cache simulations, DHAT, massif, the extensions) are those of the
+library after the optimisation plan, which v0.2.0 changed in the tree writer and the streaming writer alone, by at
+most 0.38 % of their instructions ([The sweep](#the-sweep)).
+
 ## Summary
 
 The findings about the library after the optimisation plan (szaghi/BARUCH#6, phases 1 to 4), the largest first; each
 section below gives the measurements behind its line, and [After the optimisation](#after-the-optimisation) what
 changed since the base of the analysis.
 
-1. **The tree writer is still the slowest stage.** It runs 307.7 instructions per input byte on the generated
-   document with gfortran (662.9 with nvfortran, 476.9 with ifx), against 216.1 for the load and the parse together
+1. **The tree writer is still the slowest stage.** It runs 308.1 instructions per input byte on the generated
+   document with gfortran (664.1 with nvfortran, 478.2 with ifx), against 216.1 for the load and the parse together
    and 42.1 for the rendering. Its pass over the inline nodes is 66.4 % of it, the escaping of texts 28.9 %, and the
    allocator 29-36 % on every compiler, for 0.71 heap blocks per input byte: the inline state's work arrays and the
    lines it builds, made anew for each block ([Writing](#writing), [Memory](#memory)).
@@ -64,29 +70,31 @@ then the structural costs: the renderer and the writer read the strings in place
 unlinks, and the parsers write the tree through internal trusted writes. Each step was kept when its instructions
 reached at least half of the gain its what-if experiment bounded (experiments 01 to 16, [What-if](#what-if)). The
 callgrind sweep run again after the last of them (`profile.sh --all --save`, the same corpora: the docs corpus of
-sha256 5d648f0c), in instructions per input byte, at the base and now:
+sha256 5d648f0c), in instructions per input byte, at the base and now (v0.2.0, the sweep of 2026-11-30: the
+writer's fixes since the plan, szaghi/BARUCH#9 to #12, add 0.02-0.38 % to the tree writer and 0.01-0.03 % to the
+streaming writer, and move the other stages by under ten thousand instructions):
 
 | Compiler | Stage | generated | | docs | | spec | |
 |---|---|--:|--:|--:|--:|--:|--:|
 | gfortran | load | 48.55 | 29.38 | 132.5 | 113.3 | 54.84 | 35.24 |
 | gfortran | parse | 480.1 | 186.8 | 349.0 | 127.8 | 302.3 | 130.4 |
 | gfortran | render | 130.9 | 42.1 | 120.6 | 34.67 | 79.24 | 33.08 |
-| gfortran | write | 724.1 | 307.7 | 541.8 | 240.7 | 415.3 | 211 |
+| gfortran | write | 724.1 | 308.1 | 541.8 | 241.6 | 415.3 | 211 |
 | nvfortran | load | 65.97 | 46.5 | 347.8 | 329.1 | 70.84 | 47.64 |
 | nvfortran | parse | 761.6 | 309.9 | 546.9 | 216.6 | 457.3 | 208.6 |
 | nvfortran | render | 255.5 | 71.77 | 211.9 | 59.25 | 152.0 | 69.75 |
-| nvfortran | write | 1602 | 662.9 | 1162 | 496.9 | 911.9 | 468.7 |
+| nvfortran | write | 1602 | 664.1 | 1162 | 498 | 911.9 | 469.2 |
 | ifx | load | 47.34 | 27.47 | 215.1 | 195.7 | 54.54 | 32.69 |
 | ifx | parse | 617.1 | 246.4 | 439.9 | 168.2 | 378.9 | 160.8 |
 | ifx | render | 285.2 | 54.69 | 200.9 | 43.32 | 119.0 | 45.22 |
-| ifx | write | 1149 | 476.9 | 870.5 | 373.4 | 643.1 | 310.1 |
+| ifx | write | 1149 | 478.2 | 870.5 | 374.5 | 643.1 | 310.6 |
 
-Each pair is the base, then now. The streaming writer's report: gfortran 544.9 to 461.3, nvfortran 1245 to 1040,
-ifx 951.8 to 807.5. The load and the parse of the generated document, 528.6 instructions per input byte together with
+Each pair is the base, then now. The streaming writer's report: gfortran 544.9 to 461.4, nvfortran 1245 to 1040,
+ifx 951.8 to 807.6. The load and the parse of the generated document, 528.6 instructions per input byte together with
 gfortran at the base, are 29.38 and 186.8 now, far under the combined what-if's 327.4 (experiment 09, which held
 neither the reservation of the arrays nor the fourth phase). The parse runs 39 % of the base's instructions with
 gfortran, 41 % with nvfortran and 40 % with ifx on the generated document, the rendering 32 %, 28 % and 19 %, the tree
-writer 41-42 % on all three; the load 61 %, 70 % and 58 %, its line index scanned byte by byte since step 1.2.
+writer 41-43 % on all three; the load 61 %, 70 % and 58 %, its line index scanned byte by byte since step 1.2.
 In heap blocks per input byte (DHAT, gfortran, generated document), the parse went from 0.5801 to 0.1246, the
 rendering from 0.1904 to 0.002405 and the tree writer from 1.367 to 0.7142.
 
@@ -103,13 +111,16 @@ compaction at all, bounds it at 233.4), the compaction from 44.86 to 8.59 instru
 public checks only for the few block-phase tombstones it unlinks: 186.8 instructions per input byte with gfortran,
 309.9 with nvfortran and 246.4 with ifx (experiment 16, the checks answering at once, bounded the gain at 207.1,
 340.7 and 278.6: the trusted writes also skip the status and the dispatch). The benchmark's baseline after the
-plan is `2026-11-29-5` ([Performance](/reference/performance#the-baseline)).
+plan is `2026-11-29-5`, and v0.2.0's is `2026-11-30` ([Performance](/reference/performance#the-baseline)).
 
 The figures, the tables and the prose of the sections below describe the library after the plan: every summary they
 read was measured again on it (callgrind, phases, the extensions, the cache simulations, DHAT, massif, the callers,
 the matches across compilers, the call trees), except the timings of [Scaling](#scaling) and the cross-module
 what-if of [Compilers](#compilers), which were measured at the base and say so, and the what-if experiments and
-the backlog, each measured on the library it changed.
+the backlog, each measured on the library it changed. The callgrind summaries, and the tables and figures drawn from
+them alone, are v0.2.0's (the sweep of 2026-11-30); the tables of phases, call trees, groups and allocations of the
+tree writer and the streaming writer still read the summaries of the library before its fixes, whose totals are
+0.01-0.38 % under v0.2.0's.
 
 ## How it is measured
 
@@ -262,10 +273,17 @@ the one of SHA-256 `5d648f0c`, kept in `build/bench/corpus/docs.md`). With `--sa
 as the latest of its name, and the comparison is still with the one saved before the sweep: a new summary is never
 compared with itself, and the next sweep compares with it. Run from the repository's directory with that docs corpus,
 at the commit of the committed summaries, it reproduced the 13 gfortran totals exactly; from a copy of the repository
-at another path, the totals that depend on the stack's alignment can move by the amounts above. The writer's fixes
-made since (szaghi/BARUCH#9 to #12, in v0.2.0) change the write stage and the streaming writer, and the build they
-change moves the other stages by a few instructions: at v0.2.0 the sweep reads `DIFFERS` on most rows, the ratio
-1.0000 outside the writer, until the summaries of a sweep with `--save` are committed.
+at another path, the totals that depend on the stack's alignment can move by the amounts above.
+
+The summaries committed now are those of the sweep of 2026-11-30, run with `--save` at v0.2.0 (commit `f306b3b`) with
+the three compilers. Against the ones before them (the library after the optimisation plan) it read `DIFFERS, slower`
+on the tree writer, by 0.02 %, 0.14 % and 0.38 % with gfortran (the specification, the generated document, the docs
+corpus), 0.10 %, 0.18 % and 0.22 % with nvfortran, 0.16 %, 0.26 % and 0.32 % with ifx: the writer's fixes of
+szaghi/BARUCH#9 to #12, in v0.2.0. The streaming writer moved by 0.01-0.03 %. Every other row read the ratio 1.0000:
+nvfortran's totals the same, ifx's the same or under ten thousand instructions apart, gfortran's a few
+instructions to a few thousand apart (a rebuilt driver). The docs corpus made that day from `~/fortran` was no longer
+the summaries' (SHA-256 `23174fe1`, 4 % longer: the pages had changed), so the sweep ran on the corpus they read,
+SHA-256 `5d648f0c`, which every other summary of the page reads too.
 
 ## The parse
 
@@ -633,7 +651,10 @@ dominates: on the generated document with gfortran the traversal is 31 %, the es
 10 % (1 % on the specification, whose emphasis is sparse), the output 18 %, the style 7 %, the hooks' empty loop 3 %.
 Escaping costs 127-188 instructions per byte of text with gfortran, 180-377 with nvfortran, 220-324 with ifx. The
 search for other delimiters almost never runs: 0 retries on the specification and the generated document, 3 blocks
-on the docs corpus.
+on the docs corpus. What these checks buy has one known gap: paragraphs of emphases with runs of `_` at a text's
+edges, which a fuzz generator aimed at them still finds failing the round trip (szaghi/BARUCH#13, open, the residual
+class of #12: [What is left](/reference/conformance#what-is-left)). The numbers here are those of the writer with
+that gap open.
 
 | Corpus | Compiler | validation | accessors | runtime | libc | allocator | copies |
 |---|---|--:|--:|--:|--:|--:|--:|
@@ -659,13 +680,13 @@ The 10 functions of the tree writer with the most exclusive instructions, genera
 
 | # | Function (gfortran) | Object | Exclusive | Ir/B | Calls/B |
 |--:|---|---|--:|--:|--:|
-| 1 | `_gfortran_string_index` | libgfortran.so.5.0.0 | 12.98 % | 39.93 | 0.273 |
-| 2 | `_int_free` | libc.so.6 | 11.45 % | 35.22 | 0.63 |
-| 3 | `malloc` | libc.so.6 | 8.74 % | 26.91 | 0.624 |
-| 4 | `__baruch_writer_MOD_escape_text` | baruch_bench | 7.06 % | 21.71 | 0.0286 |
-| 5 | `free` | libc.so.6 | 6.28 % | 19.33 | 0.624 |
+| 1 | `_gfortran_string_index` | libgfortran.so.5.0.0 | 12.96 % | 39.93 | 0.273 |
+| 2 | `_int_free` | libc.so.6 | 11.43 % | 35.22 | 0.631 |
+| 3 | `malloc` | libc.so.6 | 8.75 % | 26.95 | 0.625 |
+| 4 | `__baruch_writer_MOD_escape_text` | baruch_bench | 7.08 % | 21.82 | 0.0286 |
+| 5 | `free` | libc.so.6 | 6.29 % | 19.37 | 0.625 |
 | 6 | `__baruch_writer_MOD_enter_inline` | baruch_bench | 3.05 % | 9.387 | 0.0552 |
-| 7 | `__memcpy_avx_unaligned_erms` | libc.so.6 | 3.05 % | 9.382 | 0.606 |
+| 7 | `__memcpy_avx_unaligned_erms` | libc.so.6 | 3.04 % | 9.381 | 0.606 |
 | 8 | `__baruch_writer_MOD_last_closers` | baruch_bench | 2.67 % | 8.226 | 0.0286 |
 | 9 | `realloc` | libc.so.6 | 2.41 % | 7.417 | 0.0905 |
 | 10 | `__baruch_writer_MOD_match_brackets` | baruch_bench | 2.06 % | 6.346 | 0.0286 |
@@ -674,16 +695,16 @@ The 10 functions of the tree writer with the most exclusive instructions, genera
 
 | # | Function (nvfortran) | Object | Exclusive | Ir/B | Calls/B |
 |--:|---|---|--:|--:|--:|
-| 1 | `pgf90_str_copy_klen` | libnvf.so | 14.06 % | 93.19 | 0.472 |
-| 2 | `pgf90_alloc04a_i8` | libnvf.so | 11.56 % | 76.62 | 0.623 |
-| 3 | `pgf90_str_index_klen` | libnvf.so | 7.04 % | 46.65 | 0.271 |
-| 4 | `baruch_writer_escape_text_` | baruch_bench | 5.87 % | 38.93 | 0.0286 |
-| 5 | `_int_free` | libc.so.6 | 5.51 % | 36.53 | 0.661 |
-| 6 | `pgf90_dealloc03a_i8` | libnvf.so | 4.90 % | 32.46 | 0.59 |
-| 7 | `malloc` | libc.so.6 | 4.49 % | 29.74 | 0.661 |
-| 8 | `__builtin_va_gparg1` | libnvc.so | 3.90 % | 25.85 | 1.11 |
-| 9 | `free` | libc.so.6 | 3.09 % | 20.48 | 0.661 |
-| 10 | `pgf90_alloc04_chka_i8` | libnvf.so | 2.56 % | 16.97 | 0.566 |
+| 1 | `pgf90_str_copy_klen` | libnvf.so | 14.06 % | 93.34 | 0.473 |
+| 2 | `pgf90_alloc04a_i8` | libnvf.so | 11.56 % | 76.75 | 0.624 |
+| 3 | `pgf90_str_index_klen` | libnvf.so | 7.02 % | 46.65 | 0.271 |
+| 4 | `baruch_writer_escape_text_` | baruch_bench | 5.86 % | 38.93 | 0.0286 |
+| 5 | `_int_free` | libc.so.6 | 5.51 % | 36.58 | 0.662 |
+| 6 | `pgf90_dealloc03a_i8` | libnvf.so | 4.90 % | 32.52 | 0.591 |
+| 7 | `malloc` | libc.so.6 | 4.49 % | 29.79 | 0.662 |
+| 8 | `__builtin_va_gparg1` | libnvc.so | 3.90 % | 25.9 | 1.11 |
+| 9 | `free` | libc.so.6 | 3.09 % | 20.51 | 0.662 |
+| 10 | `pgf90_alloc04_chka_i8` | libnvf.so | 2.56 % | 17 | 0.567 |
 
 :::
 
@@ -691,16 +712,16 @@ The 10 functions of the tree writer with the most exclusive instructions, genera
 
 | # | Function (ifx) | Object | Exclusive | Ir/B | Calls/B |
 |--:|---|---|--:|--:|--:|
-| 1 | `for_allocate_handle` | baruch_bench | 8.15 % | 38.89 | 0.564 |
-| 2 | `_int_free` | libc.so.6 | 6.56 % | 31.31 | 0.564 |
-| 3 | `for_index_back` | baruch_bench | 5.99 % | 28.59 | 0.029 |
-| 4 | `baruch_writer_MP_escape_text_` | baruch_bench | 5.77 % | 27.51 | 0.0286 |
-| 5 | `malloc` | libc.so.6 | 5.32 % | 25.38 | 0.564 |
-| 6 | `for_deallocate_handle` | baruch_bench | 4.49 % | 21.42 | 0.564 |
-| 7 | `for_index` | baruch_bench | 3.72 % | 17.73 | 0.244 |
-| 8 | `free` | libc.so.6 | 3.66 % | 17.47 | 0.564 |
-| 9 | `_mm_malloc` | baruch_bench | 3.31 % | 15.78 | 0.564 |
-| 10 | `unset_signal_ops` | baruch_bench | 2.60 % | 12.4 | 1.13 |
+| 1 | `for_allocate_handle` | baruch_bench | 8.15 % | 38.97 | 0.565 |
+| 2 | `_int_free` | libc.so.6 | 6.56 % | 31.36 | 0.565 |
+| 3 | `for_index_back` | baruch_bench | 5.98 % | 28.59 | 0.029 |
+| 4 | `baruch_writer_MP_escape_text_` | baruch_bench | 5.75 % | 27.51 | 0.0286 |
+| 5 | `malloc` | libc.so.6 | 5.32 % | 25.43 | 0.565 |
+| 6 | `for_deallocate_handle` | baruch_bench | 4.49 % | 21.46 | 0.565 |
+| 7 | `for_index` | baruch_bench | 3.71 % | 17.73 | 0.244 |
+| 8 | `free` | libc.so.6 | 3.66 % | 17.51 | 0.565 |
+| 9 | `_mm_malloc` | baruch_bench | 3.31 % | 15.81 | 0.565 |
+| 10 | `unset_signal_ops` | baruch_bench | 2.60 % | 12.42 | 1.13 |
 
 :::
 
@@ -794,9 +815,10 @@ the allocator is 35-43 %:
 The streaming writer reads no tree, so the fourth phase left it as it was. The flushes are 5.0 % of the instructions
 with gfortran (1257 per flush), 10.0 % with nvfortran, 6.4 % with ifx: `output` writes the buffer a line at a time
 through the runtime's formatted `write`. A file and `/dev/null` cost the same instructions (within 0.1 %): what the
-disk costs is in the kernel, which callgrind does not see. The clock does: the report is written at 25.9 MB/s into a
-file and 30.6 MB/s into `/dev/null` by the gfortran build, 14.2 and 14.3 MB/s by nvfortran's, 16.5 and 18.5 MB/s by
-ifx's (`scripts/bench/baselines/2026-11-29-5.tsv`, a machine at load 3 to 5): the disk is 1-15 % of the time.
+disk costs is in the kernel, which callgrind does not see. The clock does: the report is written at 34.4 MB/s into a
+file and 39.6 MB/s into `/dev/null` by the gfortran build, 17.3 and 19.0 MB/s by nvfortran's, 21.3 and 23.6 MB/s by
+ifx's (`scripts/bench/baselines/2026-11-30.tsv`, v0.2.0, a machine at load 2.6 to 3.9): the disk is 9-13 % of the
+time.
 
 ## Extensions
 
@@ -819,7 +841,7 @@ The instructions of each stage over the same stage without extensions, docs corp
 | table | +100.7 % | +170.5 % | +117.4 % | +197.3 % | +114.5 % | +194.1 % |
 | strikethrough | +2.9 % | +52.1 % | +2.8 % | +69.2 % | +3.0 % | +71.8 % |
 | tasklist | +8.9 % | +51.7 % | +7.9 % | +68.2 % | +9.2 % | +72.0 % |
-| autolink | +74.3 % | +33.4 % | +86.7 % | +56.9 % | +78.6 % | +58.0 % |
+| autolink | +74.3 % | +33.4 % | +86.7 % | +56.9 % | +78.5 % | +58.0 % |
 | alert | +8.3 % | +51.7 % | +10.1 % | +68.1 % | +7.6 % | +71.1 % |
 | footnote | +18.9 % | +54.1 % | +15.7 % | +72.2 % | +17.8 % | +75.1 % |
 | container | +34.5 % | +52.6 % | +21.7 % | +69.9 % | +28.0 % | +71.2 % |
@@ -1597,13 +1619,13 @@ Instructions per input byte, BARUCH over cmark (ratio), and heap blocks allocate
 |---|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|
 | spec | parse | 90.9 | 165.7 | 1.82 | 256.3 | 2.82 | 193.5 | 2.13 | 0.0899 | 0.103 | 0.103 | 0.0641 |
 | spec | render | 22.7 | 33.1 | 1.45 | 69.8 | 3.07 | 45.2 | 1.99 | 0.000112 | 0.0121 | 0.0113 | 0.0109 |
-| spec | write | 152.4 | 211.0 | 1.38 | 468.7 | 3.08 | 310.1 | 2.04 | 0.000268 | 0.543 | 0.477 | 0.372 |
+| spec | write | 152.4 | 211.0 | 1.38 | 469.2 | 3.08 | 310.6 | 2.04 | 0.000268 | 0.543 | 0.477 | 0.372 |
 | generated | parse | 132.3 | 216.2 | 1.63 | 356.4 | 2.69 | 273.9 | 2.07 | 0.182 | 0.125 | 0.129 | 0.0904 |
 | generated | render | 20.5 | 42.1 | 2.05 | 71.8 | 3.50 | 54.7 | 2.66 | 3.3e-06 | 0.0024 | 0.0017 | 0.00124 |
-| generated | write | 195.1 | 307.7 | 1.58 | 662.9 | 3.40 | 476.9 | 2.45 | 0.000584 | 0.714 | 0.661 | 0.564 |
+| generated | write | 195.1 | 308.1 | 1.58 | 664.1 | 3.40 | 478.2 | 2.45 | 0.000584 | 0.714 | 0.661 | 0.564 |
 | docs | parse | 99.5 | 241.1 | 2.42 | 545.7 | 5.48 | 363.9 | 3.66 | 0.128 | 0.0894 | 0.0898 | 0.0678 |
 | docs | render | 19.8 | 34.7 | 1.75 | 59.2 | 3.00 | 43.3 | 2.19 | 4.74e-06 | 0.0083 | 0.00508 | 0.00294 |
-| docs | write | 198.6 | 240.7 | 1.21 | 496.9 | 2.50 | 373.4 | 1.88 | 0.000532 | 0.509 | 0.477 | 0.414 |
+| docs | write | 198.6 | 241.6 | 1.22 | 498.0 | 2.51 | 374.5 | 1.89 | 0.000532 | 0.509 | 0.477 | 0.414 |
 
 Every stage still costs BARUCH more instructions than cmark, by smaller factors than at the base. Built with
 gfortran, the parse takes 1.6-2.4 times cmark's instructions, the rendering 1.5-2.1 times and the writing 1.2-1.6
@@ -1627,7 +1649,7 @@ changed, generated document and docs corpus, parse with its load:
 | generated | write | 195.1 | 2.02 | 1.58 | 5.05 | 3.40 | 3.34 | 2.45 |
 | docs | parse | 99.5 | 3.28 | 2.42 | 6.30 | 5.48 | 4.40 | 3.66 |
 | docs | render | 19.8 | 4.41 | 1.75 | 8.18 | 3.00 | 5.75 | 2.19 |
-| docs | write | 198.6 | 1.43 | 1.21 | 3.41 | 2.50 | 2.41 | 1.88 |
+| docs | write | 198.6 | 1.43 | 1.22 | 3.41 | 2.51 | 2.41 | 1.89 |
 
 The rendering moved the most (the strings written from the pool in one pass, the escaping into the buffer): from 4-9
 times cmark's instructions to 1.8-3.5; the parse from 2.5-6.3 to 1.6-5.5 (the trusted writes, the spare nodes, the
@@ -1635,7 +1657,7 @@ reservation); the writer from 1.4-5.1 to 1.2-3.4 (the strings read in place). Wh
 named cost of the kind phases 1-4 removed (checks, statuses, copies, tombstones, growth): it is the work itself, the
 allocations the parse and the writer still make for their own text, and the compilers' runtimes
 ([Compilers](#compilers)). The time ratios of the [benchmark](/reference/performance#reading-the-numbers) (cmark
-1.4-1.5 times faster than the gfortran build on parse + render) are smaller than the instruction ratios of the same
+1.3-1.6 times faster than the gfortran build on parse + render) are smaller than the instruction ratios of the same
 stages (1.75 on the specification, 1.69 on the generated document, 2.31 on the docs corpus): BARUCH runs more
 instructions per second than cmark.
 
