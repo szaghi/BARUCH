@@ -209,7 +209,8 @@ contains
           'fVor*&#42;*&*******'//by([237, 161, 128])//'bar*&#42;*****]******'//by([237, 161, 128])//                &
           'bar*&#42;'//repeat('*', 8)//'baz'//LF//US//                                                           &
           '[a]:b'//LF//'    '//repeat(BQ, 3)//LF//'c'//repeat(BQ, 3)//US//                                        &
-          '[!]:a'//LF//'    '//repeat(BQ, 3)//LF//'    '//repeat(BQ, 3)
+          '[!]:a'//LF//'    '//repeat(BQ, 3)//LF//'    '//repeat(BQ, 3)//US//                                 &
+          '01. '//LF//'   -'//US//'01.'//LF//'   x'//US//'01. a'//LF//'   2. b'
    call pool_from(list, cases)
    do k=1, size(cases%first)
       code = check_source(item(cases, k), what)

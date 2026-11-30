@@ -271,8 +271,8 @@ compares the two trees (`markdown_document%equal`, [Equality](/reference/equalit
 examples written back byte for byte), then:
 
 ```text
-commonmark: 652/652 round trip (recorded) (515 exact)
-commonmark: byte-identical (recorded style, no tab, no trailing space): 500/607 (82.4%)
+commonmark: 652/652 round trip (recorded) (516 exact)
+commonmark: byte-identical (recorded style, no tab, no trailing space): 501/607 (82.5%)
 ```
 
 The **byte-identical rate** is measured on the examples with no tab and no trailing space (607 of 652: a tab or a
@@ -282,7 +282,7 @@ recorded style gives back. It is a regression gate, not a promise. The
 
 | Section | Not identical | Why |
 |---|---|---|
-| List items, Lists, Block quotes | 32 | lazy continuation lines (written with their markers), `>` without its space, the indentation of nested blocks, an item's blank first line |
+| List items, Lists, Block quotes | 31 | lazy continuation lines (written with their markers), `>` without its space, the indentation of nested blocks, an item's blank first line |
 | Links, Link reference definitions, Images | 28 | escapes and references in destinations and titles, `'` and `(` title quotes, pointy destinations, spaces inside the parentheses, a `[` escaped where it would pair with the link after it |
 | Emphasis and strong emphasis | 14 | runs the source let the delimiter algorithm split (`***foo**`, `foo******bar`), written as an emphasis and an escaped text |
 | Entity and numeric character references, Backslash escapes | 12 | escapes and references where none is needed (`\$`, `&copy;`): the text holds the characters |
@@ -294,7 +294,7 @@ FLAP (a local check) are all written back byte for byte, and all read back equal
 
 | Round trip, recorded | Round trip, canonical | Byte-identical (recorded) |
 |---|---|---|
-| **652**/652 | **652**/652 | 500/607 (82.4%) |
+| **652**/652 | **652**/652 | 501/607 (82.5%) |
 
 The same counts with gfortran (`tests-gnu-debug`), nvfortran (`tests-nvf`) and ifx (`tests-intel-debug`);
 `baruch_test_roundtrip` checks them on every build (`scripts/run_tests.sh`, `fpm test`).
@@ -357,7 +357,7 @@ bash scripts/spec.sh --extensions gfm --roundtrip [--canonical] ...the same suit
 | Suites, every GFM extension enabled | HTML | Round trip, recorded | Round trip, canonical |
 |---|---|---|---|
 | the seven GFM suites | **55**/55, each suite 100% | **55**/55 | **55**/55 |
-| `commonmark` | 647/652 | **652**/652 (82.2% byte-identical) | **652**/652 |
+| `commonmark` | 647/652 | **652**/652 (82.4% byte-identical) | **652**/652 |
 
 The five CommonMark examples that differ (602, 606, 608, 611, 612, section Autolinks) are text that the extended
 autolinks make links: `https://example.com`, `foo@bar.example.com`, and the same inside a `<...>` that CommonMark does not
@@ -690,12 +690,12 @@ down:
 | 2673062487 | 10^5 | `tests-nvf` | 1: B, emphases four deep from runs of `*`, a writing the canonical style's search never reached (fixed since) | 42 s |
 | 777 | 10^5 | `tests-gnu-debug` | 1: a definition then a setext heading starting with raw HTML (fixed since) | 35 s |
 | 3840981700 | 10^6 | `tests-gnu` | 1: C, emphases four deep from runs of `*` split by punctuation, writings three changes from every choice the search started from (fixed since) | 176 s |
-| 1904326445 | 10^6 | `tests-gnu` | 3: D, a code span spanning lines right after a definition (fixed since); E, an ordered marker written narrower than the source's (szaghi/BARUCH#11); F, emphases whose only writing merges the runs of one delimiter character (szaghi/BARUCH#12) | 199 s |
+| 1904326445 | 10^6 | `tests-gnu` | 3: D, a code span spanning lines right after a definition (fixed since); E, an ordered marker written narrower than the source's (fixed since); F, emphases whose only writing merges the runs of one delimiter character (szaghi/BARUCH#12) | 199 s |
 
 Earlier campaigns found the bugs of the next section; each was fixed and its shrunk input added to the regression
-inputs, which the CI campaign checks first: 71 inputs, 55 sources and 16 trees built by hand. With the writer as it was
-before those fixes, 58 of the first 67 fail (the last four, C and D, each with the writer before its fix), and so do
-5322 of the 20000 inputs of the CI campaign.
+inputs, which the CI campaign checks first: 74 inputs, 58 sources and 16 trees built by hand. With the writer as it was
+before those fixes, 58 of the first 67 fail (the last seven, C, D and E, each with the writer before its fix), and so
+do 5322 of the 20000 inputs of the CI campaign.
 
 ### Bugs found and fixed
 
@@ -727,15 +727,14 @@ when the writer wrote it back wrong).
 | a block quote ending with a paragraph, a paragraph after it, in a tight item | a blank line makes the list loose | an empty `>` line closes the quote's paragraph; after a nested open paragraph only a lazy line needs the blank line |
 | an item's marker followed by a tab (`-\tb`), a fenced code block first in an item (`-  ```), an indented HTML block after the list (`- o` then `  <div`) or first in an item | the content's column written differently: the next lines change items | the padding read in columns (tabs to multiples of 4) and kept before a fenced block; widened before an indented HTML block after the list; the marker alone on its line before one first in the item; a block after a list never indented into its last item |
 | a `<` at the end of a link's text or of an emphasis that ends the block | the text was taken for the block's last: the link's `](...)` or the closer after it can end a tag | not the last |
+| an ordered marker with leading zeros, the next line indented past the narrower marker's content column (`01.` then `   x`; `01. a` then `   2. b`; E above) | the marker was written from the item's number (`1.`), the next line's indentation kept from the source, where it fell short of the wider marker's content: an empty item takes such a line (it was not guarded), and an item after a narrower one falls in it | the recorded style writes the source's digits when they give the item's number; a block after an empty last item is guarded too, unless a blank line separates them |
 | emphases four deep from runs of `*`, a text's `*` joining the outer closer (`**-**a*#**>**)*`, A above) | with the delimiters' runs merged, the text's run was still escaped as an opener because a closer follows in the text: the closer's run left at one, the rule of 3 does not pair it with its opener of two | a text's run joining a closer's run is part of it, not an opener: not escaped for a later closer |
 | emphases four deep from runs of `*`, written in the canonical style (`_************!*********\**_`, B above) | the writings that read back (4 of the 128 delimiter choices) are a change or two from all `*` or all `_`, three to five from the first choice; the search changed one or two emphases from the first choice only | single and paired changes around every base: the first choice, the recorded characters, all `*`, all `_` |
 | emphases four deep from runs of `*` split by punctuation (`****.*.*****.******.*\*a`, C above) | the writings that read back (2 of the 64 delimiter choices) are three changes from every base (the first choice, all `*`, all `_`); the search changed one or two emphases around a base, then all or all but one: three to k - 2 changes were never tried | in a block of at most ten emphases, every choice left, by the number of changes from the first choice |
 
 ### What is left
 
-Of what the campaigns above found, E and F (seed 1904326445; szaghi/BARUCH#11, #12): the recorded style writes a
-narrower ordered marker than the source's and keeps the source's indentation of the next line, which then falls in
-the item; and a tree whose only writing merges a text's runs of one delimiter character and escapes those of the other
-is outside the writer's search. Some trees built by hand have no Markdown, and for deep nests of emphases in a
+Of what the campaigns above found, F (seed 1904326445; szaghi/BARUCH#12): a tree whose only writing merges a text's
+runs of one delimiter character and escapes those of the other is outside the writer's search. Some trees built by hand have no Markdown, and for deep nests of emphases in a
 block of more than ten emphases the writer's search of delimiter characters is bounded ([Tree writer](/reference/writer#trees-that-cannot-be-written)); a mutant
 is a parsed tree, whose source is one writing, but the search may still miss it. The fuzzer reports such an input.

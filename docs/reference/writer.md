@@ -40,7 +40,7 @@ The parser records how a document was written, in the style slots of
 | Kind | Recorded | Written |
 |---|---|---|
 | heading | `SLOT_HEADING_FORM`, `SLOT_HEADING_CLOSING` | ATX or setext; an ATX heading's closing `#`s |
-| list | `SLOT_LIST_MARKER` | the bullet (`-`, `+`, `*`) or the delimiter (`.`, `)`); items numbered from the start, one by one |
+| list | `SLOT_LIST_MARKER` | the bullet (`-`, `+`, `*`) or the delimiter (`.`, `)`); items numbered from the start, one by one, with the source's digits when they give the number (`01.`, `007.`) |
 | code_block | `SLOT_CODE_FORM`, `SLOT_CODE_FENCE_CHAR`, `SLOT_CODE_FENCE_LENGTH` | indented or fenced, the fence character and length |
 | thematic_break | `SLOT_BREAK_CHAR` | the character |
 | emph, strong | `SLOT_EMPHASIS_CHAR` | `*` or `_` |
@@ -56,13 +56,15 @@ Where no slot holds it, the recorded style reads the **source** (the document's 
 - the **indentation** (0 to 3 spaces) of a block of the document's own (a paragraph, a heading, a thematic break, a
   definition, a block quote, an item), and of a paragraph's continuation lines;
 - the **spaces after an item's marker** (1 to 4), which set the indentation of the item's other lines;
+- an ordered item's **digits** (`01.`, leading zeros the tree does not keep), kept when they give the item's number, so
+  that the indentation of the lines after it, measured against the source's marker, still says the same thing;
 - a **thematic break's** line (`- - -`, `*****`), a **setext underline** (`=====`), a **fence** line (`~~~ ini`, with its
   info string as written) and a longer closing fence: each kept only when the scanner reads it as the same thing.
 
 A node with no span (built or moved by hand) and a span that does not fit (its node moved away) fall back to the
 canonical style for that choice; a choice that would change the tree is never made (a recorded `-` thematic break under
 an open paragraph is written `***`, it would be a setext underline). Measured on the 652 CommonMark examples with no tab
-and no trailing space, the recorded style writes back 82.4% byte for byte ([Conformance](/reference/conformance#round-trip));
+and no trailing space, the recorded style writes back 82.5% byte for byte ([Conformance](/reference/conformance#round-trip));
 the rest is what the tree does not keep: escapes and character references the source used where none is needed
 (`\$`, `&copy;`), container markers written without their space (`>foo`) or lazily left out, a link's title quotes
 and spacing, an unclosed fence.
@@ -192,7 +194,8 @@ What the tree's shape asks besides:
 - an item's padding (the spaces after its marker) is read in columns, tabs to the next multiple of 4, and kept before
   a fenced code block; the last item of a list followed by an HTML block whose literal is indented gets more padding,
   so the block is not read as its own; an item whose first block is an indented HTML block has its marker alone on its
-  line; a block after a list is not indented (recorded style) into the list's last item;
+  line; a block after a list is not indented (recorded style) into the list's last item, an empty one too unless a blank line
+  separates them (an empty item takes the next line when it is indented to its content);
 - an empty item behind two bullets of the same character on its line takes another bullet (`- - -` is a thematic
   break), and so does an indented code block first in an item (fenced) or a paragraph's first line (escaped) that
   would make one with the bullets.

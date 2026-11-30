@@ -348,7 +348,7 @@ contains
    case(NODE_ITEM)
       list = parent_trusted(doc, node)
       if (list_type_trusted(doc, list) == LIST_ORDERED) then
-         marker = istr(w%number(list))//char1(w%mark(list))
+         marker = item_digits(w, doc, node, w%number(list))//char1(w%mark(list))
          w%number(list) = w%number(list) + 1_I4P
       else
          marker = char1(w%mark(list))
@@ -417,6 +417,33 @@ contains
    indent = span_first_trusted(doc, node) - 1_I4P - k
    endfunction line_indent
 
+   function item_digits(w, doc, item, number) result(digits)
+   !< Return the digits of an ordered item's marker: in the recorded style the source's (leading zeros, `01.`) when
+   !< they give the item's number, else the number's.
+   type(md_writer),         intent(in) :: w      !< Writer.
+   type(markdown_document), intent(in) :: doc    !< Document.
+   integer(I4P),            intent(in) :: item   !< Item.
+   integer(I4P),            intent(in) :: number !< Its number.
+   character(:), allocatable           :: digits !< Digits.
+   integer(I4P)                        :: a, k   !< Positions.
+   integer(I4P)                        :: v      !< Value of the source's digits.
+   character                           :: c      !< Byte.
+
+   digits = istr(number)
+   if (w%canonical) return
+   a = span_first_trusted(doc, item)
+   if (a < 1_I4P .or. a > doc%source_length()) return
+   k = a
+   v = 0_I4P
+   do while (k - a < 9_I4P .and. k <= doc%source_length()) ! a marker's digits: at most 9 (CommonMark 5.2)
+      c = source_byte_trusted(doc, k)
+      if (c < '0' .or. c > '9') exit
+      v = v * 10_I4P + (iachar(c, kind=I4P) - 48_I4P)
+      k = k + 1_I4P
+   enddo
+   if (k - a > len(digits, kind=I4P) .and. v == number) digits = source_slice_trusted(doc, a, k - 1_I4P) ! leading zeros
+   endfunction item_digits
+
    function source_indent(w, doc, node) result(indent)
    !< Return the spaces before a block's first line in the source (recorded style), 0 to 3, for a block of the
    !< document's own (a list's items for a list of the document's): a paragraph, a heading, a thematic break, a
@@ -435,9 +462,11 @@ contains
       list = prev_sibling_trusted(doc, node)
       if (node_kind_trusted(doc, list) == NODE_LIST .and. last_child_trusted(doc, list) /= 0_I4P) then ! not into its last item
          item = last_child_trusted(doc, list)
-         if (first_child_trusted(doc, item) /= 0_I4P) then ! (an empty item ends at the blank line after it)
+         ! (an empty item ends at a blank line after it, not before a line indented to its content)
+         if (first_child_trusted(doc, item) /= 0_I4P .or. source_blank(doc, list, node) <= 0_I4P) then
             width = 1_I4P
-            if (list_type_trusted(doc, list) == LIST_ORDERED) width = len(istr(w%number(list) - 1_I4P), kind=I4P) + 1_I4P
+            if (list_type_trusted(doc, list) == LIST_ORDERED) &
+               width = len(item_digits(w, doc, item, w%number(list) - 1_I4P), kind=I4P) + 1_I4P
             if (indent >= raw_indent(w, doc, item) + width + item_padding(w, doc, item, width)) indent = 0_I4P
          endif
       endif
