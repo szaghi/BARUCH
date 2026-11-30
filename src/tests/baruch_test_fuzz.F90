@@ -28,9 +28,8 @@ program baruch_test_fuzz
 !< escaped, or the tree dumped with the Markdown written from it) and, with `--out`, saved. Inputs the fuzzers once
 !< found, fixed since, are checked first (`test_regressions`).
 !<
-!< With no argument (as `scripts/run_tests.sh` and `fpm test` run it): 10^4 mutations and 10^4 trees with the seed
-!< 20261127, no emphasis runs (`--runs N` runs them: they fail on the writer's known residual, docs/reference/
-!< conformance.md "What is left"). `scripts/fuzz.sh` runs longer campaigns:
+!< With no argument (as `scripts/run_tests.sh` and `fpm test` run it): 10^4 mutations, 10^4 trees and 10^4 emphasis runs
+!< with the seed 20261127. `scripts/fuzz.sh` runs longer campaigns:
 !<
 !<    baruch_test_fuzz [--seed S] [--mutations N] [--trees N] [--runs N] [--start I] [--progress K] [--trace FILE]
 !<                     [--out DIR]
@@ -64,7 +63,7 @@ integer(I8P), parameter :: MIX2 = 3266489909_I8P         !< MurmurHash3 fmix32 m
 integer(I8P), parameter :: FNV_BASIS = 2166136261_I8P    !< FNV-1a 32-bit offset basis.
 integer(I8P), parameter :: FNV_PRIME = 16777619_I8P      !< FNV-1a 32-bit prime.
 integer(I8P), parameter :: SEED_DEFAULT = 20261127_I8P   !< The seed of the CI run.
-integer,      parameter :: RUNS_DEFAULT = 10000          !< Mutations and trees of the CI run.
+integer,      parameter :: RUNS_DEFAULT = 10000          !< Mutations, trees and emphasis runs of the CI run.
 integer,      parameter :: STREAM_MUTATION = 1           !< Stream of the mutation fuzzer.
 integer,      parameter :: STREAM_TREE = 2               !< Stream of the tree fuzzer.
 integer,      parameter :: STREAM_RUNS = 3               !< Stream of the emphasis-runs fuzzer.
@@ -2076,7 +2075,7 @@ contains
    seed = SEED_DEFAULT
    mutations = RUNS_DEFAULT
    trees = RUNS_DEFAULT
-   runs = 0
+   runs = RUNS_DEFAULT
    start = 1
    progress = 0
    reports_max = 20

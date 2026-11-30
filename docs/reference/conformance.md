@@ -612,18 +612,20 @@ the same ratio (about 19 with gfortran: loading 13 times slower, rendering 20 ti
 
 Two fuzzers check what the spec examples cannot: inputs nobody wrote by hand. They live in one test,
 `src/tests/baruch_test_fuzz.F90`; `scripts/run_tests.sh` and `fpm test` run a fixed campaign, `scripts/fuzz.sh` the long
-ones. A third, aimed at one class of the writer, runs only on request ([Emphasis runs](#emphasis-runs)).
+ones. A third, aimed at one class of the writer, runs with them ([Emphasis runs](#emphasis-runs)).
 
 ```bash
-bash scripts/fuzz.sh 100000                    # 10^5 mutations and 10^5 trees, a seed drawn and printed (gfortran)
+bash scripts/fuzz.sh 100000                    # 10^5 mutations, trees and emphasis runs, a seed drawn and printed
 bash scripts/fuzz.sh 1000000 2887831255        # a given seed: the same inputs again, with any compiler
 bash scripts/fuzz.sh 100000 --mode tests-nvf   # another compiler or mode; --no-build, --progress K
 ```
 
-`fuzz.sh` builds the test alone into `build/fuzz/MODE/`, prints the seed first and the test's summary last (`fuzz: seed
-S, mutations 1-N, trees N (R redrawn), digest D, F failure(s)`), and saves each failing input (the first 20), whole
-and shrunk, in `build/fuzz/MODE/failures-SEED/`. If the test crashes, the block of iterations after its last progress
-line runs again with `--trace`, which writes each input to a file before checking it: the crashing one is left there.
+`fuzz.sh` builds the test alone into `build/fuzz/MODE/`, prints the seed first, the emphasis runs' line (`emphasis runs:
+seed S, runs 1-N (R redrawn), digest D, F failure(s)`) and the test's summary last (`fuzz: seed S, mutations 1-N,
+trees N (R redrawn), digest D, F failure(s)`, F counting the failures of the three), and saves each failing input (the
+first 20), whole and shrunk, in `build/fuzz/MODE/failures-SEED/`. If the test crashes, the block of iterations after
+its last progress line runs again with `--trace`, which writes each input to a file before checking it: the crashing
+one is left there.
 The exit status is 0 when every input passes.
 
 ### What is fuzzed
@@ -657,10 +659,10 @@ how.
 Every draw comes from a xoshiro128** generator held in a variable of the test (no module state, never
 `random_number`, whose sequence differs per compiler), its 32-bit words kept in 64-bit integers so that no operation
 overflows. Each iteration is seeded from the seed, the fuzzer and the iteration number (MurmurHash3's finaliser), so an
-iteration can be replayed alone (`--start I --mutations 1 --trees 0`, `--trace FILE` to see it), and each draw is a
-statement of its own (the order of a statement's function references is the processor's). The summary's digest, an
-FNV-1a hash of every input made, is the same with every compiler: `5CC4EC65` for the CI campaign with gfortran 16.2,
-nvfortran 26.9 and ifx 2026.2.
+iteration can be replayed alone (`--start I --mutations 1 --trees 0 --runs 0`, `--trace FILE` to see it), and each
+draw is a statement of its own (the order of a statement's function references is the processor's). The summary's
+digest, an FNV-1a hash of every input made, is the same with every compiler: `5CC4EC65` for the CI campaign with
+gfortran 16.2, nvfortran 26.9 and ifx 2026.2 (`28E702E8` for its emphasis runs).
 
 `baruch_test_fuzz --dump FILE` prints the tree of a Markdown file, `--check FILE` checks one file as a mutant is
 checked. A failing input is shrunk before it is printed: spans of its bytes removed, halving their length, while the
@@ -670,15 +672,15 @@ shrunk input with its bytes escaped, the difference `equal` found, and the Markd
 ### The CI campaign
 
 With no argument (as `run_tests.sh` and `fpm test` run it) the test checks the regression inputs (below), then 10^4
-mutations and 10^4 trees with the seed 20261127, in a few seconds with every compiler and mode, so no mode is scaled
-down:
+mutations, 10^4 trees and 10^4 [emphasis runs](#emphasis-runs) with the seed 20261127 (digests `5CC4EC65` and
+`28E702E8`), in a few seconds with every compiler and mode, so no mode is scaled down:
 
 | Mode | Time |
 |---|---|
-| `tests-gnu` (gfortran 16.2, release) | 2.1 s |
-| `tests-gnu-debug` (all checks) | 3.1 s |
-| `tests-nvf` (nvfortran 26.9) | 3.1 s |
-| `tests-intel-debug` (ifx 2026.2, all checks but bounds) | 4.2 s |
+| `tests-gnu` (gfortran 16.2, release) | 2.4 s |
+| `tests-gnu-debug` (all checks) | 4.6 s |
+| `tests-nvf` (nvfortran 26.9) | 4.6 s |
+| `tests-intel-debug` (ifx 2026.2, all checks but bounds) | 4.6 s |
 
 ### Campaigns run
 
@@ -729,7 +731,8 @@ fixed](#bugs-found-and-fixed)): G, a text's `_` run joining the next opener's ru
 them), and H, a writing that treats two of a text's runs of one character differently (the others). The digests are
 unchanged: the sources are the same. The times are those of the writer with both fixes (the search of the texts' runs
 runs on the blocks the other tries miss); at v0.2.0 they were 47 to 51 s. Two more seeds, 2887831255 and 777, give 0
-failures too (digests `067F74C2`, `3BC6392B`).
+failures too (digests `067F74C2`, `3BC6392B`). Since both fixes the generator is part of the [CI
+campaign](#the-ci-campaign) (10^4 sources) and of `fuzz.sh` (N sources, as many as the mutations and the trees).
 
 ### Bugs found and fixed
 

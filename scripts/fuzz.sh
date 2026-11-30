@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Fuzz the reader and the writer for long: mutations of the CommonMark examples and random trees (plan szaghi/BARUCH#1,
-# step 3.3; reference page docs/reference/conformance.md, "Fuzzing").
+# Fuzz the reader and the writer for long: mutations of the CommonMark examples, random trees and emphasis runs (plan
+# szaghi/BARUCH#1, step 3.3; reference page docs/reference/conformance.md, "Fuzzing").
 #
 # Usage: bash scripts/fuzz.sh [N] [SEED] [OPTIONS]
 #
-# N        mutations and trees to run, each (default 1000000).
+# N        mutations, trees and emphasis runs to run, each (default 1000000).
 # SEED     the seed, an integer >= 0 (default: drawn from /dev/urandom). The same seed gives the same inputs with every
 #          compiler; the seed is printed first, so that any run can be repeated.
 #
@@ -21,8 +21,10 @@
 # failing input is shrunk and printed, and saved with its shrunk form in build/fuzz/MODE/failures-SEED/ (the first 20,
 # then counted). A crash (no summary line) is located: the block of iterations after the last progress line is run
 # again with --trace, which writes each input to a file before checking it; the crashing input is left in
-# failures-SEED/crash-mutation.md (bytes) or crash-tree.txt (the tree dumped). The last line is the test's summary:
-# "fuzz: seed S, mutations 1-N, trees N (R redrawn), digest D, F failure(s)".
+# failures-SEED/crash-mutation.md (bytes), crash-tree.txt (the tree dumped) or crash-run.md (bytes). The emphasis
+# runs' line comes before the last ("emphasis runs: seed S, runs 1-N (R redrawn), digest D, F failure(s)"); the last
+# line is the test's summary: "fuzz: seed S, mutations 1-N, trees N (R redrawn), digest D, F failure(s)", F counting
+# the failures of all three.
 #
 # Exit status: 0 when every input passes, 1 when one fails or the test crashes, 2 on a usage or build error.
 set -uo pipefail
@@ -67,10 +69,11 @@ fi
 failures=$out/failures-$seed
 mkdir -p "$failures" || die "cannot create $failures"
 
-printf 'fuzz: mode %s, seed %s, %s mutations, %s trees, %s\n' "$mode" "$seed" "$n" "$n" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+printf 'fuzz: mode %s, seed %s, %s mutations, %s trees, %s emphasis runs, %s\n' "$mode" "$seed" "$n" "$n" "$n" \
+  "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 log=$out/fuzz-$seed.log
 start_time=$(date +%s)
-"$test" --seed "$seed" --mutations "$n" --trees "$n" --progress "$progress" --out "$failures" 2>&1 | tee "$log"
+"$test" --seed "$seed" --mutations "$n" --trees "$n" --runs "$n" --progress "$progress" --out "$failures" 2>&1 | tee "$log"
 status=${PIPESTATUS[0]}
 printf 'fuzz: %s s\n' "$(( $(date +%s) - start_time ))"
 grep -q '^fuzz: seed' "$log" && exit "$status"
@@ -79,10 +82,13 @@ grep -q '^fuzz: seed' "$log" && exit "$status"
 printf 'fuzz.sh: the test stopped with status %s and no summary: locating the input\n' "$status" >&2
 last_m=$(grep -o '^mutations: [0-9]*' "$log" | tail -n 1 | grep -o '[0-9]*$')
 last_t=$(grep -o '^trees: [0-9]*' "$log" | tail -n 1 | grep -o '[0-9]*$')
-if [[ -z "$last_t" && "${last_m:-0}" -lt "$n" ]]; then
-  phase=mutation; first=$(( ${last_m:-0} + 1 )); opts=(--mutations "$progress" --trees 0)
+last_r=$(grep -o '^runs: [0-9]*' "$log" | tail -n 1 | grep -o '[0-9]*$')
+if [[ -z "$last_t" && -z "$last_r" && "${last_m:-0}" -lt "$n" ]]; then
+  phase=mutation; first=$(( ${last_m:-0} + 1 )); opts=(--mutations "$progress" --trees 0 --runs 0)
+elif [[ -z "$last_r" && "${last_t:-0}" -lt "$n" ]]; then
+  phase=tree; first=$(( ${last_t:-0} + 1 )); opts=(--mutations 0 --trees "$progress" --runs 0)
 else
-  phase=tree; first=$(( ${last_t:-0} + 1 )); opts=(--mutations 0 --trees "$progress")
+  phase=run; first=$(( ${last_r:-0} + 1 )); opts=(--mutations 0 --trees 0 --runs "$progress")
 fi
 trace=$failures/crash-$phase$([[ $phase == tree ]] && printf '.txt' || printf '.md')
 "$test" --seed "$seed" --start "$first" "${opts[@]}" --trace "$trace" > "$failures/crash.log" 2>&1
