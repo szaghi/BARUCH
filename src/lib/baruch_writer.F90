@@ -47,7 +47,7 @@ module baruch_writer
 !< like a block quote, empty for a fenced one like `::: tip`). For an inline node it is written as it is, before and
 !< after the children. A node of an extension kind that no enabled extension writes is written transparently: its
 !< children as if it were not there, a leaf's literal as text.
-use penf,                only : I4P
+use penf,                only : I4P, I8P
 use baruch_document,     only : markdown_document, node_kind_trusted, parent_trusted, first_child_trusted, &
                                 last_child_trusted, next_sibling_trusted, prev_sibling_trusted, span_first_trusted, &
                                 span_last_trusted, int_slot_trusted, string_slot_trusted, heading_level_trusted, &
@@ -88,6 +88,8 @@ integer(I4P), parameter :: NEXT_END   = 0_I4P !< The end of the block's inline c
 integer(I4P), parameter :: NEXT_LINE  = 1_I4P !< A line ending (a soft or hard line break).
 integer(I4P), parameter :: NEXT_LINK  = 2_I4P !< A link (its `[`).
 integer(I4P), parameter :: NEXT_OPEN  = 3_I4P !< The opening delimiter of an emphasis.
+integer(I4P), parameter :: RUN_RAW     = 1_I4P !< A text's run of `*`, `_` written raw.
+integer(I4P), parameter :: RUN_ESCAPED = 2_I4P !< Written escaped; 2 + p: a raw prefix of p, L + 1 + q: a raw suffix.
 integer(I4P), parameter :: EDGE_SPACE  = 1_I4P !< A character, written: white space, or none (a line's ends).
 integer(I4P), parameter :: EDGE_PUNCT  = 2_I4P !< A character, written: punctuation.
 integer(I4P), parameter :: EDGE_LETTER = 3_I4P !< A character, written: neither (CommonMark's flanking rules).
@@ -162,6 +164,14 @@ type :: inline_state
                                                        !< escaped as a closer.
    logical                   :: joined = .false.       !< A text's run joining the next opener's run (merged) was
                                                        !< escaped as a closer.
+   logical                   :: record = .false.       !< Record each text's run of `*`, `_` (`runs`).
+   integer(I4P), allocatable :: force(:)               !< How each text's run of `*`, `_` is written (`RUN_*`, or its
+                                                       !< raw prefix, suffix), in order; none: as the mode says.
+   integer(I4P), allocatable :: runs(:,:)              !< Each text's run of `*`, `_` recorded: its length, how it was
+                                                       !< written (`RUN_RAW`, `RUN_ESCAPED`), whether it is free (can
+                                                       !< open or close, or touches a delimiter of its character),
+                                                       !< touches one before it, after it (1, else 0).
+   integer(I4P)              :: nruns = 0_I4P          !< Texts' runs of `*`, `_` met (with `record` or `force`).
    integer(I4P)              :: indent = 0_I4P         !< Spaces to write before the next line's first byte.
 endtype inline_state
 
@@ -1341,8 +1351,9 @@ contains
    !< emphasis takes its recorded delimiter (not in the canonical style), all `*`, all `_`; then one emphasis, then
    !< two, take the other delimiter character around each of these bases and the first choice; then all, all but one
    !< from the first choice; then, for few emphases (`EXHAUSTIVE_MAX`), every other choice, three changes from the first
-   !< choice, then four, and so on; until they read back (some trees have no such choice: the first is kept). The tries
-   !< are bounded (`SINGLES_MAX`, `PAIRS_MAX` per base, `EXHAUSTIVE_MAX`), each a pass over the block's content.
+   !< choice, then four, and so on; then, for few emphases, the texts' runs chosen one by one (`run_search`); until
+   !< they read back (some trees have no such choice: the first is kept). The tries are bounded (`SINGLES_MAX`,
+   !< `PAIRS_MAX` per base, `EXHAUSTIVE_MAX`, `RUN_BYTES_MAX`), each a pass over the block's content.
    type(md_writer),           intent(inout) :: w        !< Writer.
    type(markdown_document),   intent(in)    :: doc      !< Document.
    type(extension_slot),      intent(in)    :: slots(:) !< Extensions.
@@ -1356,6 +1367,8 @@ contains
    integer(I4P), parameter                  :: SINGLES_MAX = 64_I4P !< Emphases changed alone, at most.
    integer(I4P), parameter                  :: PAIRS_MAX = 256_I4P  !< Pairs of emphases tried at most.
    integer(I4P), parameter                  :: EXHAUSTIVE_MAX = 10_I4P !< Emphases for which every choice is tried.
+   integer(I8P), parameter                  :: RUN_BYTES_MAX = 8388608_I8P !< Bytes the search of the texts' runs
+                                                                           !< writes at most (2^23).
    type(inline_state)                       :: s        !< State.
    integer(I4P), allocatable                :: emphs(:) !< The block's emphases.
    integer(I4P), allocatable                :: first_marks(:) !< Their delimiters, first chosen.
@@ -1374,6 +1387,7 @@ contains
    logical                                  :: merged   !< A text's run joins a delimiter's run.
    integer(I4P)                             :: merge_char !< The character of the runs joined: 0 both, 1 `*`, 2 `_`.
    logical                                  :: joins    !< A text's run joining an opener's run not escaped as a closer.
+   integer(I4P), allocatable                :: forced(:) !< How each text's run is written (`run_search`), if found so.
 
    text = ''
    if (first == 0_I4P) return
@@ -1465,6 +1479,10 @@ contains
             if (found) exit
          enddo
       endif
+      if (.not. found .and. k <= EXHAUSTIVE_MAX) then ! few emphases: the texts' runs chosen one by one
+         call run_search
+         if (ierr /= BARUCH_OK) return
+      endif
       if (.not. found) then ! the first choice, the texts' runs escaped
          w%mark(emphs(1:k)) = first_marks
          paranoid = .true.
@@ -1481,14 +1499,120 @@ contains
        (node_kind_trusted(doc, block) == NODE_PARAGRAPH .or. node_kind_trusted(doc, block) == NODE_HEADING) .and. &
        s%buf%used > 0_I4P) then
       if (s%buf%chars(1:1) == '[' .and. reads_as_definition(s%buf%chars(1:s%buf%used))) then
-         call inline_pass(w, doc, slots, block, first, last, mode, .false., s, ierr, msg, escape_first=.true., &
-                          paranoid=paranoid, merge_runs=merged, merge_char=merge_char, joins=joins)
+         if (allocated(forced)) then
+            call inline_pass(w, doc, slots, block, first, last, mode, .false., s, ierr, msg, escape_first=.true., &
+                             force=forced)
+         else
+            call inline_pass(w, doc, slots, block, first, last, mode, .false., s, ierr, msg, escape_first=.true., &
+                             paranoid=paranoid, merge_runs=merged, merge_char=merge_char, joins=joins)
+         endif
          if (ierr /= BARUCH_OK) return
       endif
    endif
    text = s%buf%chars(1:s%buf%used)
 
    contains
+      subroutine run_search()
+      !< Write the content with the texts' runs of `*` and `_` chosen one by one, where the modes treat every run of a
+      !< character alike: for each delimiter choice (the recorded one, then by distance from the first) and each escape
+      !< mode, a pass records how the mode writes each run; then one free run (that can open or close, or touches a
+      !< delimiter of its character), then two, are written another way: raw, escaped, or, touching a delimiter, a raw
+      !< prefix or suffix joining it and the rest escaped (`__*1*_1__\_a`: the first text's `_` joins the outer opener,
+      !< the last stays escaped; szaghi/BARUCH#13). `found` and `forced` if one reads back; the passes write
+      !< `RUN_BYTES_MAX` bytes at most.
+      integer(I4P), allocatable :: base(:,:)  !< The runs of a mode's pass (`inline_state%runs`).
+      integer(I4P), allocatable :: seen(:,:)  !< How each run was written by each mode's pass of this choice.
+      integer(I4P)              :: nr         !< Runs.
+      integer(I4P)              :: j1, j2     !< Runs written another way.
+      integer(I4P)              :: o1, o2     !< How.
+      integer(I4P)              :: e          !< Emphasis.
+      integer                   :: depth      !< Runs written another way: one, then two.
+      integer                   :: changed    !< Emphases changed from the first choice.
+      integer                   :: pick       !< A choice, bit `e - 1` set when emphasis `e` is changed.
+      integer                   :: m          !< Mode.
+      integer                   :: mm         !< An earlier mode.
+      integer(I8P)              :: bytes      !< Bytes written by the passes.
+      logical                   :: repeated   !< A mode writes the runs as an earlier one did.
+      integer                   :: recorded   !< The recorded choice (the source's), -1 in the canonical style.
+
+      recorded = -1
+      if (.not. w%canonical) then
+         recorded = 0
+         do e=1_I4P, k
+            if (recorded_marks(e) /= first_marks(e)) recorded = ibset(recorded, int(e) - 1)
+         enddo
+      endif
+      bytes = 0_I8P
+      search: do depth=1, 2
+         do changed=-1, int(k) ! the recorded choice first, then by distance from the first choice
+            do pick=0, 2**int(k) - 1
+               if (changed < 0) then
+                  if (pick /= recorded) cycle
+               elseif (popcnt(pick) /= changed .or. pick == recorded) then
+                  cycle
+               endif
+               do e=1_I4P, k
+                  w%mark(emphs(e)) = first_marks(e)
+                  if (btest(pick, int(e) - 1)) w%mark(emphs(e)) = merge(iachar('*', kind=I4P), iachar('_', kind=I4P), &
+                                                                        first_marks(e) == iachar('_'))
+               enddo
+               do m=1, 4
+                  call inline_pass(w, doc, slots, block, first, last, mode, .false., s, ierr, msg, paranoid=m == 1, &
+                                   merge_runs=m >= 2, merge_char=merge(0_I4P, int(5 - m, I4P), m <= 2), record=.true.)
+                  if (ierr /= BARUCH_OK) return
+                  bytes = bytes + int(s%buf%used, I8P)
+                  nr = s%nruns
+                  if (bytes >= RUN_BYTES_MAX .or. nr == 0_I4P) exit search ! out of budget, or no run to choose
+                  base = s%runs(:, 1:nr)
+                  if (.not. allocated(seen)) then
+                     allocate(seen(nr, 4))
+                  elseif (size(seen, 1, kind=I4P) /= nr) then
+                     deallocate(seen)
+                     allocate(seen(nr, 4))
+                  endif
+                  if (m == 1) seen = 0_I4P
+                  seen(:, m) = base(2, :)
+                  repeated = .false.
+                  do mm=1, m - 1
+                     if (all(seen(:, mm) == seen(:, m))) repeated = .true.
+                  enddo
+                  if (repeated) cycle
+                  forced = base(2, :)
+                  do j1=1_I4P, nr ! one run written another way (depth 1: `j2` 0), or two (`j1` < `j2`)
+                     if (base(3, j1) == 0_I4P) cycle
+                     do o1=1_I4P, 2_I4P * base(1, j1)
+                        if (.not. run_option(base(:, j1), o1)) cycle
+                        forced(j1) = o1
+                        do j2=merge(0_I4P, j1 + 1_I4P, depth == 1), merge(0_I4P, nr, depth == 1)
+                           if (j2 > 0_I4P) then
+                              if (base(3, j2) == 0_I4P) cycle
+                           endif
+                           do o2=merge(0_I4P, 1_I4P, j2 == 0_I4P), merge(0_I4P, 2_I4P * base(1, max(j2, 1_I4P)), &
+                                                                          j2 == 0_I4P)
+                              if (j2 > 0_I4P) then
+                                 if (.not. run_option(base(:, j2), o2)) cycle
+                                 forced(j2) = o2
+                              endif
+                              call inline_pass(w, doc, slots, block, first, last, mode, .false., s, ierr, msg, &
+                                               force=forced)
+                              if (ierr /= BARUCH_OK) return
+                              found = emphasis_reads_back(s)
+                              if (found) return
+                              bytes = bytes + int(s%buf%used, I8P)
+                              if (bytes >= RUN_BYTES_MAX) exit search
+                           enddo
+                           if (j2 > 0_I4P) forced(j2) = base(2, j2)
+                        enddo
+                     enddo
+                     forced(j1) = base(2, j1)
+                  enddo
+               enddo
+            enddo
+         enddo
+      enddo search
+      if (allocated(forced)) deallocate(forced)
+      endsubroutine run_search
+
       subroutine add_base(marks)
       !< Add a base choice of the emphases' delimiters, unless an earlier base is the same.
       integer(I4P), intent(in) :: marks(:) !< Delimiter of each emphasis, `iachar`.
@@ -1574,12 +1698,13 @@ contains
    endsubroutine inline_content
 
    subroutine inline_pass(w, doc, slots, block, first, last, mode, choose, s, ierr, msg, escape_first, paranoid, &
-                          merge_runs, merge_char, joins)
+                          merge_runs, merge_char, joins, record, force)
    !< Write the inline content of a block once, into a new state: the delimiters chosen first (`choose`), or as they
    !< are; with `escape_first`, a `[` of a text starting the content escaped; with `paranoid`, every text's run of `*`
    !< and `_` that can open or close escaped; with `merge_runs`, a text's run touching a delimiter of its character left
    !< to join it (as `***a**` reads, and as a source may have it), of `merge_char` alone when given (1 `*`, 2 `_`); with
-   !< `joins` as well, a run joining the next opener's run never escaped as a closer.
+   !< `joins` as well, a run joining the next opener's run never escaped as a closer; with `record`, each text's run of
+   !< `*` and `_` recorded (`inline_state%runs`); with `force`, each written as it says (`RUN_*`), whatever the mode.
    type(md_writer),           intent(inout) :: w        !< Writer.
    type(markdown_document),   intent(in)    :: doc      !< Document.
    type(extension_slot),      intent(in)    :: slots(:) !< Extensions.
@@ -1596,6 +1721,8 @@ contains
    logical, optional,         intent(in)    :: merge_runs !< Leave a text's run touching a delimiter unescaped.
    integer(I4P), optional,    intent(in)    :: merge_char !< The character `merge_runs` acts on: 0 both, 1 `*`, 2 `_`.
    logical, optional,         intent(in)    :: joins    !< A run joining the next opener's run not escaped as a closer.
+   logical, optional,         intent(in)    :: record   !< Record each text's run of `*`, `_`.
+   integer(I4P), optional,    intent(in)    :: force(:) !< How each text's run of `*`, `_` is written.
    integer(I4P)                             :: node     !< Current node.
    integer(I4P)                             :: skip     !< Last node of a text run.
    logical                                  :: descend  !< Visit the children.
@@ -1609,6 +1736,9 @@ contains
       if (merge_char > 0_I4P) s%merges(3_I4P - merge_char) = .false.
    endif
    if (present(joins)) s%joins = joins
+   if (present(record)) s%record = record
+   if (s%record) allocate(s%runs(5, 8))
+   if (present(force)) allocate(s%force, source=force)
    allocate(character(256) :: s%buf%chars)
    allocate(s%link_start(8), s%saved(4, 8), s%lone(8), s%emph(3, 8), s%delims(5, 16), s%seg(8))
    s%mode = mode
@@ -2686,6 +2816,7 @@ contains
    logical                           :: bs, bp       !< Space and punctuation of a character.
    logical                           :: can_open, can_close !< A delimiter run can open, close emphasis.
    logical                           :: joins  !< The run joins a closer's run (merged runs): not an opener.
+   integer(I4P)                      :: raw_first, raw_last !< A run's bytes written raw before, after the escaped ones.
    character                         :: c      !< Current byte.
    integer(I4P)                      :: ref_first_at !< The first character, as a reference (1), or not (0).
    integer(I4P)                      :: ref_last_at  !< The last character's first byte, as a reference, or 0.
@@ -2816,15 +2947,24 @@ contains
                s%openers(d) = s%openers(d) + 1_I4P
             endif
          endif
-         if (.not. esc) call add_delimiter(s, k - i, iachar(c, kind=I4P), 0_I4P)
-         do while (i < k)
-            if (esc) then
-               call put_raw(s, BACKSLASH//c)
-            else
-               call put_raw(s, c)
-            endif
+         raw_first = merge(0_I4P, k - i, esc) ! its bytes raw, escaped, raw: as the mode says, or as forced
+         raw_last = 0_I4P
+         if (s%record .or. allocated(s%force)) call run_written(s, k - i, esc, can_open .or. can_close, &
+            i == 1_I4P .and. s%delim_end == s%buf%used .and. pc == c, &
+            k > n .and. (next == NEXT_OPEN .or. next == NEXT_CLOSE) .and. nc == c, raw_first, raw_last)
+         if (raw_first > 0_I4P) then
+            call add_delimiter(s, raw_first, iachar(c, kind=I4P), 0_I4P)
+            call put_raw(s, repeat(c, raw_first))
+         endif
+         do while (i < k - raw_first - raw_last)
+            call put_raw(s, BACKSLASH//c)
             i = i + 1_I4P
          enddo
+         if (raw_last > 0_I4P) then
+            call add_delimiter(s, raw_last, iachar(c, kind=I4P), 0_I4P)
+            call put_raw(s, repeat(c, raw_last))
+         endif
+         i = k
          cycle
       case('`')
          k = i
@@ -2957,6 +3097,58 @@ contains
       i = i + 1_I4P
    enddo
    endsubroutine escape_text
+
+   pure subroutine run_written(s, l, esc, flanks, before, after, raw_first, raw_last)
+   !< Count a text's run of `*` or `_`: record it (`inline_state%record`), and, when `inline_state%force` says how it is
+   !< written, return its raw bytes before and after the escaped ones (`RUN_RAW`, `RUN_ESCAPED`, a raw prefix of p for
+   !< 2 + p, a raw suffix of q for `l` + 1 + q).
+   type(inline_state), intent(inout) :: s         !< State.
+   integer(I4P),       intent(in)    :: l         !< Its length.
+   logical,            intent(in)    :: esc       !< The mode escapes it.
+   logical,            intent(in)    :: flanks    !< Raw, it can open or close.
+   logical,            intent(in)    :: before    !< It touches a delimiter of its character before it.
+   logical,            intent(in)    :: after     !< After it.
+   integer(I4P),       intent(inout) :: raw_first !< Raw bytes before the escaped ones.
+   integer(I4P),       intent(inout) :: raw_last  !< After them.
+   integer(I4P)                      :: o         !< How it is written.
+
+   s%nruns = s%nruns + 1_I4P
+   if (s%record) then
+      if (s%nruns > size(s%runs, 2, kind=I4P)) call grow_matrix(s%runs)
+      s%runs(:, s%nruns) = [l, merge(RUN_ESCAPED, RUN_RAW, esc), merge(1_I4P, 0_I4P, flanks .or. before .or. after), &
+                            merge(1_I4P, 0_I4P, before), merge(1_I4P, 0_I4P, after)]
+   endif
+   if (.not. allocated(s%force)) return
+   if (s%nruns > size(s%force, kind=I4P)) return
+   o = s%force(s%nruns)
+   if (o == RUN_RAW) then
+      raw_first = l
+      raw_last = 0_I4P
+   elseif (o == RUN_ESCAPED) then
+      raw_first = 0_I4P
+      raw_last = 0_I4P
+   elseif (o <= l + 1_I4P) then
+      raw_first = o - 2_I4P
+      raw_last = 0_I4P
+   else
+      raw_first = 0_I4P
+      raw_last = o - l - 1_I4P
+   endif
+   endsubroutine run_written
+
+   pure function run_option(run, o) result(ok)
+   !< Return true if a text's run (a column of `inline_state%runs`) may be written as `o` (`run_written`) by the search
+   !< of the texts' runs: another way than its mode's; a raw prefix only when it touches a delimiter before it, a raw
+   !< suffix after it.
+   integer(I4P), intent(in) :: run(:) !< The run: length, how written, free, touches before, after.
+   integer(I4P), intent(in) :: o      !< How it would be written.
+   logical                  :: ok     !< Result.
+
+   ok = o /= run(2)
+   if (.not. ok) return
+   if (o > RUN_ESCAPED .and. o <= run(1) + 1_I4P) ok = run(4) == 1_I4P
+   if (o > run(1) + 1_I4P) ok = run(5) == 1_I4P
+   endfunction run_option
 
    subroutine reference_ends(s, text, first_at, last_at)
    !< Return which ends of a text are letters (neither white space nor punctuation) that would keep an emphasis's

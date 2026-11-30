@@ -159,9 +159,16 @@ character, around each of these bases in turn: the first choice, the recorded ch
 whose only writings are a change or two from all `*` is found from there, though they are far from the first choice); then all, then all but one, from the first choice; then, in a block of at most
 ten emphases, every choice left, by the number of changes from the first choice (three, four, and so on: the only
 writings of `****.*.*****.******.*\*a` are three changes from every base, and it is written
-`\*___._.*****.*****_._\*a`). The first that reads back is written; if none does (a tree with no Markdown, or, past
-ten emphases, one past the bounded search: per base 64 single changes and 256 pairs, no pairs past 32 emphases, each
-choice up to seven passes), the first choice is. A paragraph with no failing emphasis is written
+`\*___._.*****.*****_._\*a`). In such a block the texts' runs are then chosen one by one, since every way above treats
+all the runs of a character alike: for each choice (the recorded one first, then by the number of changes from the
+first) and each of the first four ways, one of the texts' runs of `*` or `_` that could open or close or touches a
+delimiter of its character, then two of them, are written otherwise: raw, escaped, or, touching a delimiter, a raw
+prefix or suffix joining it and the rest escaped (`__*1*_1__\_a` reads back only with the first text's `_` joining the
+outer opener and the last one escaped; in `*\_____\__(_*` the text's `___` is written `\_\__`, its last `_` joining
+the opener `__` after it). This search stops after writing 2<sup>23</sup> bytes. The first that reads back is written;
+if none does (a tree with no Markdown, or one past the bounded search: past ten emphases, per base 64 single changes
+and 256 pairs, no pairs past 32 emphases, each choice up to seven passes; the runs chosen two at most, in 2<sup>23</sup>
+bytes), the first choice is. A paragraph with no failing emphasis is written
 once; the search is for the rare ones, and found by the fuzzer ([Conformance](/reference/conformance#fuzzing)).
 
 `escape_markdown(text, line_start, first_line, line_end)` (module `baruch_writer`) is the text rule for a text whose
@@ -246,7 +253,8 @@ The writer writes any tree the parser makes. A tree built by hand can hold what 
 - some emphases nested at one edge: an emphasis in an emphasis in an emphasis whose content starts with punctuation
   (whatever the characters, the innermost opener can also close and closes the outermost), strong holding two strong
   of punctuation; for other deep nests in a block of more than ten emphases, the writer's search of delimiter
-  characters ([Emphasis](#emphasis)) is bounded, and a writing that leaves some of a text's runs of one character to
-  join a delimiter's run while escaping others of the same character is outside it.
+  characters ([Emphasis](#emphasis)) is bounded, and so is the choice of the texts' runs in a block of at most ten:
+  a writing that needs three or more of a text's runs written otherwise than the escape modes write them is outside
+  it.
 
 Such a tree is written as close as Markdown allows, and reads back to a different tree: `equal` says where.
