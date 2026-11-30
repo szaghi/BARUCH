@@ -45,6 +45,7 @@ character,    parameter :: CR  = achar(13) !< Carriage return.
 character,    parameter :: TAB = achar(9)  !< Tab.
 character,    parameter :: BS  = achar(92) !< Backslash (not a literal: nvfortran reads it as an escape).
 character,    parameter :: QT  = achar(34) !< Double quote.
+character,    parameter :: BQ  = achar(96) !< Backtick.
 character,    parameter :: AP  = achar(39) !< Apostrophe.
 character,    parameter :: US  = achar(31) !< Separator of the pooled lists.
 character(*), parameter :: DIR = 'src/tests/spec/commonmark-0.31.2/examples/' !< Fixtures, from the project's root.
@@ -206,7 +207,9 @@ contains
           '<a@b.c>****'//BS//'__'//by([228])//'***'//BS//'__'//by([228, 189])//'_'//by([189])//'_'//LF//US//         &
           '****.*.*****.******.*'//BS//'*a'//US//                                                                   &
           'fVor*&#42;*&*******'//by([237, 161, 128])//'bar*&#42;*****]******'//by([237, 161, 128])//                &
-          'bar*&#42;'//repeat('*', 8)//'baz'//LF
+          'bar*&#42;'//repeat('*', 8)//'baz'//LF//US//                                                           &
+          '[a]:b'//LF//'    '//repeat(BQ, 3)//LF//'c'//repeat(BQ, 3)//US//                                        &
+          '[!]:a'//LF//'    '//repeat(BQ, 3)//LF//'    '//repeat(BQ, 3)
    call pool_from(list, cases)
    do k=1, size(cases%first)
       code = check_source(item(cases, k), what)

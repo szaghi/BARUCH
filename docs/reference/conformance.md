@@ -690,11 +690,12 @@ down:
 | 2673062487 | 10^5 | `tests-nvf` | 1: B, emphases four deep from runs of `*`, a writing the canonical style's search never reached (fixed since) | 42 s |
 | 777 | 10^5 | `tests-gnu-debug` | 1: a definition then a setext heading starting with raw HTML (fixed since) | 35 s |
 | 3840981700 | 10^6 | `tests-gnu` | 1: C, emphases four deep from runs of `*` split by punctuation, writings three changes from every choice the search started from (fixed since) | 176 s |
+| 1904326445 | 10^6 | `tests-gnu` | 3: D, a code span spanning lines right after a definition (fixed since); E, an ordered marker written narrower than the source's (szaghi/BARUCH#11); F, emphases whose only writing merges the runs of one delimiter character (szaghi/BARUCH#12) | 199 s |
 
 Earlier campaigns found the bugs of the next section; each was fixed and its shrunk input added to the regression
-inputs, which the CI campaign checks first: 69 inputs, 53 sources and 16 trees built by hand. With the writer as it was
-before those fixes, 58 of the first 67 fail (the last two, C, with the writer before its fix), and so do 5322 of the
-20000 inputs of the CI campaign.
+inputs, which the CI campaign checks first: 71 inputs, 55 sources and 16 trees built by hand. With the writer as it was
+before those fixes, 58 of the first 67 fail (the last four, C and D, each with the writer before its fix), and so do
+5322 of the 20000 inputs of the CI campaign.
 
 ### Bugs found and fixed
 
@@ -722,7 +723,7 @@ when the writer wrote it back wrong).
 | a title whose lines start with white space | a paragraph's continuation lines lose it | as references |
 | a level 1 or 2 heading with a title or raw HTML spanning lines; a setext heading after a paragraph in a tight list; an indented code block there | an ATX heading is one line; a blank line would make the list loose | setext; ATX; fenced |
 | nested empty bullet items (`- - -`), a paragraph behind bullets (`* **`), an indented code block first in an item (`- -     -`) | the line is a thematic break | another bullet, an escape, fenced |
-| a definition at the end of a quote or an item, a paragraph after it; a paragraph or setext heading starting with raw HTML after a definition (`[F]: x` then `<l>`) | a definition is read from a paragraph: the next line continues it lazily; after a blank line the raw HTML opens an HTML block | a blank line between them, except before raw HTML: on the next line, indented by 4 when it could open an HTML block |
+| a definition at the end of a quote or an item, a paragraph after it; a paragraph or setext heading starting with raw HTML after a definition (`[F]: x` then `<l>`); one on the next line starting with a code span spanning lines (`[a]:b`, then ``     ``` `` and `` c``` ``, D above) | a definition is read from a paragraph: the next line continues it lazily; after a blank line the raw HTML opens an HTML block; the code span's first line, indented by 4 in the source, opens a fence at the margin | a blank line between them, except before raw HTML: on the next line, indented by 4 when it could open an HTML block; the code span's first line, too, when it would open a fence |
 | a block quote ending with a paragraph, a paragraph after it, in a tight item | a blank line makes the list loose | an empty `>` line closes the quote's paragraph; after a nested open paragraph only a lazy line needs the blank line |
 | an item's marker followed by a tab (`-\tb`), a fenced code block first in an item (`-  ```), an indented HTML block after the list (`- o` then `  <div`) or first in an item | the content's column written differently: the next lines change items | the padding read in columns (tabs to multiples of 4) and kept before a fenced block; widened before an indented HTML block after the list; the marker alone on its line before one first in the item; a block after a list never indented into its last item |
 | a `<` at the end of a link's text or of an emphasis that ends the block | the text was taken for the block's last: the link's `](...)` or the closer after it can end a tag | not the last |
@@ -732,6 +733,9 @@ when the writer wrote it back wrong).
 
 ### What is left
 
-Nothing the campaigns above found. Some trees built by hand have no Markdown, and for deep nests of emphases in a
+Of what the campaigns above found, E and F (seed 1904326445; szaghi/BARUCH#11, #12): the recorded style writes a
+narrower ordered marker than the source's and keeps the source's indentation of the next line, which then falls in
+the item; and a tree whose only writing merges a text's runs of one delimiter character and escapes those of the other
+is outside the writer's search. Some trees built by hand have no Markdown, and for deep nests of emphases in a
 block of more than ten emphases the writer's search of delimiter characters is bounded ([Tree writer](/reference/writer#trees-that-cannot-be-written)); a mutant
 is a parsed tree, whose source is one writing, but the search may still miss it. The fuzzer reports such an input.

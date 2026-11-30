@@ -185,8 +185,10 @@ What the tree's shape asks besides:
 - an HTML block of type 1 to 5 that its literal leaves open runs to the end of its container: no blank line is written
   after it (it would be its own), the container ends it;
 - a paragraph or a setext heading starting with raw HTML right after a definition stays on the next line (after a blank
-  line, the HTML would open an HTML block), its first line indented by 4 when its HTML could open one there: a
-  continuation line of the definition's paragraph, which loses the indentation;
+  line, the HTML would open an HTML block). Its first line is indented by 4 when its HTML could open an HTML block
+  there, or, on the next line as in its source (recorded style), when it starts with a code span whose first line
+  would open a fence (the code span's line endings kept: `` ``` `` then a line ending): a continuation line of the
+  definition's paragraph, which loses the indentation;
 - an item's padding (the spaces after its marker) is read in columns, tabs to the next multiple of 4, and kept before
   a fenced code block; the last item of a list followed by an HTML block whose literal is indented gets more padding,
   so the block is not read as its own; an item whose first block is an indented HTML block has its marker alone on its

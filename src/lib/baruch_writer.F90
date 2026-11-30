@@ -357,15 +357,15 @@ contains
       call push(w, marker, repeat(' ', len(marker)), merge(0_I4P, w%mark(list), list_type_trusted(doc, list) == LIST_ORDERED))
       descend = .true.
    case(NODE_PARAGRAPH)
-      ! after a definition, a line starting with raw HTML that could open an HTML block: indented by 4, a continuation
-      ! line of the definition's paragraph, which loses the indentation
-      if (glued_html(w, doc, node)) indent = 4_I4P
+      ! after a definition, a line starting with raw HTML that could open an HTML block, or with a code span that would
+      ! open a fence: indented by 4, a continuation line of the definition's paragraph, which loses the indentation
+      if (glued_indent(w, doc, node)) indent = 4_I4P
       call push(w, repeat(' ', indent), '', 0_I4P)
       call write_inline_lines(w, doc, slots, node, first_child_trusted(doc, node), last_child_trusted(doc, node), &
                               INLINE_LINES, '', ierr, msg)
       call pop(w)
    case(NODE_HEADING)
-      if (glued_html(w, doc, node)) indent = 4_I4P ! as a paragraph's, below
+      if (glued_indent(w, doc, node)) indent = 4_I4P ! as a paragraph's, above
       call push(w, repeat(' ', indent), '', 0_I4P)
       call write_heading(w, doc, slots, node, ierr, msg)
       call pop(w)
@@ -783,24 +783,37 @@ contains
    enddo
    endfunction extension_interrupts
 
-   function glued_html(w, doc, node) result(glued)
-   !< Return true if a paragraph (or a setext heading) follows a definition on the next line and starts with raw HTML:
-   !< its first line, a continuation line of the definition's paragraph, is indented by 4 (which it loses), so that the
-   !< HTML opens no HTML block.
+   function glued_indent(w, doc, node) result(glued)
+   !< Return true if a paragraph (or a setext heading) follows a definition on the next line and starts with raw HTML,
+   !< or with a code span whose first written line would open a fence (recorded style: its line endings kept): its
+   !< first line, a continuation line of the definition's paragraph, is indented by 4 (which it loses), so that the
+   !< HTML opens no HTML block and the backticks no fence.
    type(md_writer),         intent(in) :: w     !< Writer.
    type(markdown_document), intent(in) :: doc   !< Document.
    integer(I4P),            intent(in) :: node  !< Paragraph or heading.
    logical                             :: glued !< Result.
+   character(:), allocatable           :: code  !< The code span's content as written.
+   integer(I4P)                        :: n     !< Its backticks.
+   integer(I4P)                        :: e     !< End of its first line.
 
    glued = .false.
    if (.not. w%glued .or. prev_sibling_trusted(doc, node) == 0_I4P .or. first_child_trusted(doc, node) == 0_I4P) return
    if (node_kind_trusted(doc, prev_sibling_trusted(doc, node)) /= NODE_LINK_REFERENCE_DEFINITION) return
-   if (node_kind_trusted(doc, first_child_trusted(doc, node)) /= NODE_HTML_INLINE) return
+   select case(node_kind_trusted(doc, first_child_trusted(doc, node)))
+   case(NODE_HTML_INLINE)
+   case(NODE_CODE) ! one written on one line holds its closer: no fence
+      call code_span_parts(w, doc, first_child_trusted(doc, node), code, n)
+      e = scan(code, LF//CR, kind=I4P)
+      if (e == 0_I4P) return
+      if (scan_open_fence(repeat('`', n)//code(1:e-1), 1_I4P) == 0_I4P) return
+   case default
+      return
+   endselect
    if (node_kind_trusted(doc, node) == NODE_HEADING) then
       if (.not. written_setext(w, doc, node)) return
    endif
    glued = .true.
-   endfunction glued_html
+   endfunction glued_indent
 
    function lazy_after(w, doc, node) result(lazy)
    !< Return true if a block's first line, after an open paragraph of another container, would be read as a lazy
@@ -2436,16 +2449,29 @@ contains
    endfunction is_autolink
 
    subroutine write_code_span(w, doc, s, node)
-   !< Write a code span: its content as written (recorded: padding and line endings), else its literal with a space
-   !< inside each end when it starts or ends with a backtick, or with a space at both ends (the parser strips one
-   !< there); between backtick strings of the recorded length, else the shortest the content does not hold.
+   !< Write a code span, as `code_span_parts` gives it.
    type(md_writer),         intent(in)    :: w    !< Writer.
    type(markdown_document), intent(in)    :: doc  !< Document.
    type(inline_state),      intent(inout) :: s    !< State.
    integer(I4P),            intent(in)    :: node !< Code span.
    character(:), allocatable              :: code !< Content as written.
-   character(:), allocatable              :: raw  !< Content as recorded.
    integer(I4P)                           :: n    !< Backticks of the delimiters.
+
+   call code_span_parts(w, doc, node, code, n)
+   s%ticks = s%ticks - count_char(code, '`') - 2_I4P
+   call put_guarded(s, repeat('`', n)//code//repeat('`', n))
+   endsubroutine write_code_span
+
+   subroutine code_span_parts(w, doc, node, code, n)
+   !< Return how a code span is written: its content as written (recorded: padding and line endings), else its literal
+   !< with a space inside each end when it starts or ends with a backtick, or with a space at both ends (the parser
+   !< strips one there); between backtick strings of the recorded length, else the shortest the content does not hold.
+   type(md_writer),           intent(in)  :: w    !< Writer.
+   type(markdown_document),   intent(in)  :: doc  !< Document.
+   integer(I4P),              intent(in)  :: node !< Code span.
+   character(:), allocatable, intent(out) :: code !< Content as written, padded.
+   integer(I4P),              intent(out) :: n    !< Backticks of each delimiter.
+   character(:), allocatable              :: raw  !< Content as recorded.
    logical                                :: pad  !< Pad with spaces.
 
    code = literal_trusted(doc, node)
@@ -2474,10 +2500,8 @@ contains
          n = n + 1_I4P
       enddo
    endif
-   s%ticks = s%ticks - count_char(code, '`') - 2_I4P
    if (pad) code = ' '//code//' '
-   call put_guarded(s, repeat('`', n)//code//repeat('`', n))
-   endsubroutine write_code_span
+   endsubroutine code_span_parts
 
    subroutine what_follows(w, doc, block, node, next, nc)
    !< Return what is written right after an inline node: its class (`NEXT_*`) and its first character (empty at the end
