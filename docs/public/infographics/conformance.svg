@@ -3,39 +3,39 @@
 <rect width="840" height="450" rx="14" fill="#eef4ec"/>
 <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#46594b"/></marker></defs>
 <rect x="24" y="24" width="387" height="122" rx="10" fill="#f5f9f4" stroke="#d3e0cf" stroke-width="1.2"/>
-<text x="44" y="70" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="30" text-anchor="start" xml:space="preserve" font-weight="700" fill="#187030">652/652</text>
-<text x="44" y="96" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" text-anchor="start" xml:space="preserve" font-weight="600" fill="#14231a">CommonMark 0.31.2</text>
-<text x="44" y="116" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" text-anchor="start" xml:space="preserve" font-weight="400" fill="#46594b">spec examples, HTML as cmark writes it</text>
+<text x="44" y="70" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="30" text-anchor="start" xml:space="preserve" font-weight="700" fill="#187030">652/652</text>
+<text x="44" y="96" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" text-anchor="start" xml:space="preserve" font-weight="600" fill="#14231a">CommonMark 0.31.2</text>
+<text x="44" y="116" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" text-anchor="start" xml:space="preserve" font-weight="400" fill="#46594b">spec examples, HTML as cmark writes it</text>
 <rect x="44" y="128" width="347" height="6" rx="3" fill="#d3e0cf"/>
 <rect x="44" y="128" width="347" height="6" rx="3" fill="#1f8a3b"/>
 <rect x="429" y="24" width="387" height="122" rx="10" fill="#f5f9f4" stroke="#d3e0cf" stroke-width="1.2"/>
-<text x="449" y="70" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="30" text-anchor="start" xml:space="preserve" font-weight="700" fill="#187030">652/652</text>
-<text x="449" y="96" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" text-anchor="start" xml:space="preserve" font-weight="600" fill="#14231a">Semantic round trip</text>
-<text x="449" y="116" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" text-anchor="start" xml:space="preserve" font-weight="400" fill="#46594b">written back, read again: the same tree</text>
+<text x="449" y="70" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="30" text-anchor="start" xml:space="preserve" font-weight="700" fill="#187030">652/652</text>
+<text x="449" y="96" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" text-anchor="start" xml:space="preserve" font-weight="600" fill="#14231a">Semantic round trip</text>
+<text x="449" y="116" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" text-anchor="start" xml:space="preserve" font-weight="400" fill="#46594b">written back, read again: the same tree</text>
 <rect x="449" y="128" width="347" height="6" rx="3" fill="#d3e0cf"/>
 <rect x="449" y="128" width="347" height="6" rx="3" fill="#1f8a3b"/>
 <rect x="24" y="164" width="387" height="122" rx="10" fill="#f5f9f4" stroke="#d3e0cf" stroke-width="1.2"/>
-<text x="44" y="210" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="30" text-anchor="start" xml:space="preserve" font-weight="700" fill="#187030">55/55</text>
-<text x="44" y="236" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" text-anchor="start" xml:space="preserve" font-weight="600" fill="#14231a">GitHub Flavored Markdown</text>
-<text x="44" y="256" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" text-anchor="start" xml:space="preserve" font-weight="400" fill="#46594b">7 suites: the GFM spec and cmark-gfm tests</text>
+<text x="44" y="210" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="30" text-anchor="start" xml:space="preserve" font-weight="700" fill="#187030">55/55</text>
+<text x="44" y="236" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" text-anchor="start" xml:space="preserve" font-weight="600" fill="#14231a">GitHub Flavored Markdown</text>
+<text x="44" y="256" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" text-anchor="start" xml:space="preserve" font-weight="400" fill="#46594b">7 suites: the GFM spec and cmark-gfm tests</text>
 <rect x="44" y="268" width="347" height="6" rx="3" fill="#d3e0cf"/>
 <rect x="44" y="268" width="347" height="6" rx="3" fill="#1f8a3b"/>
 <rect x="429" y="164" width="387" height="122" rx="10" fill="#f5f9f4" stroke="#d3e0cf" stroke-width="1.2"/>
-<text x="449" y="210" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="30" text-anchor="start" xml:space="preserve" font-weight="700" fill="#187030">189/189</text>
-<text x="449" y="236" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" text-anchor="start" xml:space="preserve" font-weight="600" fill="#14231a">VitePress</text>
-<text x="449" y="256" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" text-anchor="start" xml:space="preserve" font-weight="400" fill="#46594b">8 suites, against VitePress 1.6.4's own HTML</text>
+<text x="449" y="210" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="30" text-anchor="start" xml:space="preserve" font-weight="700" fill="#187030">189/189</text>
+<text x="449" y="236" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" text-anchor="start" xml:space="preserve" font-weight="600" fill="#14231a">VitePress</text>
+<text x="449" y="256" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" text-anchor="start" xml:space="preserve" font-weight="400" fill="#46594b">8 suites, against VitePress 1.6.4's own HTML</text>
 <rect x="449" y="268" width="347" height="6" rx="3" fill="#d3e0cf"/>
 <rect x="449" y="268" width="347" height="6" rx="3" fill="#1f8a3b"/>
 <rect x="24" y="304" width="387" height="122" rx="10" fill="#f5f9f4" stroke="#d3e0cf" stroke-width="1.2"/>
-<text x="44" y="350" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="30" text-anchor="start" xml:space="preserve" font-weight="700" fill="#187030">1134/1134</text>
-<text x="44" y="376" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" text-anchor="start" xml:space="preserve" font-weight="600" fill="#14231a">Documentation pages</text>
-<text x="44" y="396" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" text-anchor="start" xml:space="preserve" font-weight="400" fill="#46594b">the author's own, round-tripped, every extension on</text>
+<text x="44" y="350" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="30" text-anchor="start" xml:space="preserve" font-weight="700" fill="#187030">1134/1134</text>
+<text x="44" y="376" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" text-anchor="start" xml:space="preserve" font-weight="600" fill="#14231a">Documentation pages</text>
+<text x="44" y="396" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" text-anchor="start" xml:space="preserve" font-weight="400" fill="#46594b">the author's own, round-tripped, every extension on</text>
 <rect x="44" y="408" width="347" height="6" rx="3" fill="#d3e0cf"/>
 <rect x="44" y="408" width="347" height="6" rx="3" fill="#1f8a3b"/>
 <rect x="429" y="304" width="387" height="122" rx="10" fill="#f5f9f4" stroke="#d3e0cf" stroke-width="1.2"/>
-<text x="449" y="350" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="30" text-anchor="start" xml:space="preserve" font-weight="700" fill="#187030">3</text>
-<text x="449" y="376" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" text-anchor="start" xml:space="preserve" font-weight="600" fill="#14231a">Compilers</text>
-<text x="449" y="396" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" text-anchor="start" xml:space="preserve" font-weight="400" fill="#46594b">gfortran 16.2, nvfortran 26.9, ifx 2026.2</text>
+<text x="449" y="350" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="30" text-anchor="start" xml:space="preserve" font-weight="700" fill="#187030">3</text>
+<text x="449" y="376" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" text-anchor="start" xml:space="preserve" font-weight="600" fill="#14231a">Compilers</text>
+<text x="449" y="396" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" text-anchor="start" xml:space="preserve" font-weight="400" fill="#46594b">gfortran 16.2, nvfortran 26.9, ifx 2026.2</text>
 <rect x="449" y="408" width="347" height="6" rx="3" fill="#d3e0cf"/>
 <rect x="449" y="408" width="347" height="6" rx="3" fill="#1f8a3b"/>
 </svg>

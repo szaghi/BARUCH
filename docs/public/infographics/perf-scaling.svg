@@ -1,26 +1,26 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="840" height="330" viewBox="0 0 840 330" role="img" aria-label="Throughput of the parse, the rendering and the writing against the size of the generated document, 0.1, 1, 10 and 100 MB, for gfortran, nvfortran and ifx, in MB/s">
 <title>Throughput of the parse, the rendering and the writing against the size of the generated document, 0.1, 1, 10 and 100 MB, for gfortran, nvfortran and ifx, in MB/s</title>
 <rect width="840" height="330" rx="14" fill="#eef4ec"/>
-<text x="24.0" y="36.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="600" text-anchor="start" fill="#46594b">THROUGHPUT AGAINST INPUT SIZE, THE GENERATED DOCUMENT CUT AT 0.1 TO 100 MB (MB/s, BEST)</text>
+<text x="24.0" y="36.0" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="600" text-anchor="start" fill="#46594b">THROUGHPUT AGAINST INPUT SIZE, THE GENERATED DOCUMENT CUT AT 0.1 TO 100 MB (MB/s, BEST)</text>
 <rect x="24.0" y="48.0" width="12.0" height="12.0" rx="2" fill="#1f8a3b"/>
-<text x="42.0" y="58.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#14231a">gfortran</text>
+<text x="42.0" y="58.0" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#14231a">gfortran</text>
 <rect x="113.8" y="48.0" width="12.0" height="12.0" rx="2" fill="#5f7364"/>
-<text x="131.8" y="58.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#14231a">nvfortran</text>
+<text x="131.8" y="58.0" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#14231a">nvfortran</text>
 <rect x="210.2" y="48.0" width="12.0" height="12.0" rx="2" fill="#14231a"/>
-<text x="228.2" y="58.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#14231a">ifx</text>
-<text x="161.7" y="90.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="600" text-anchor="middle" fill="#14231a">parse</text>
+<text x="228.2" y="58.0" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#14231a">ifx</text>
+<text x="161.7" y="90.0" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="600" text-anchor="middle" fill="#14231a">parse</text>
 <line x1="58.0" y1="274.0" x2="265.3" y2="274.0" stroke="#d3e0cf" stroke-width="1"/>
 <line x1="58.0" y1="274.0" x2="58.0" y2="102.0" stroke="#d3e0cf" stroke-width="1"/>
 <line x1="58.0" y1="188.0" x2="265.3" y2="188.0" stroke="#d3e0cf" stroke-width="0.5"/>
-<text x="54.0" y="192.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="end" fill="#46594b">22</text>
+<text x="54.0" y="192.0" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="end" fill="#46594b">22</text>
 <line x1="58.0" y1="102.0" x2="265.3" y2="102.0" stroke="#d3e0cf" stroke-width="0.5"/>
-<text x="54.0" y="106.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="end" fill="#46594b">44</text>
-<text x="54.0" y="278.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="end" fill="#46594b">0</text>
-<text x="66.0" y="290.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" fill="#46594b">0.1</text>
-<text x="129.8" y="290.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" fill="#46594b">1</text>
-<text x="193.6" y="290.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" fill="#46594b">10</text>
-<text x="257.3" y="290.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" fill="#46594b">100</text>
-<text x="161.7" y="306.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" fill="#46594b">input, MB (log scale); MB/s</text>
+<text x="54.0" y="106.0" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="end" fill="#46594b">44</text>
+<text x="54.0" y="278.0" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="end" fill="#46594b">0</text>
+<text x="66.0" y="290.0" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" fill="#46594b">0.1</text>
+<text x="129.8" y="290.0" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" fill="#46594b">1</text>
+<text x="193.6" y="290.0" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" fill="#46594b">10</text>
+<text x="257.3" y="290.0" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" fill="#46594b">100</text>
+<text x="161.7" y="306.0" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" fill="#46594b">input, MB (log scale); MB/s</text>
 <polyline points="66.0,120.4 129.8,132.5 193.6,151.6 257.3,176.6" fill="none" stroke="#1f8a3b" stroke-width="2"/>
 <circle cx="66.0" cy="120.4" r="3" fill="#1f8a3b"/>
 <circle cx="129.8" cy="132.5" r="3" fill="#1f8a3b"/>
@@ -36,19 +36,19 @@
 <circle cx="129.8" cy="155.1" r="3" fill="#14231a"/>
 <circle cx="193.6" cy="173.8" r="3" fill="#14231a"/>
 <circle cx="257.3" cy="193.7" r="3" fill="#14231a"/>
-<text x="433.0" y="90.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="600" text-anchor="middle" fill="#14231a">render</text>
+<text x="433.0" y="90.0" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="600" text-anchor="middle" fill="#14231a">render</text>
 <line x1="329.3" y1="274.0" x2="536.7" y2="274.0" stroke="#d3e0cf" stroke-width="1"/>
 <line x1="329.3" y1="274.0" x2="329.3" y2="102.0" stroke="#d3e0cf" stroke-width="1"/>
 <line x1="329.3" y1="188.0" x2="536.7" y2="188.0" stroke="#d3e0cf" stroke-width="0.5"/>
-<text x="325.3" y="192.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="end" fill="#46594b">78</text>
+<text x="325.3" y="192.0" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="end" fill="#46594b">78</text>
 <line x1="329.3" y1="102.0" x2="536.7" y2="102.0" stroke="#d3e0cf" stroke-width="0.5"/>
-<text x="325.3" y="106.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="end" fill="#46594b">157</text>
-<text x="325.3" y="278.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="end" fill="#46594b">0</text>
-<text x="337.3" y="290.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" fill="#46594b">0.1</text>
-<text x="401.1" y="290.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" fill="#46594b">1</text>
-<text x="464.9" y="290.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" fill="#46594b">10</text>
-<text x="528.7" y="290.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" fill="#46594b">100</text>
-<text x="433.0" y="306.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" fill="#46594b">input, MB (log scale); MB/s</text>
+<text x="325.3" y="106.0" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="end" fill="#46594b">157</text>
+<text x="325.3" y="278.0" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="end" fill="#46594b">0</text>
+<text x="337.3" y="290.0" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" fill="#46594b">0.1</text>
+<text x="401.1" y="290.0" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" fill="#46594b">1</text>
+<text x="464.9" y="290.0" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" fill="#46594b">10</text>
+<text x="528.7" y="290.0" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" fill="#46594b">100</text>
+<text x="433.0" y="306.0" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" fill="#46594b">input, MB (log scale); MB/s</text>
 <polyline points="337.3,120.4 401.1,128.4 464.9,136.0 528.7,152.6" fill="none" stroke="#1f8a3b" stroke-width="2"/>
 <circle cx="337.3" cy="120.4" r="3" fill="#1f8a3b"/>
 <circle cx="401.1" cy="128.4" r="3" fill="#1f8a3b"/>
@@ -64,19 +64,19 @@
 <circle cx="401.1" cy="183.2" r="3" fill="#14231a"/>
 <circle cx="464.9" cy="190.4" r="3" fill="#14231a"/>
 <circle cx="528.7" cy="202.5" r="3" fill="#14231a"/>
-<text x="704.3" y="90.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="600" text-anchor="middle" fill="#14231a">write</text>
+<text x="704.3" y="90.0" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="600" text-anchor="middle" fill="#14231a">write</text>
 <line x1="600.7" y1="274.0" x2="808.0" y2="274.0" stroke="#d3e0cf" stroke-width="1"/>
 <line x1="600.7" y1="274.0" x2="600.7" y2="102.0" stroke="#d3e0cf" stroke-width="1"/>
 <line x1="600.7" y1="188.0" x2="808.0" y2="188.0" stroke="#d3e0cf" stroke-width="0.5"/>
-<text x="596.7" y="192.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="end" fill="#46594b">15</text>
+<text x="596.7" y="192.0" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="end" fill="#46594b">15</text>
 <line x1="600.7" y1="102.0" x2="808.0" y2="102.0" stroke="#d3e0cf" stroke-width="0.5"/>
-<text x="596.7" y="106.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="end" fill="#46594b">31</text>
-<text x="596.7" y="278.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="end" fill="#46594b">0</text>
-<text x="608.7" y="290.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" fill="#46594b">0.1</text>
-<text x="672.4" y="290.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" fill="#46594b">1</text>
-<text x="736.2" y="290.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" fill="#46594b">10</text>
-<text x="800.0" y="290.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" fill="#46594b">100</text>
-<text x="704.3" y="306.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" fill="#46594b">input, MB (log scale); MB/s</text>
+<text x="596.7" y="106.0" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="end" fill="#46594b">31</text>
+<text x="596.7" y="278.0" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="end" fill="#46594b">0</text>
+<text x="608.7" y="290.0" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" fill="#46594b">0.1</text>
+<text x="672.4" y="290.0" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" fill="#46594b">1</text>
+<text x="736.2" y="290.0" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" fill="#46594b">10</text>
+<text x="800.0" y="290.0" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" fill="#46594b">100</text>
+<text x="704.3" y="306.0" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" fill="#46594b">input, MB (log scale); MB/s</text>
 <polyline points="608.7,120.4 672.4,124.9 736.2,146.3 800.0,154.2" fill="none" stroke="#1f8a3b" stroke-width="2"/>
 <circle cx="608.7" cy="120.4" r="3" fill="#1f8a3b"/>
 <circle cx="672.4" cy="124.9" r="3" fill="#1f8a3b"/>

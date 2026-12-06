@@ -27,9 +27,9 @@ TOKENS = ROOT / 'docs' / 'brand' / 'tokens.json'
 OUT = ROOT / 'docs' / 'public' / 'infographics'
 TASTE = ROOT / 'docs' / 'examples' / 'output' / 'taste.ansi'
 
-SANS = "Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif"
-MONO = "'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace"
-MONO_EM = 0.602  # advance of a monospace character, in em (DejaVu Sans Mono, JetBrains Mono: 0.6)
+SANS = "'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif"
+MONO = "'IBM Plex Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace"
+MONO_EM = 0.602  # advance of a monospace character, in em (DejaVu Sans Mono, IBM Plex Mono: 0.6)
 SANS_EM = 0.56   # mean advance of a sans character, in em: for sizing boxes around labels, generously
 
 # the extension kinds of the taste document (GFM table and task list): drawn in the link colour, the core's in ink

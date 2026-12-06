@@ -39,7 +39,7 @@ FLOW = 0.03  # between two lines of output,
 READ = 1.4  # after an output, plus
 READ_LINE = 0.08  # for each of its lines,
 HOLD = 4.0  # and after the last output, before the session restarts
-MONO = "'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace"
+MONO = "'IBM Plex Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace"
 # the 8 ANSI colours on the palette's roles (the identity has no red or yellow: emphasis is the accent, or the link)
 SGR_ROLES = {30: 'muted', 31: 'acc', 32: 'link', 33: 'acc', 34: 'link', 35: 'acc', 36: 'link', 37: 'ink'}
 SGR = re.compile(r'\x1b\[([0-9;]*)m')

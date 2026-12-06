@@ -1,25 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="840" height="413" viewBox="0 0 840 413" role="img" aria-label="Icicle chart of the call tree of the parse of the generated document, gfortran: each row the calls of the row above, widths the inclusive instructions">
 <title>Icicle chart of the call tree of the parse of the generated document, gfortran: each row the calls of the row above, widths the inclusive instructions</title>
 <rect width="840" height="413" rx="14" fill="#060c07"/>
-<text x="24.0" y="36.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="600" text-anchor="start" fill="#7fbf78">THE PARSE OF THE GENERATED DOCUMENT, CALL TREE (GFORTRAN)</text>
+<text x="24.0" y="36.0" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="600" text-anchor="start" fill="#7fbf78">THE PARSE OF THE GENERATED DOCUMENT, CALL TREE (GFORTRAN)</text>
 <rect x="24.0" y="48.0" width="12.0" height="12.0" rx="2" fill="#6dff92" fill-opacity="0.45"/>
-<text x="42.0" y="58.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#b8f5b0">block parsing</text>
+<text x="42.0" y="58.0" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#b8f5b0">block parsing</text>
 <rect x="147.4" y="48.0" width="12.0" height="12.0" rx="2" fill="#4f8a4a"/>
-<text x="165.4" y="58.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#b8f5b0">inline parsing and references</text>
+<text x="165.4" y="58.0" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#b8f5b0">inline parsing and references</text>
 <rect x="378.2" y="48.0" width="12.0" height="12.0" rx="2" fill="#39ff6a"/>
-<text x="396.2" y="58.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#b8f5b0">document: tree and accessors</text>
+<text x="396.2" y="58.0" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#b8f5b0">document: tree and accessors</text>
 <rect x="602.4" y="48.0" width="12.0" height="12.0" rx="2" fill="#7fbf78" fill-opacity="0.55"/>
-<text x="620.4" y="58.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#b8f5b0">runtime and libc</text>
+<text x="620.4" y="58.0" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#b8f5b0">runtime and libc</text>
 <rect x="745.9" y="48.0" width="12.0" height="12.0" rx="2" fill="#18281a"/>
-<text x="763.9" y="58.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#b8f5b0">other</text>
+<text x="763.9" y="58.0" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start" fill="#b8f5b0">other</text>
 <rect x="24.0" y="80.0" width="791.0" height="30.0" rx="2" fill="#18281a"/>
-<text x="28.0" y="99.5" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" text-anchor="start" fill="#b8f5b0">parse 100 %</text>
+<text x="28.0" y="99.5" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" text-anchor="start" fill="#b8f5b0">parse 100 %</text>
 <rect x="24.0" y="113.0" width="463.8" height="30.0" rx="2" fill="#4f8a4a"/>
-<text x="28.0" y="132.5" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" text-anchor="start" fill="#b8f5b0">parse_inlines 59 %</text>
+<text x="28.0" y="132.5" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" text-anchor="start" fill="#b8f5b0">parse_inlines 59 %</text>
 <rect x="24.0" y="146.0" width="403.2" height="30.0" rx="2" fill="#4f8a4a"/>
-<text x="28.0" y="165.5" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" text-anchor="start" fill="#b8f5b0">parse_block 51 %</text>
+<text x="28.0" y="165.5" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" text-anchor="start" fill="#b8f5b0">parse_block 51 %</text>
 <rect x="24.0" y="179.0" width="263.1" height="30.0" rx="2" fill="#4f8a4a"/>
-<text x="28.0" y="198.5" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" text-anchor="start" fill="#b8f5b0">parse_inline 33 %</text>
+<text x="28.0" y="198.5" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" text-anchor="start" fill="#b8f5b0">parse_inline 33 %</text>
 <rect x="24.0" y="212.0" width="70.9" height="30.0" rx="2" fill="#4f8a4a"/>
 <rect x="24.0" y="245.0" width="22.4" height="30.0" rx="2" fill="#4f8a4a"/>
 <rect x="24.0" y="278.0" width="6.1" height="30.0" rx="2" fill="#4f8a4a"/>
@@ -54,7 +54,7 @@
 <rect x="247.8" y="212.0" width="5.4" height="30.0" rx="2" fill="#4f8a4a"/>
 <rect x="247.8" y="245.0" width="3.9" height="30.0" rx="2" fill="#4f8a4a"/>
 <rect x="288.1" y="179.0" width="58.1" height="30.0" rx="2" fill="#4f8a4a"/>
-<text x="292.1" y="198.5" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" text-anchor="start" fill="#b8f5b0">map_lines</text>
+<text x="292.1" y="198.5" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" text-anchor="start" fill="#b8f5b0">map_lines</text>
 <rect x="288.1" y="212.0" width="42.0" height="30.0" rx="2" fill="#7fbf78" fill-opacity="0.55"/>
 <rect x="331.1" y="212.0" width="4.3" height="30.0" rx="2" fill="#39ff6a"/>
 <rect x="347.2" y="179.0" width="28.9" height="30.0" rx="2" fill="#4f8a4a"/>
@@ -70,11 +70,11 @@
 <rect x="464.7" y="146.0" width="16.1" height="30.0" rx="2" fill="#4f8a4a"/>
 <rect x="464.7" y="179.0" width="6.2" height="30.0" rx="2" fill="#4f8a4a"/>
 <rect x="488.8" y="113.0" width="326.2" height="30.0" rx="2" fill="#6dff92" fill-opacity="0.45"/>
-<text x="492.8" y="132.5" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" text-anchor="start" fill="#b8f5b0">parse_blocks 41 %</text>
+<text x="492.8" y="132.5" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" text-anchor="start" fill="#b8f5b0">parse_blocks 41 %</text>
 <rect x="488.8" y="146.0" width="318.4" height="30.0" rx="2" fill="#6dff92" fill-opacity="0.45"/>
-<text x="492.8" y="165.5" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" text-anchor="start" fill="#b8f5b0">incorporate_line 40 %</text>
+<text x="492.8" y="165.5" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" text-anchor="start" fill="#b8f5b0">incorporate_line 40 %</text>
 <rect x="488.8" y="179.0" width="93.5" height="30.0" rx="2" fill="#6dff92" fill-opacity="0.45"/>
-<text x="492.8" y="198.5" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" text-anchor="start" fill="#b8f5b0">add_text 12 %</text>
+<text x="492.8" y="198.5" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" text-anchor="start" fill="#b8f5b0">add_text 12 %</text>
 <rect x="488.8" y="212.0" width="44.8" height="30.0" rx="2" fill="#6dff92" fill-opacity="0.45"/>
 <rect x="488.8" y="245.0" width="42.6" height="30.0" rx="2" fill="#6dff92" fill-opacity="0.45"/>
 <rect x="488.8" y="278.0" width="27.7" height="30.0" rx="2" fill="#6dff92" fill-opacity="0.45"/>
@@ -105,5 +105,5 @@
 <rect x="739.3" y="212.0" width="8.4" height="30.0" rx="2" fill="#6dff92" fill-opacity="0.45"/>
 <rect x="739.3" y="245.0" width="3.0" height="30.0" rx="2" fill="#7fbf78" fill-opacity="0.55"/>
 <rect x="754.8" y="179.0" width="6.4" height="30.0" rx="2" fill="#6dff92" fill-opacity="0.45"/>
-<text x="24.0" y="395.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" text-anchor="start" fill="#7fbf78">width: inclusive instructions, 186.8 per input byte in all; nodes under 0.5 % of the stage left out</text>
+<text x="24.0" y="395.0" font-family="'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" text-anchor="start" fill="#7fbf78">width: inclusive instructions, 186.8 per input byte in all; nodes under 0.5 % of the stage left out</text>
 </svg>

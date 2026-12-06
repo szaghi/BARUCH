@@ -33,8 +33,8 @@ PROFILES = ROOT / 'scripts' / 'bench' / 'profiles'
 BASELINES = ROOT / 'scripts' / 'bench' / 'baselines'
 EXPERIMENTS = ROOT / 'scripts' / 'bench' / 'experiments'
 
-SANS = "Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif"
-MONO = "'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace"
+SANS = "'IBM Plex Sans Variable', 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif"
+MONO = "'IBM Plex Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace"
 SANS_EM = 0.56  # mean advance of a sans character, in em: for sizing boxes around labels, generously
 
 COMPILERS = ('gfortran', 'nvfortran', 'ifx')
