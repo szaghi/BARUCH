@@ -91,7 +91,7 @@ features:
 
 <script setup>
 import { withBase } from 'vitepress'
-import { VPTeamMembers } from 'vitepress/theme'
+import { VPTeamMembers } from 'vitepress/theme-without-fonts'
 
 const authors = [
   {
