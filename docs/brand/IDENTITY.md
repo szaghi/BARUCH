@@ -11,16 +11,16 @@ The ring and 文 take the ink colour; the igeta and the seal take the crest colo
 
 ## In this repository
 
-Applied 2026-11-28 (night `identity-rinko`): `docs/public/{logo,favicon,icons}` holds the logos, favicons, web manifest
-and feature icons (day assets under the plain name, night ones under `-dark` or in `icons/dark/`);
-`docs/.vitepress/theme/` the theme (`custom.css`, `index.ts`); `config.mts` the favicon and manifest links, the theme
-colours and the navbar logo; `docs/index.md` the hero mark and the feature icons; `README.md` the mark. This folder keeps
-the record (this page, the tokens, the lockup and the social preview); VitePress skips it (`srcExclude`). The paths
-below are relative to `docs/`.
+Applied 2026-11-28 (night `identity-rinko`): `docs/public/{logo.svg,logo-dark.svg,logo,favicon,icons}` holds the logos,
+favicons, web manifest and feature icons (day assets under the plain name, night ones under `-dark` or in
+`icons/dark/`); `docs/.vitepress/theme/` the theme (`custom.css`, `index.ts`); `config.mts` the favicon and manifest
+links, the theme colours and the navbar logo; `docs/index.md` the hero mark and the feature icons; `README.md` the mark.
+This folder keeps the record (this page, the tokens, the lockup and the social preview); VitePress skips it
+(`srcExclude`). The paths below are relative to `docs/`.
 
 | File | Use |
 |---|---|
-| `public/logo/baruch-mark.svg`, `baruch-mark-dark.svg` | Full mark (AMR ground and seal), transparent: hero image, README |
+| `public/logo.svg`, `logo-dark.svg` | Full mark (AMR ground and seal), transparent: hero image, README (the family's paths) |
 | `public/logo/baruch-glyph.svg`, `baruch-glyph-dark.svg` | Ring, crest and 文, cropped, for small sizes: nav bar |
 | `public/favicon/favicon.svg` | Adaptive favicon (switches with `prefers-color-scheme`) |
 | `public/favicon/favicon.ico`, `favicon-16/32/48.png` | Fallback favicons |

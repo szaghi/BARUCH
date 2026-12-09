@@ -1,54 +1,6 @@
-/* .vitepress/theme/home.css — BARUCH · layout (not identity): the home page's pills and sections, and the infographics.
+/* .vitepress/theme/home.css — BARUCH · layout (not identity): the home page's sections and the infographics.
    Colours are the identity's tokens through the VitePress variables of custom.css only: no new colour here. Flat: no
    shadow, gradient or glow. */
-
-/* ---------- The pills: right under the headline ----------
-   HomePills.vue renders in the hero's home-hero-info-after slot; the hero's column becomes a flex column so the pills
-   sit between the headline (name and text) and the tagline, before the actions. Centred where VitePress centres the
-   hero (a narrow screen), left-aligned from 960 px. */
-.VPHero .main { display: flex; flex-direction: column; }
-.VPHero .main > .heading { order: 1; }
-.VPHero .main > .baruch-pills { order: 2; }
-.VPHero .main > .tagline { order: 3; }
-.VPHero .main > .actions { order: 4; }
-
-.baruch-pills {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin: 20px 0 4px;
-}
-@media (min-width: 960px) {
-  .VPHero.has-image .baruch-pills { justify-content: flex-start; }
-}
-.baruch-pill {
-  display: inline-block;
-  padding: 3px 14px;
-  border: 1px solid var(--vp-button-alt-border);
-  border-radius: 999px;
-  background: var(--vp-button-alt-bg);
-  color: var(--vp-button-alt-text);
-  font-size: 13.5px;
-  font-weight: 500;
-  line-height: 24px;
-  text-decoration: none;
-  transition: background-color 0.2s, border-color 0.2s;
-}
-.baruch-pill:hover {
-  background: var(--vp-button-alt-hover-bg);
-  color: var(--vp-button-alt-hover-text);
-}
-.baruch-pill.brand {
-  border-color: var(--vp-button-brand-border);
-  background: var(--vp-button-brand-bg);
-  color: var(--vp-button-brand-text);
-}
-.baruch-pill.brand:hover {
-  border-color: var(--vp-button-brand-hover-border);
-  background: var(--vp-button-brand-hover-bg);
-  color: var(--vp-button-brand-hover-text);
-}
 
 /* ---------- Infographics: the day and the night variant of a figure (scripts/docs_infographics.py) ----------
    <img class="baruch-day"> and <img class="baruch-night">, side by side in the page: one shows. Both are in the

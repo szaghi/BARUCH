@@ -1,9 +1,9 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)"  srcset="docs/public/logo/baruch-mark-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="docs/public/logo/baruch-mark.svg">
-  <img src="docs/public/logo/baruch-mark.svg" alt="BARUCH, a leaning igeta holding 文 in a brushed ring" width="320">
+  <source media="(prefers-color-scheme: dark)"  srcset="docs/public/logo-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/public/logo.svg">
+  <img src="docs/public/logo.svg" alt="BARUCH, a leaning igeta holding 文 in a brushed ring" width="320">
 </picture>
 
 #### *A Markdown parser and emitter in pure Fortran: Markdown in, a tree, HTML or Markdown out*
@@ -14,10 +14,9 @@
 > named after; GitHub's and VitePress's syntax come as opt-in extensions, written through the same public interface a
 > client's own would use. No C library, no binding: Fortran 2018 and three compilers.
 
+[![Version](https://img.shields.io/github/v/release/szaghi/BARUCH?label=version)](https://github.com/szaghi/BARUCH/releases)
 [![CI](https://github.com/szaghi/BARUCH/actions/workflows/ci.yml/badge.svg)](https://github.com/szaghi/BARUCH/actions/workflows/ci.yml)
 [![Matrix](https://github.com/szaghi/BARUCH/actions/workflows/matrix.yml/badge.svg)](https://github.com/szaghi/BARUCH/actions/workflows/matrix.yml)
-[![coverage](https://img.shields.io/endpoint?url=https://szaghi.github.io/BARUCH/coverage.json)](https://github.com/szaghi/BARUCH/actions/workflows/ci.yml)
-[![CommonMark](https://img.shields.io/badge/CommonMark%200.31.2-652%2F652-187030)](https://szaghi.github.io/BARUCH/reference/conformance)
 [![Fortran](https://img.shields.io/badge/Fortran-modern-734f96?logo=fortran&logoColor=white)](https://fortran-lang.org/)
 [![License: GPL v3](https://img.shields.io/badge/license-GPL%20v3-blue)](LICENSE.gpl3.md)
 [![License: BSD-2](https://img.shields.io/badge/license-BSD--2--Clause-blue)](LICENSE.bsd-2.md)
@@ -41,18 +40,17 @@
 </table>
 </div>
 
-**[Full documentation](https://szaghi.github.io/BARUCH/)**: [guide](https://szaghi.github.io/BARUCH/guide/) · [installation](https://szaghi.github.io/BARUCH/guide/installation) · [tutorial](https://szaghi.github.io/BARUCH/manual/tutorial/) · [cookbook](https://szaghi.github.io/BARUCH/manual/cookbook) · [reference](https://szaghi.github.io/BARUCH/reference/) · [API](https://szaghi.github.io/BARUCH/api/)
-
-<a href="https://szaghi.github.io/BARUCH/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/public/infographics/taste-dark.svg"><img src="docs/public/infographics/taste.svg" alt="A Markdown text read into the document tree, written as HTML and back as canonical Markdown" width="100%"></picture></a>
-
 <table>
 <tr>
-<td align="center" width="50%"><a href="https://szaghi.github.io/BARUCH/reference/extensions"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/public/infographics/families-dark.svg"><img src="docs/public/infographics/families.svg" alt="The CommonMark core and the extension families written through one interface" width="100%"></picture></a><br><sub><b>One core, one interface, the extension families</b></sub></td>
-<td align="center" width="50%"><a href="https://szaghi.github.io/BARUCH/reference/conformance"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/public/infographics/conformance-dark.svg"><img src="docs/public/infographics/conformance.svg" alt="Conformance at a glance" width="100%"></picture></a><br><sub><b>Conformance at a glance</b></sub></td>
+<td width="33%"><a href="https://szaghi.github.io/BARUCH/#from-markdown-to-a-tree-and-back"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/public/infographics/taste-dark.svg"><img src="docs/public/infographics/taste.svg" alt="A Markdown text read into the document tree, written as HTML and back as canonical Markdown"></picture></a><br><sub><b>From Markdown to a tree, and back</b>: one run, read, written as HTML and as Markdown</sub></td>
+<td width="33%"><a href="https://szaghi.github.io/BARUCH/reference/extensions"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/public/infographics/families-dark.svg"><img src="docs/public/infographics/families.svg" alt="The CommonMark core and the extension families written through one interface"></picture></a><br><sub><b>What it reads</b>: one core, one interface, the extension families</sub></td>
+<td width="33%"><a href="https://szaghi.github.io/BARUCH/reference/conformance"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/public/infographics/conformance-dark.svg"><img src="docs/public/infographics/conformance.svg" alt="Conformance at a glance: the CommonMark examples, the round trips, GFM, VitePress, the pages, three compilers"></picture></a><br><sub><b>Conformance at a glance</b>: every count a script's output</sub></td>
 </tr>
 </table>
 
 <sub>The figures are drawn by <code>scripts/docs_infographics.py</code>; the first one from the output of <code>docs/examples/src/taste.f90</code>, the counts from the conformance scripts.</sub>
+
+**[Full documentation](https://szaghi.github.io/BARUCH/)**: [guide](https://szaghi.github.io/BARUCH/guide/) · [installation](https://szaghi.github.io/BARUCH/guide/installation) · [tutorial](https://szaghi.github.io/BARUCH/manual/tutorial/) · [cookbook](https://szaghi.github.io/BARUCH/manual/cookbook) · [reference](https://szaghi.github.io/BARUCH/reference/) · [API](https://szaghi.github.io/BARUCH/api/)
 
 </div>
 
@@ -79,11 +77,11 @@ as a FoBiS dependency, in the `fobos` of your project (then `fobis fetch && fobi
 ```ini
 [dependencies]
 deps_dir   = src/third_party
-PENF       = https://github.com/szaghi/PENF         # BARUCH's own dependencies: fobis fetch is not transitive
-BeFoR64    = https://github.com/szaghi/BeFoR64
-FACE       = https://github.com/szaghi/FACE
-StringiFor = https://github.com/szaghi/StringiFor
-BARUCH     = https://github.com/szaghi/BARUCH
+PENF       = https://github.com/szaghi/PENF :: branch=master   # BARUCH's dependencies: fobis fetch is not transitive
+BeFoR64    = https://github.com/szaghi/BeFoR64 :: branch=master
+FACE       = https://github.com/szaghi/FACE :: branch=master
+StringiFor = https://github.com/szaghi/StringiFor :: branch=master
+BARUCH     = https://github.com/szaghi/BARUCH :: branch=main
 ```
 
 or as an fpm dependency, in your `fpm.toml`:
@@ -136,20 +134,17 @@ gfortran -Ilib/gnu/static/mod hello.f90 lib/gnu/static/libbaruch.a -o hello
 
 The program and its output are copied here by `scripts/docs_examples.sh`, which builds and runs every example of the
 documentation. The [tutorial](https://szaghi.github.io/BARUCH/manual/tutorial/) goes from a document built by hand to
-an extension of your own; the [reference](https://szaghi.github.io/BARUCH/reference/) has every type,
-procedure and kind.
-
-Baruch, son of Neriah, was Jeremiah's scribe: he wrote the scroll at the prophet's dictation and read it aloud
-(Jeremiah 36), the two directions of this library.
+an extension of your own; the [cookbook](https://szaghi.github.io/BARUCH/manual/cookbook) has short recipes, one task
+each; the [reference](https://szaghi.github.io/BARUCH/reference/) has every type, procedure and kind.
 
 ## Authors
 
 **[Stefano Zaghi](https://github.com/szaghi)** · stefano.zaghi@gmail.com
-> *Chief Yak Shaver & Dictating Prophet* — writes everything in Markdown, refused to link one more C library to read it
-> from Fortran, and so dictated a CommonMark parser instead: the yak had 652 examples
+> *Chief Yak Shaver & Serial Library Resurrector* — writes everything in Markdown, refused to link one more C library
+> to read it from Fortran, and so dictated a CommonMark parser instead: the yak had 652 examples
 
 **[Claude](https://claude.ai)** (Anthropic)
-> *Tireless Rubber Duck & Scribe at Dictation* — AI pair programmer; took the dictation, as Baruch did, read the 652
+> *Omniscient Code Oracle & Tireless Rubber Duck* — AI pair programmer; took the dictation, as Baruch did, read the 652
 > examples back until every one matched, then round-tripped 1134 of its colleague's pages without changing a word of
 > them
 
