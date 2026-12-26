@@ -151,14 +151,14 @@ contains
       if (len(what) == 0) what = compare_strings(a, b, x, y, STRING_INFO, 'info string')
    case(NODE_HEADING)
       if (a%ints_(SLOT_HEADING_LEVEL, x) /= b%ints_(SLOT_HEADING_LEVEL, y)) &
-         what = 'heading level '//istr(a%ints_(SLOT_HEADING_LEVEL, x))//' vs '//istr(b%ints_(SLOT_HEADING_LEVEL, y))
+         what = 'heading level '//int_text(a%ints_(SLOT_HEADING_LEVEL, x))//' vs '//int_text(b%ints_(SLOT_HEADING_LEVEL, y))
    case(NODE_LIST)
       ordered = a%ints_(SLOT_LIST_TYPE, x) == LIST_ORDERED
       if (a%ints_(SLOT_LIST_TYPE, x) /= b%ints_(SLOT_LIST_TYPE, y)) then
          what = 'list type '//list_type_name(a%ints_(SLOT_LIST_TYPE, x))//' vs '// &
                 list_type_name(b%ints_(SLOT_LIST_TYPE, y))
       elseif (ordered .and. a%ints_(SLOT_LIST_START, x) /= b%ints_(SLOT_LIST_START, y)) then
-         what = 'list start '//istr(a%ints_(SLOT_LIST_START, x))//' vs '//istr(b%ints_(SLOT_LIST_START, y))
+         what = 'list start '//int_text(a%ints_(SLOT_LIST_START, x))//' vs '//int_text(b%ints_(SLOT_LIST_START, y))
       elseif ((a%ints_(SLOT_LIST_TIGHT, x) /= 0_I4P) .neqv. (b%ints_(SLOT_LIST_TIGHT, y) /= 0_I4P)) then
          what = 'list '//tightness(a%ints_(SLOT_LIST_TIGHT, x))//' vs '//tightness(b%ints_(SLOT_LIST_TIGHT, y))
       endif
@@ -174,13 +174,13 @@ contains
       if (k >= NODE_EXTENSION_FIRST) then
          do s=1, NODE_INT_SLOTS
             if (a%ints_(s, x) /= b%ints_(s, y)) then
-               what = 'integer slot '//istr(s)//' '//istr(a%ints_(s, x))//' vs '//istr(b%ints_(s, y))
+               what = 'integer slot '//int_text(s)//' '//int_text(a%ints_(s, x))//' vs '//int_text(b%ints_(s, y))
                exit
             endif
          enddo
          if (len(what) == 0) then
             do s=1, NODE_STRING_SLOTS
-               what = compare_strings(a, b, x, y, s, 'string slot '//istr(s))
+               what = compare_strings(a, b, x, y, s, 'string slot '//int_text(s))
                if (len(what) > 0) exit
             enddo
          endif
@@ -413,7 +413,7 @@ contains
             endif
             s = next_logical(doc, s)
          enddo
-         if (total > 1_I4P) step = step//'['//istr(position)//']'
+         if (total > 1_I4P) step = step//'['//int_text(position)//']'
       endif
       call append(step)
    enddo
@@ -460,7 +460,7 @@ contains
    select case(ltype)
    case(LIST_BULLET)  ; name = 'bullet'
    case(LIST_ORDERED) ; name = 'ordered'
-   case default       ; name = istr(ltype)
+   case default       ; name = int_text(ltype)
    endselect
    endfunction list_type_name
 
@@ -475,4 +475,32 @@ contains
       name = 'loose'
    endif
    endfunction tightness
+   pure function int_text(i) result(s)
+   !< Return an integer as text, no blanks: the submodule's own copy of baruch_document's private `istr`. gfortran up
+   !< to 15 gives a private module procedure no external symbol, so a submodule compiled apart could not link against
+   !< it (szaghi/BARUCH#14 B1); a name of its own, not `istr`, so that nothing shadows the host's.
+   integer(I4P), intent(in)  :: i      !< Integer.
+   character(:), allocatable :: s      !< Text.
+   character(*), parameter   :: DIGITS = '0123456789' !< Decimal digits.
+   character(11)             :: buf    !< The text, from its end: -2147483648 at most.
+   integer(I4P)              :: v      !< The value left, kept <= 0 (-huge - 1 has no positive).
+   integer(I4P)              :: d      !< Digit.
+   integer                   :: p      !< First byte of the text in `buf`.
+
+   v = i
+   if (v > 0_I4P) v = -v
+   p = len(buf) + 1
+   do
+      d = -mod(v, 10_I4P)
+      p = p - 1
+      buf(p:p) = DIGITS(d+1:d+1)
+      v = v / 10_I4P
+      if (v == 0_I4P) exit
+   enddo
+   if (i < 0_I4P) then
+      p = p - 1
+      buf(p:p) = '-'
+   endif
+   s = buf(p:)
+   endfunction int_text
 endsubmodule baruch_equal

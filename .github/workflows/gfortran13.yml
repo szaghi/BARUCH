@@ -1,0 +1,36 @@
+name: gfortran 13
+
+# The oldest gfortran BARUCH's downstream builds with (FIGURE's fpm consumer): the tests built and linked by Ubuntu's
+# gfortran-13. Up to gfortran 15 a private module procedure gets no external symbol, so a submodule compiled apart
+# cannot call one (szaghi/BARUCH#14 B1): this job catches a new such call. The tests are built, not run (B2: one
+# test's error paths differ under gfortran 13, not reduced).
+on:
+  push:
+    branches: ["**"]
+    tags-ignore: ["**"]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: gfortran 13 and FoBiS
+        run: |
+          sudo apt-get update -y && sudo apt-get install -y gfortran-13
+          pip install FoBiS.py
+          gfortran-13 --version
+      - name: The tests built and linked (no run)
+        run: |
+          fobis fetch
+          fobis build --mode tests-gnu --fc gfortran-13
